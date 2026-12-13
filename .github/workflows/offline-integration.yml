@@ -34,6 +34,11 @@ jobs:
           python3 scripts/availability_adjustment.py
           python3 scripts/live_momentum.py
           python3 scripts/live_achievements.py
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Test actual collector TypeScript
+        run: node --experimental-strip-types --test supabase/functions/live-collector/collector.test.ts
       - name: Validate frontend JavaScript and JSON
         run: |
           python3 - <<'PY'
