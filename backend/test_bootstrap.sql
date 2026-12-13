@@ -1,4 +1,5 @@
 -- Isolated disposable PostgreSQL only.
+begin;
 do $$
 begin
   if has_function_privilege('anon','public.hoop_context(uuid)','EXECUTE') or has_function_privilege('authenticated','public.hoop_finish_v2(uuid,timestamptz,jsonb,integer,boolean,jsonb)','EXECUTE') then raise exception 'Momentum RPC exposed'; end if;
@@ -36,4 +37,5 @@ do $$ begin
   if (select count(*) from public.hoop_feed)<>1 then raise exception 'Public feed read failed'; end if;
 end $$;
 reset role;
+rollback;
 select 'PASS: collector isolation, lease, budget, freshness and public read' as result;
