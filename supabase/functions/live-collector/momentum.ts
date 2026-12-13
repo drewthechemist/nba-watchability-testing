@@ -2,7 +2,7 @@
 export type Row={game_id:number;matchup:string;score:number;period:number;clock:string;home_score:number;away_score:number;reasons:string[];critical:boolean};
 export type Sample={at:number;t:number;a:number;b:number};
 export type History=Record<string,Sample[]>;
-export type MomentumPolicy={surgePoints:number;surgeMargin:number;maxSurgeGameSeconds:number;maxSignalWallSeconds:number;maxWindowWallSeconds:number};
+export type MomentumPolicy={surgePoints:number;surgeMargin:number;maxSurgeGameSeconds:number;maxSignalWallSeconds:number;maxWindowWallSeconds:number;contextSensitive?:boolean};
 export const DEFAULT_MOMENTUM_POLICY:Readonly<MomentumPolicy>=Object.freeze({surgePoints:8,surgeMargin:15,maxSurgeGameSeconds:180,maxSignalWallSeconds:90,maxWindowWallSeconds:180});
 export function momentum(rows:Row[],previous:History,now:number,clock:(v:unknown)=>number|null,policy:Readonly<MomentumPolicy>=DEFAULT_MOMENTUM_POLICY){
  const history:History={};
@@ -25,9 +25,11 @@ export function momentum(rows:Row[],previous:History,now:number,clock:(v:unknown
    const dt=t-s.t;if(dt<30||dt>300||now-s.at>policy.maxWindowWallSeconds)continue;
    for(const [team,scored,allowed,oldDef,newDef] of [[away,a-s.a,b-s.b,s.b-s.a,b-a],[home,b-s.b,a-s.a,s.a-s.b,a-b]] as [string,number,number,number,number][]){
     if(dt<=policy.maxSurgeGameSeconds&&scored>=policy.surgePoints&&scored-allowed>=policy.surgePoints&&Math.abs(a-b)<=policy.surgeMargin){
+     // Challenger only: shrinking the absolute margin is more compelling than extending a lead.
+     const bonus=policy.contextSensitive?(Math.abs(newDef)<Math.abs(oldDef)?8:Math.abs(newDef)<=3?6:Math.abs(newDef)<=8?4:2):8;
      const key="surge:"+team;
      if(!seen.has(key)){r.reasons.push(team+": "+scored+"–"+allowed+" scoring surge in observed window");seen.add(key)}
-     r.momentum_bonus=Math.max(r.momentum_bonus,8);
+     r.momentum_bonus=Math.max(r.momentum_bonus,bonus);
     }
     if(oldDef>=12&&oldDef-newDef>=10&&newDef>=-5&&newDef<=5){
      const key="comeback:"+team;
