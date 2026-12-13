@@ -33,6 +33,7 @@ jobs:
           python3 scripts/injury_notes.py
           python3 scripts/availability_adjustment.py
           python3 scripts/live_momentum.py
+          python3 scripts/live_achievements.py
       - name: Validate frontend JavaScript and JSON
         run: |
           python3 - <<'PY'
