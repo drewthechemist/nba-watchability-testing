@@ -23,6 +23,7 @@ jobs:
         run: |
           python3 scripts/evaluate_predictions.py
           python3 scripts/replay.py
+          python3 scripts/injury_notes.py
       - name: Determine player cache season
         id: stats_key
         run: |
@@ -74,7 +75,7 @@ jobs:
           games=fetch("/v1/games",{"seasons[]":season,"per_page":100})
           standings=fetch("/v1/standings",{"season":season})
           roster=fetch("/v1/players/active",{"per_page":100})
-          injuries=fetch("/v1/player_injuries",{"per_page":100})
+
           from pathlib import Path
           from datetime import date
           cache=Path(".nba-player-cache"); cache.mkdir(exist_ok=True)
@@ -195,7 +196,12 @@ jobs:
               elo[h]+=d; elo[a]-=d
           completed_ids={g["id"] for g in games if g.get("status")=="Final" and not g.get("postseason") and not g.get("postponed") and g["date"][:10]<str(today)}
           active={p["id"]:p for p in roster}
-          injury={x["player"]["id"]:str(x.get("status","")).lower() for x in injuries}
+          import sys
+          sys.path.insert(0,"scripts")
+          from injury_notes import index as injury_index, notes as star_notes
+          injuries=fetch("/v1/player_injuries",{"per_page":100})
+          injury_observed=datetime.now(ZoneInfo("America/New_York")).isoformat()
+          injury=injury_index(injuries)
           player=defaultdict(list); possessions=defaultdict(lambda:[0,0,0,0,0])
           for s in stats:
               pid=s["player"]["id"]; tid=s["team"]["id"]; gid=s["game"]["id"]
@@ -220,6 +226,7 @@ jobs:
               factor=0 if status in ("out","injured") else .5 if status=="questionable" else .15 if status=="doubtful" else .85 if status=="probable" else 1 if not status or status=="available" else .5
               stars[tid].append((statistics.mean(values),factor,pid))
           def clamp(x): return max(0,min(100,x))
+          now=datetime.now(ZoneInfo("America/New_York"))
           slate=[]
           for g in games:
               if g["date"][:10]!=str(today) or g.get("postponed"): continue
@@ -247,7 +254,7 @@ jobs:
                   weights["pace_proxy"]=5
               score=sum(factors[k]*w for k,w in weights.items())/sum(weights.values())
               baseline=(40*factors['competitive']+25*factors['quality']+10*factors['form'])/75
-              slate.append({"game_id":g['id'],"tipoff":tip.isoformat(),"benchmark_score":round(baseline,4),"matchup":g["visitor_team"]["abbreviation"]+" @ "+g["home_team"]["abbreviation"],"score":round(score,1),"coverage_weight":sum(weights.values()),"market_vendors":market[1] if market else 0,"components":{k:round(v,1) for k,v in factors.items()}})
+              slate.append({"injury_notes":star_notes([a,h],stars,active,injury,injury_observed),"injury_observed_at":injury_observed,"game_id":g['id'],"tipoff":tip.isoformat(),"benchmark_score":round(baseline,4),"matchup":g["visitor_team"]["abbreviation"]+" @ "+g["home_team"]["abbreviation"],"score":round(score,1),"coverage_weight":sum(weights.values()),"market_vendors":market[1] if market else 0,"components":{k:round(v,1) for k,v in factors.items()}})
           report={"season":season,"date":str(today),"season_games":len(games),"completed_games_before_today":sum(map(len,hist.values()))//2,"standings_teams":len(teams),"active_players":len(roster),"injury_records":len(injuries),"player_stat_rows":len(stats),"player_cache":cache_report,"teams_with_pace_proxy":len(pace),"odds_audit":audits,"rankings":sorted(slate,key=lambda x:-x["score"])}
           captured=datetime.now(ZoneInfo("America/New_York"))
           # Freeze predictions at the actual end of computation, not the initial fetch.
@@ -266,7 +273,7 @@ jobs:
           (output/"replays.json").write_text(json.dumps({"schema":1,"captured_at":captured.isoformat(),"model":"replay-v0.1","predictions":replay_rows},indent=2))
           print(json.dumps({"replay_count":len(replay_rows),"replay_full_coverage":sum(r["coverage_weight"]==100 for r in replay_rows)}),flush=True)
           # Publishable feed deliberately excludes market vendor counts and benchmark internals.
-          public={"schema":1,"date":snapshot["date"],"captured_at":snapshot["captured_at"],"model":snapshot["model"],"complete_remaining_slate":snapshot["complete_remaining_slate"],"predictions":[{k:r[k] for k in ("game_id","tipoff","matchup","score","coverage_weight","components")} for r in frozen]}
+          public={"schema":1,"date":snapshot["date"],"captured_at":snapshot["captured_at"],"model":snapshot["model"],"complete_remaining_slate":snapshot["complete_remaining_slate"],"predictions":[{k:r[k] for k in ("game_id","tipoff","matchup","score","coverage_weight","components","injury_notes","injury_observed_at")} for r in frozen]}
           (output/"feed.json").write_text(json.dumps(public,indent=2))
           print(json.dumps({"prospective_snapshot":snapshot}),flush=True)
           print(json.dumps(report),flush=True)
