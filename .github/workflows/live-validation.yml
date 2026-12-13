@@ -24,12 +24,12 @@ jobs:
         run: |
           python3 - <<'PY'
           import os,json,time,re,urllib.request,urllib.parse,statistics
-          from datetime import datetime,timezone
+          from datetime import datetime,timezone,timedelta
           from zoneinfo import ZoneInfo
           from collections import defaultdict
           key=os.environ["BALLDONTLIE_API_KEY"]
           today=datetime.now(ZoneInfo("America/New_York")).date()
-          url="https://api.balldontlie.io/v1/games?"+urllib.parse.urlencode({"dates[]":str(today),"per_page":100})
+          url="https://api.balldontlie.io/v1/games?"+urllib.parse.urlencode({"dates[]":[str(today-timedelta(days=1)),str(today)],"per_page":100},doseq=True)
           import sys
           sys.path.insert(0,"scripts")
           from live_intensity import clock,live,rating,recommend
@@ -38,7 +38,7 @@ jobs:
           momentum_counts=defaultdict(int)
           switch_state=None
           switches=defaultdict(int)
-          changes=defaultdict(list); observed=defaultdict(int); prev={}; gaps=[]; requests=[]; failures=0; last_success=None; latest=[]; states=defaultdict(int); missing_clock=0
+          changes=defaultdict(list); observed=defaultdict(int); prev={}; gaps=[]; requests=[]; failures=0; last_success=None; latest=[]; states=defaultdict(int); missing_clock=0; breaks=0; scored=0; exclusions=defaultdict(int); active_changes=0
           for i in range(24):
               start=time.monotonic()
               try:
@@ -62,7 +62,17 @@ jobs:
                       # Timestamp of last observed change, not the underlying event.
                       if gid not in prev or sig!=prev[gid][0]: prev[gid]=(sig,now)
                       row=rating(g)
-                      if row is None: missing_clock+=1; continue
+                      if row is None:
+                          c=clock(g.get("time"),g.get("period"))
+                          status=str(g.get("status") or "").lower()
+                          raw=str(g.get("time") or "").strip().lower()
+                          if raw in ("half","halftime") or "halftime" in status or c==0:
+                              breaks+=1
+                          else:
+                              missing_clock+=1
+                              exclusions[str((g.get("period"),g.get("time"),g.get("status")))]+=1
+                          continue
+                      scored+=1
                       latest.append(row)
                   latest.sort(key=lambda x:-x["score"])
                   challenger=momentum.update(latest,now)
@@ -78,12 +88,16 @@ jobs:
                   momentum=Momentum()
                   print(json.dumps({"sample":i+1,"error":type(e).__name__}),flush=True)
               if i<23: time.sleep(max(0,15-(time.monotonic()-start)))
-          report={"samples":24,"successful_requests":len(requests),"failed_requests":failures,"median_http_ms":statistics.median(requests) if requests else None,"median_poll_gap_seconds":round(statistics.median(gaps),1) if gaps else None,"distinct_live_games":len(observed),"live_observations":sum(observed.values()),"unscorable_live_observations":missing_clock,"status_values":dict(states),"observed_change_intervals_seconds":{str(k):v for k,v in changes.items()},"latest_rankings":latest,"recommendation_actions":dict(switches),"momentum_signal_observations":dict(momentum_counts)}
+          eligible=scored+missing_clock
+          coverage=scored/eligible if eligible else None
+          verdict="INCONCLUSIVE" if eligible<10 else "PASS" if coverage>=.95 and len(requests)>=23 and max(gaps,default=0)<=45 and any(changes.values()) else "FAIL"
+          report={"verdict":verdict,"active_scoring_coverage":coverage,"scored_observations":scored,"recognized_breaks":breaks,"unexplained_exclusions":dict(exclusions),"max_poll_gap_seconds":max(gaps,default=None),"samples":24,"successful_requests":len(requests),"failed_requests":failures,"median_http_ms":statistics.median(requests) if requests else None,"median_poll_gap_seconds":round(statistics.median(gaps),1) if gaps else None,"distinct_live_games":len(observed),"live_observations":sum(observed.values()),"unscorable_live_observations":missing_clock,"status_values":dict(states),"observed_change_intervals_seconds":{str(k):v for k,v in changes.items()},"latest_rankings":latest,"recommendation_actions":dict(switches),"momentum_signal_observations":dict(momentum_counts)}
           print(json.dumps(report),flush=True)
           with open(os.environ["GITHUB_STEP_SUMMARY"],"a") as out:
               out.write("# Live watchability sample audit\n\n")
               out.write("Observed feed change intervals are NOT true event latency. Timeouts, breaks and unchanged scores can legitimately produce long gaps. A separate timestamped reference feed is needed to validate event latency. Scores are provisional.\n\n")
               out.write("~~~json\n"+json.dumps(report,indent=2)+"\n~~~\n")
           if not requests: raise SystemExit("No successful feed requests")
-          if not observed: print("INCONCLUSIVE: no live games observed",flush=True)
+          if verdict=="FAIL":raise SystemExit("Live reliability gate failed")
+          if verdict=="INCONCLUSIVE":print("INCONCLUSIVE: insufficient active observations",flush=True)
           PY
