@@ -157,16 +157,23 @@ function liveCard(g){
  const c=node("article","panel"),title=node("div","eyebrow",g.critical?"Close finish":g.momentum_bonus>0?"Game heating up":"In progress"),row=node("div","match"),names=node("div","teams",g.matchup.split(" @ ").map(t=>teams[t]||t).join(" @ ")),score=node("div","score",g.score.toFixed(1));score.append(node("small","","INTENSITY"));row.append(names,score);c.append(title,row,node("div","live-score",g.away_score+" – "+g.home_score),node("div","small",(g.period>4?"OT "+(g.period-4):"Q"+g.period)+" · "+g.clock),node("p","",(g.reasons||[]).join(" · ")));
  const b=node("button","watch",watching===g.game_id?"Watching ✓":"I'm watching this");b.setAttribute("aria-pressed",String(watching===g.game_id));b.addEventListener("click",()=>{watching=watching===g.game_id?null:g.game_id;candidate=null;streak=0;advice=null;lastSample=null;renderLive()});c.append(b);return c
 }
+function liveFreshnessLimit(s){
+ // Longer freshness windows apply only to explicitly empty feeds, never actionable rankings.
+ if(!s||!Array.isArray(s.rankings)||s.rankings.length!==0)return 45;
+ if(s.next_poll_seconds===60&&Number.isInteger(s.live_games)&&s.live_games>=0)return 90;
+ if(s.next_poll_seconds===300&&s.live_games===0)return 360;
+ return 45;
+}
 function renderLive(){
  const root=el("live-list"),a=el("switch-advice"),status=el("live-status"),fresh=el("live-fresh");
  if(!liveSnapshot){root.replaceChildren();a.replaceChildren();fresh.textContent="";status.textContent="Live feed unavailable.";return}
  const {observed_at,payload:s}=liveSnapshot,age=(Date.now()-Date.parse(observed_at))/1000;
- if(!Number.isFinite(age)||age< -5||age>45){
+ if(!Number.isFinite(age)||age< -5||age>liveFreshnessLimit(s)){
   root.replaceChildren();a.replaceChildren();fresh.textContent="Delayed";status.textContent="Live data is not fresh enough for game-switch recommendations.";candidate=null;streak=0;advice=null;lastSample=null;return
  }
  fresh.textContent="Updated "+Math.max(0,Math.floor(age))+"s ago";
  const rows=(s.rankings||[]).filter(validLive).sort((a,b)=>b.score-a.score||a.game_id-b.game_id);
- status.textContent=rows.length?rows.length+" live games ranked · feed refresh age, not event latency":s.live_games?"Live games detected; clock data unavailable.":"No live games right now.";
+ status.textContent=rows.length?rows.length+" live games ranked · feed refresh age, not event latency":s.live_games?(s.next_poll_seconds===60?"Games at halftime · live recommendations resume after play restarts.":"Live games detected; clock data unavailable."):"No live games in the latest update.";
  const current=rows.find(g=>g.game_id===watching),top=rows[0];
  if(lastSample!==observed_at){
   lastSample=observed_at;advice=null;
@@ -193,7 +200,7 @@ async function refreshLive(){
  finally{busy=false;if(selected==="live")renderLive()}
 }
 setInterval(()=>{if(!document.hidden&&selected==="live")refreshLive()},15000);
-setInterval(()=>{if(!document.hidden&&selected==="live"&&liveSnapshot){const age=(Date.now()-Date.parse(liveSnapshot.observed_at))/1000;if(age>45)renderLive();else el("live-fresh").textContent="Updated "+Math.max(0,Math.floor(age))+"s ago"}},1000);
+setInterval(()=>{if(!document.hidden&&selected==="live"&&liveSnapshot){const age=(Date.now()-Date.parse(liveSnapshot.observed_at))/1000;if(!Number.isFinite(age)||age< -5||age>liveFreshnessLimit(liveSnapshot.payload))renderLive();else el("live-fresh").textContent="Updated "+Math.max(0,Math.floor(age))+"s ago"}},1000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden){if(selected==="live")refreshLive();else if(selected==="tonight"&&config?.url)refreshPregame()}});
 const tabs=["tonight","live","replay"];function select(t){selected=t;if(t==="live")refreshLive();if(t==="replay")refreshReplay();if(t==="tonight"&&config?.url)refreshPregame();for(const k of tabs){el(k).classList.toggle("hidden",k!==t);el("tab-"+k).setAttribute("aria-selected",String(k===t));el("tab-"+k).tabIndex=k===t?0:-1}}for(const t of tabs){el("tab-"+t).addEventListener("click",()=>select(t));el("tab-"+t).addEventListener("keydown",e=>{if(!["ArrowLeft","ArrowRight","Home","End"].includes(e.key))return;e.preventDefault();const next=e.key==="Home"?0:e.key==="End"?2:(tabs.indexOf(t)+(e.key==="ArrowRight"?1:2))%3;select(tabs[next]);el("tab-"+tabs[next]).focus()})}select("tonight");load();
 </script></body></html>
