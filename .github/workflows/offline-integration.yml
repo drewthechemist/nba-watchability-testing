@@ -134,3 +134,8 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f backend/play_context.sql
 
           psql -v ON_ERROR_STOP=1 -f backend/play_history_read.sql
+
+          psql -v ON_ERROR_STOP=1 -f backend/play_scheduler.sql
+          psql -v ON_ERROR_STOP=1 -f backend/live_shutdown.sql
+          psql -v ON_ERROR_STOP=1 -f backend/test_three_scheduler.sql
+          psql -v ON_ERROR_STOP=1 -f backend/live_trial_report.sql
