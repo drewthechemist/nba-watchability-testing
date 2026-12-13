@@ -49,6 +49,7 @@ jobs:
       - name: Publish derived feeds (opt-in)
         if: vars.HOOP_PUBLISH_ENABLED == 'true'
         env:
-          HOOP_SUPABASE_URL: ${{ vars.HOOP_SUPABASE_URL }}
-          HOOP_SERVICE_ROLE_KEY: ${{ secrets.HOOP_SERVICE_ROLE_KEY }}
+          HOOP_ANON_JWT: ${{ secrets.HOOP_ANON_JWT }}
+          HOOP_PUBLISH_SECRET: ${{ secrets.HOOP_PUBLISH_SECRET }}
+          HOOP_PUBLISH_WRITES: ${{ vars.HOOP_PUBLISH_WRITES }}
         run: python3 scripts/publish_feeds.py
