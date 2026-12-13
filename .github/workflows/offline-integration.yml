@@ -185,5 +185,6 @@ jobs:
 
           psql -v ON_ERROR_STOP=1 -f backend/automatic_tick.sql
           psql -v ON_ERROR_STOP=1 -f backend/test_automatic_tick.sql
+          psql -v ON_ERROR_STOP=1 -f backend/test_automatic_lifecycle.sql
 
           psql -v ON_ERROR_STOP=1 -f backend/operating_plan_gateway.sql
