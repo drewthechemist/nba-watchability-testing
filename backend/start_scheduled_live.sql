@@ -40,7 +40,7 @@ begin
  update hoop_private.player_scheduler set enabled=players>0,remaining=players,expires_at=deadline,next_dispatch='-infinity',last_request=null where id=1;
  update public.hoop_play_collector set enabled=plays>0,remaining=plays,expires_at=deadline,next_poll='-infinity',token=null,lease_until='-infinity',history='{}' where id=1;
  update hoop_private.play_scheduler set enabled=plays>0,remaining=plays,expires_at=deadline,next_dispatch='-infinity',pending_until='-infinity',last_request=null where id=1;
- update hoop_private.startup_control set last_started=d where id=1;
+ update hoop_private.startup_control set last_started=d,managed_active=true where id=1;
  return 'armed';
 end;
 $$;
