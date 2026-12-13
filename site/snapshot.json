@@ -1,0 +1,48 @@
+{
+  "date": "2026-12-12",
+  "notice": "Archived test data · December 12, 2026 · Only three remaining pregame matchups were ranked. Not current recommendations.",
+  "predictions": [
+    {
+      "matchup": "ATL @ POR",
+      "score": 71.6,
+      "coverage_weight": 100,
+      "components": {
+        "competitive": 83.5,
+        "quality": 60.5,
+        "form": 60.2,
+        "close_tendency": 44,
+        "market_competitiveness": 92.5,
+        "star_availability": 63.1,
+        "pace_proxy": 61.9
+      }
+    },
+    {
+      "matchup": "DEN @ UTA",
+      "score": 71,
+      "coverage_weight": 100,
+      "components": {
+        "competitive": 95.6,
+        "quality": 44.4,
+        "form": 42.2,
+        "close_tendency": 32.9,
+        "market_competitiveness": 72.5,
+        "star_availability": 89.4,
+        "pace_proxy": 53.5
+      }
+    },
+    {
+      "matchup": "MIN @ PHX",
+      "score": 70.2,
+      "coverage_weight": 100,
+      "components": {
+        "competitive": 85.5,
+        "quality": 54.7,
+        "form": 59.6,
+        "close_tendency": 53.2,
+        "market_competitiveness": 92.5,
+        "star_availability": 55.8,
+        "pace_proxy": 52.6
+      }
+    }
+  ]
+}
