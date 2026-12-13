@@ -1,0 +1,10 @@
+import {test} from "node:test";
+import assert from "node:assert/strict";
+import {collectPlayerStats} from "./player_collection.ts";
+const g={id:1,date:"2026-12-13",period:4,home_team:{id:2},visitor_team:{id:3},home_team_score:60,visitor_team_score:40};
+const p=(id:number,pts:number)=>({player:{id,first_name:"Example",last_name:"Player"},pts,reb:5,ast:5,stl:0,blk:0,fg3m:0});
+const raw={data:[{date:g.date,period:4,status_state:"in_progress",home_team_score:60,visitor_team_score:40,home_team:{id:2,players:[p(4,60)]},visitor_team:{id:3,players:[p(5,40)]}}]};
+const deps=(overrides={})=>({admit:async()=>true,fetchBoxes:async()=>raw,now:()=>100,...overrides});
+test("one admitted request, bounded private history",async()=>{let calls=0;const r=await collectPlayerStats([g],{},deps({fetchBoxes:async()=>{calls++;return raw}}));assert.equal(calls,1);assert.equal(r.history["1"].current.players[0].pts,60);const next=await collectPlayerStats([g],r.history,deps({now:()=>110}));assert.equal(next.history["1"].previous?.observed_at,100)});
+test("idle and denied admissions never fetch",async()=>{let calls=0;const d=deps({admit:async()=>false,fetchBoxes:async()=>{calls++;return raw}});assert.equal((await collectPlayerStats([],{},d)).status,"idle");assert.equal((await collectPlayerStats([g],{},d)).status,"budget denied");assert.equal(calls,0)});
+test("failure, unmatched game and stale history cannot produce fresh samples",async()=>{const r=await collectPlayerStats([g],{},deps());assert.deepEqual((await collectPlayerStats([g],r.history,deps({fetchBoxes:async()=>{throw Error("upstream")}}))).history,{});assert.deepEqual((await collectPlayerStats([{...g,home_team_score:61}],r.history,deps())).history,{});assert.deepEqual((await collectPlayerStats([g],r.history,deps({now:()=>140,admit:async()=>false}))).history,{})});
