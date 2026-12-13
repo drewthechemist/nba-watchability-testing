@@ -20,3 +20,5 @@ jobs:
       - run: python3 scripts/run_official_identity_audit.py
         env:
           BALLDONTLIE_API_KEY: ${{ secrets.BALLDONTLIE_API_KEY }}
+          HOOP_ANON_JWT: ${{ secrets.HOOP_ANON_JWT }}
+          HOOP_BUDGET_SECRET: ${{ secrets.HOOP_BUDGET_SECRET }}
