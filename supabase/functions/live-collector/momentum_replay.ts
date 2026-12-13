@@ -1,8 +1,8 @@
 // Offline-only replay of normalized archived baseline rankings. No network or provider access.
-import {momentum,type History,type Row} from "./momentum.ts";
+import {momentum,type History,type Row,type MomentumPolicy} from "./momentum.ts";
 import {clock} from "./index.ts";
 export type Snapshot={observed_at:string;rankings:Row[]};
-export function replay(samples:Snapshot[]){
+export function replay(samples:Snapshot[],policy?:Readonly<MomentumPolicy>){
  let history:History={},previous=-Infinity,observations=0,boosted=0,overlap=0,topChanges=0,surges=0,comebacks=0,unparsed=0;
  const events:{at:string;game_id:number;matchup:string;clock:string;base:number;enhanced:number;bonus:number;reasons:string[]}[]=[];
  if(!Array.isArray(samples)||!samples.length)throw Error("empty archive");
@@ -19,7 +19,7 @@ export function replay(samples:Snapshot[]){
   if(at-previous>45)history={};
   previous=at;
   const baseline=[...s.rankings].sort((a,b)=>b.score-a.score||a.game_id-b.game_id);
-  const out=momentum(s.rankings,history,at,clock);
+  const out=momentum(s.rankings,history,at,clock,policy);
   history=out.history;
   observations+=s.rankings.length;
   if(baseline.length>=2){overlap++;if(baseline[0].game_id!==out.rankings[0].game_id)topChanges++;}

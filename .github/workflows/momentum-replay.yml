@@ -19,4 +19,4 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --experimental-strip-types --test supabase/functions/live-collector/momentum_replay.test.ts supabase/functions/live-collector/momentum_expiry.test.ts
+      - run: node --experimental-strip-types --test supabase/functions/live-collector/momentum_replay.test.ts supabase/functions/live-collector/momentum_expiry.test.ts supabase/functions/live-collector/momentum_policy.test.ts
