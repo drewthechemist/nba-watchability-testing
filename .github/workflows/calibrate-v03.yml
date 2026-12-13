@@ -1,0 +1,142 @@
+name: NBA model calibration v03
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: nba-api-validation
+  cancel-in-progress: false
+jobs:
+  backtest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Evaluate chronological predictions
+        env:
+          BALLDONTLIE_API_KEY: ${{ secrets.BALLDONTLIE_API_KEY }}
+        run: |
+          python3 - <<'PY'
+          import os,json,time,urllib.request,urllib.parse,statistics,math
+          from datetime import datetime
+          from zoneinfo import ZoneInfo
+          from collections import defaultdict
+          key=os.environ["BALLDONTLIE_API_KEY"]
+          today=datetime.now(ZoneInfo("America/New_York")).date()
+          season=today.year if today.month>=10 else today.year-1
+          last=0
+          def fetch(year):
+              global last
+              rows=[]; seen=set(); params={"seasons[]":year,"per_page":100}
+              for page in range(30):
+                  time.sleep(max(0,13-(time.monotonic()-last))); last=time.monotonic()
+                  req=urllib.request.Request("https://api.balldontlie.io/v1/games?"+urllib.parse.urlencode(params),headers={"Authorization":key})
+                  with urllib.request.urlopen(req,timeout=25) as res: p=json.load(res)
+                  rows.extend(p["data"]); c=p.get("meta",{}).get("next_cursor")
+                  if c is None: break
+                  if c in seen: raise RuntimeError("Repeated cursor")
+                  seen.add(c); params["cursor"]=c
+              else: raise RuntimeError("Pagination limit")
+              assert len({g["id"] for g in rows})==len(rows)
+              print(json.dumps({"season":year,"rows":len(rows)}),flush=True)
+              return rows
+          games=fetch(season-3)+fetch(season-2)+fetch(season-1)+fetch(season)
+          assert len({g["id"] for g in games})==len(games)
+          days=defaultdict(list)
+          for g in games:
+              if g.get("postponed") or g.get("postseason") or g.get("status")!="Final" or g["date"][:10]>=str(today): continue
+              if not g.get("home_team_score") or not g.get("visitor_team_score"): continue
+              days[g["date"][:10]].append(g)
+          elo=defaultdict(lambda:1500.); margins=defaultdict(list); wins=defaultdict(list)
+          samples=[]
+          strength=defaultdict(float); lastday={}; residuals=[]; prevseason=None
+          def clamp(x): return max(0,min(100,x))
+          for date,group in sorted(days.items()):
+              sy=group[0]['season']
+              if sy!=prevseason:
+                  for t in list(strength): strength[t]*=.65; elo[t]=1500+.65*(elo[t]-1500)
+                  prevseason=sy
+              day=datetime.fromisoformat(date).date()
+              def rest(t): return min(4,(day-lastday[t]).days) if t in lastday else 4
+              sigma=max(9,statistics.stdev(residuals[-500:])) if len(residuals)>30 else 13
+              def cdf(x): return .5*(1+math.erf(x/math.sqrt(2)))
+              # Freeze ratings for the entire date, then update after predictions.
+              for g in group:
+                  h,a=g["home_team"]["id"],g["visitor_team"]["id"]
+                  if min(len(margins[h]),len(margins[a]))<10: continue
+                  p=1/(1+10**((elo[a]-elo[h]-55)/400))
+                  competitive=100*(1-2*abs(p-.5))
+                  quality=clamp(50+(elo[h]+elo[a]-3000)/8)
+                  form=clamp(50+2*(statistics.mean(margins[h][-10:])+statistics.mean(margins[a][-10:])))
+                  record=100*(1-abs(statistics.mean(wins[h])-statistics.mean(wins[a])))
+                  hs,vs=g["home_team_score"],g["visitor_team_score"]
+                  margin=abs(hs-vs)
+                  qkeys=[f"{t}_q{i}" for t in ("home","visitor") for i in range(1,5)]
+                  qvalid=all(isinstance(g.get(k),(int,float)) for k in qkeys)
+                  q3=abs(sum(g[f"home_q{i}"]-g[f"visitor_q{i}"] for i in range(1,4))) if qvalid else None
+                  ot=bool(g.get("home_ot1") or g.get("visitor_ot1"))
+                  # Observable proxy, not a measure of fan enjoyment.
+                  close=margin<=5
+                  competitive_finish=margin<=10
+                  proxy=70*max(0,1-margin/25)+20*(max(0,1-q3/20) if qvalid else 0)+10*ot if qvalid else None
+                  mu=strength[h]-strength[a]+2.5+1.2*(rest(h)-rest(a))
+                  closeprob=cdf((5.5-mu)/sigma)-cdf((-5.5-mu)/sigma)
+                  broadprob=cdf((10.5-mu)/sigma)-cdf((-10.5-mu)/sigma)
+                  adjustedquality=clamp(50+3*(strength[h]+strength[a]))
+                  samples.append(dict(closeprob=100*closeprob,broadprob=100*broadprob,adjustedquality=adjustedquality,mu=mu,date=date,season=g["season"],margin=margin,close=close,finish=competitive_finish,proxy=proxy,ot=ot,p=p,homewin=hs>vs,competitive=competitive,quality=quality,form=form,record=record,blend=(40*competitive+25*quality+10*form)/75))
+              for g in group:
+                  h,a=g["home_team"]["id"],g["visitor_team"]["id"]
+                  hs,vs=g["home_team_score"],g["visitor_team_score"]
+                  p=1/(1+10**((elo[a]-elo[h]-55)/400)); d=20*((hs>vs)-p)
+                  elo[h]+=d; elo[a]-=d
+                  margins[h].append(hs-vs); margins[a].append(vs-hs)
+                  wins[h].append(int(hs>vs)); wins[a].append(int(vs>hs))
+                  err=(hs-vs)-(strength[h]-strength[a]+2.5+1.2*(rest(h)-rest(a)))
+                  residuals.append(err)
+                  step=.075*max(-30,min(30,err)); strength[h]+=step; strength[a]-=step
+                  lastday[h]=day; lastday[a]=day
+          import random
+          def evaluate(rows,field,ci=False):
+              buckets=defaultdict(list)
+              for r in rows: buckets[r["date"]].append(r)
+              deltas=[]; close=[]; margins=[]; broad=[]; baseclose=[]; basemargin=[]
+              for group in buckets.values():
+                  if len(group)<3 or any(r["proxy"] is None for r in group): continue
+                  best=max(r[field] for r in group)
+                  top=[r for r in group if abs(r[field]-best)<1e-9]
+                  avg=lambda rs,k: statistics.mean(r[k] for r in rs)
+                  close.append(avg(top,"close")); baseclose.append(avg(group,"close"))
+                  margins.append(avg(top,"margin")); basemargin.append(avg(group,"margin"))
+                  broad.append(avg(top,"finish"))
+                  deltas.append(avg(top,"proxy")-avg(group,"proxy"))
+              assert deltas,"No eligible days"
+              result=dict(model=field,days=len(deltas),close_pct=round(100*statistics.mean(close),2),baseline_close_pct=round(100*statistics.mean(baseclose),2),within10_pct=round(100*statistics.mean(broad),2),mean_margin=round(statistics.mean(margins),2),baseline_margin=round(statistics.mean(basemargin),2),proxy_lift=round(statistics.mean(deltas),2))
+              if ci:
+                  rng=random.Random(42)
+                  boot=sorted(sum(rng.choices(deltas,k=len(deltas)))/len(deltas) for _ in range(1500))
+                  result["proxy_lift_ci"]=[round(boot[37],2),round(boot[1462],2)]
+              return result
+          train=[r for r in samples if r["season"]<=season-2]
+          validation=[r for r in samples if r["season"]==season-1]
+          recent=[r for r in samples if r["season"]==season]
+          assert train and validation and recent
+          candidates=[]
+          for w in (0,.25,.5,.75,1):
+              for q in (0,.25,.5):
+                  if w+q>1: continue
+                  name=f"mix_{w}_{q}"
+                  candidates.append(name)
+                  for r in samples:
+                      r[name]=w*r["closeprob"]+q*r["adjustedquality"]+(1-w-q)*r["record"]
+          chosen=max(candidates,key=lambda f:evaluate(train,f)["proxy_lift"])
+          fields=["record","competitive","quality","blend","closeprob","broadprob",chosen]
+          report={"selected_on_older_seasons":chosen,"samples":[len(train),len(validation),len(recent)],"older": [evaluate(train,f,True) for f in fields],"prior": [evaluate(validation,f,True) for f in fields],"recent": [evaluate(recent,f,True) for f in fields]}
+          print(json.dumps(report),flush=True)
+          with open(os.environ["GITHUB_STEP_SUMMARY"],"a") as out:
+              out.write("# Model calibration v0.3\n\n")
+              out.write("Selected on older seasons: "+chosen+"\n\n")
+              for title in ("older","prior","recent"):
+                  out.write("## "+title+"\n\n| Model | Days | Close % | Daily baseline % | Margin | Baseline margin | Proxy lift | Approx 95% CI |\n|---|---:|---:|---:|---:|---:|---:|---|\n")
+                  for r in report[title]:
+                      out.write("| "+" | ".join(str(r[k]) for k in ("model","days","close_pct","baseline_close_pct","mean_margin","baseline_margin","proxy_lift","proxy_lift_ci"))+" |\n")
+              out.write("\nPrior and recent seasons are development checks, not untouched tests. Bootstrap assumes independent days; no historical odds, injuries or fan ratings. Fixed margin model parameters are provisional.\n")
+          PY
