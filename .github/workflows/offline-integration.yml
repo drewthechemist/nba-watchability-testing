@@ -140,3 +140,5 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f backend/live_shutdown.sql
           psql -v ON_ERROR_STOP=1 -f backend/test_three_scheduler.sql
           psql -v ON_ERROR_STOP=1 -f backend/live_trial_report.sql
+
+          psql -v ON_ERROR_STOP=1 -f backend/goat_dispatch_tick.sql
