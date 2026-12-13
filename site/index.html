@@ -1,12 +1,93 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#101116"><title>Hooptensity | Never miss a great game</title><style>
 :root{color-scheme:dark;--bg:#101116;--panel:#191b23;--line:#30333f;--orange:#ff682d;--muted:#a9adba;--white:#f5f5f5}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--white);font:16px/1.5 system-ui,sans-serif}main,header,footer{max-width:980px;margin:auto;padding:20px}header{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line)}.brand{font-weight:950;letter-spacing:-.06em;font-size:clamp(22px,5vw,32px);font-style:italic}.accent{color:var(--orange)}.small{font-size:12px;color:var(--muted)}.hero{padding:30px 0 20px}h1{font-size:clamp(38px,8vw,72px);line-height:.98;letter-spacing:-.06em;margin:10px 0 18px;font-weight:900}h2{font-size:23px;letter-spacing:-.04em;margin:0 0 12px}p{color:var(--muted);margin:8px 0 16px}.eyebrow{font-size:12px;text-transform:uppercase;letter-spacing:.15em;font-weight:800;color:var(--orange)}nav{display:flex;gap:8px;border-bottom:1px solid var(--line);margin:0 0 20px}button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}nav button{padding:12px 14px;font-weight:750;color:var(--muted);border-bottom:3px solid transparent}nav button[aria-selected=true]{color:var(--white);border-color:var(--orange)}button:focus-visible,summary:focus-visible{outline:2px solid var(--orange);outline-offset:4px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px;margin:12px 0}.featured{background:linear-gradient(125deg,#38231e,#191b23 65%);border-color:#a44e2e}.match{display:flex;align-items:center;justify-content:space-between;gap:16px}.teams{font-size:clamp(20px,5vw,30px);font-weight:850;letter-spacing:-.045em}.score{font-size:42px;font-weight:900;color:var(--orange);line-height:1;text-align:right;font-variant-numeric:tabular-nums}.score small{font-size:11px;color:var(--muted);display:block;letter-spacing:0;margin-top:8px}.bar{height:5px;border-radius:4px;background:#353641;margin:18px 0}.bar span{display:block;height:100%;border-radius:4px;background:var(--orange)}summary{cursor:pointer;color:var(--white);font-weight:650;font-size:14px}.factor{display:grid;grid-template-columns:1fr 40px;gap:8px;font-size:13px;color:var(--muted);margin-top:7px}.factor b{text-align:right;color:var(--white)}.notice{border-left:3px solid var(--orange);padding:10px 14px;background:#211c1b;margin:12px 0;font-size:13px;color:#ddd}.sectionhead{display:flex;justify-content:space-between;align-items:baseline;gap:10px}.hidden{display:none!important}footer{border-top:1px solid var(--line);font-size:12px;color:var(--muted)}@media(min-width:700px){.list{display:grid;grid-template-columns:1fr 1fr;gap:12px}.list .panel{margin:0}.hero{padding:55px 0 30px}}@media(prefers-reduced-motion:no-preference){button{transition:color .15s}} 
-</style></head><body><header><div class="brand">HOOP<span class="accent">TENSITY</span></div><div class="small">DEVELOPMENT PREVIEW</div></header><main><section class="hero"><div class="eyebrow">Your basketball viewing companion</div><h1>Never miss a<br><span class="accent">great game.</span></h1><p>Find the matchups worth your time, before tipoff and when the action heats up.</p></section><nav role="tablist" aria-label="Viewing mode"><button id="tab-tonight" role="tab" aria-controls="tonight" aria-selected="true">Tonight</button><button id="tab-live" role="tab" aria-controls="live" aria-selected="false">Live</button><button id="tab-replay" role="tab" aria-controls="replay" aria-selected="false">Replay</button></nav><section id="tonight" role="tabpanel" aria-labelledby="tab-tonight"><div id="notice" class="notice" role="status">Loading prediction snapshot…</div><div class="sectionhead"><h2>Game of the night</h2><span class="small" id="date"></span></div><div id="featured"></div><h2>Other ranked games</h2><div class="list" id="list"></div></section><section id="live" class="hidden" role="tabpanel" aria-labelledby="tab-live"><div class="panel"><div class="eyebrow">In development</div><h2>Watch now</h2><p>Live recommendations will identify tight late-game situations as they happen. No live feed is connected to this preview.</p></div></section><section id="replay" class="hidden" role="tabpanel" aria-labelledby="tab-replay"><div class="panel"><div class="eyebrow">In development</div><h2>Worth the replay</h2><p>Discover compelling completed games without revealing the winner or final score. Replay ratings are not yet connected.</p></div></section><section class="panel"><h2>What is Hooptensity?</h2><p>Our experimental score combines matchup competitiveness, team quality, recent form, star availability, close-game tendencies, pace and market consensus when available. It is a viewing recommendation, not a win probability.</p><div class="small">The scoring model is being evaluated prospectively. No guaranteed excitement.</div></section></main><footer>Hooptensity · Independent basketball viewing guide. Not affiliated with the NBA. <br>Development preview · No betting recommendations.</footer><script>
+.watch{border:1px solid var(--orange);border-radius:8px;padding:8px 12px;margin-top:12px;font-weight:750}.watch[aria-pressed=true]{background:var(--orange);color:var(--bg)}.live-score{font-size:25px;font-weight:850;font-variant-numeric:tabular-nums}.watch:hover{background:#38231e}.watch[aria-pressed=true]:hover{background:var(--orange)}
+</style></head><body><header><div class="brand">HOOP<span class="accent">TENSITY</span></div><div class="small">DEVELOPMENT PREVIEW</div></header><main><section class="hero"><div class="eyebrow">Your basketball viewing companion</div><h1>Never miss a<br><span class="accent">great game.</span></h1><p>Find the matchups worth your time, before tipoff and when the action heats up.</p></section><nav role="tablist" aria-label="Viewing mode"><button id="tab-tonight" role="tab" aria-controls="tonight" aria-selected="true">Tonight</button><button id="tab-live" role="tab" aria-controls="live" aria-selected="false">Live</button><button id="tab-replay" role="tab" aria-controls="replay" aria-selected="false">Replay</button></nav><section id="tonight" role="tabpanel" aria-labelledby="tab-tonight"><div id="notice" class="notice" role="status">Loading prediction snapshot…</div><div class="sectionhead"><h2>Game of the night</h2><span class="small" id="date"></span></div><div id="featured"></div><h2>Other ranked games</h2><div class="list" id="list"></div></section><section id="live" class="hidden" role="tabpanel" aria-labelledby="tab-live"><div class="sectionhead"><h2>Watch now</h2><span id="live-fresh" class="small"></span></div><div id="live-status" class="notice" role="status">Live feed not connected.</div><div id="switch-advice" role="status"></div><div id="live-list" class="list"></div></section><section id="replay" class="hidden" role="tabpanel" aria-labelledby="tab-replay"><div class="panel"><div class="eyebrow">In development</div><h2>Worth the replay</h2><p>Discover compelling completed games without revealing the winner or final score. Replay ratings are not yet connected.</p></div></section><section class="panel"><h2>What is Hooptensity?</h2><p>Our experimental score combines matchup competitiveness, team quality, recent form, star availability, close-game tendencies, pace and market consensus when available. It is a viewing recommendation, not a win probability.</p><div class="small">The scoring model is being evaluated prospectively. No guaranteed excitement.</div></section></main><footer>Hooptensity · Independent basketball viewing guide. Not affiliated with the NBA. <br>Development preview · No betting recommendations.</footer><script>
 const el=id=>document.getElementById(id);
 const labels={competitive:"Matchup balance",quality:"Team quality",form:"Recent form",close_tendency:"Close-game tendency",market_competitiveness:"Market competitiveness",star_availability:"Star availability",pace_proxy:"Pace estimate"};
 const teams={ATL:"Atlanta",POR:"Portland",DEN:"Denver",UTA:"Utah",MIN:"Minnesota",PHX:"Phoenix",GSW:"Golden State",CLE:"Cleveland",NYK:"New York",MIA:"Miami",ORL:"Orlando",PHI:"Philadelphia",CHA:"Charlotte",WAS:"Washington",MIL:"Milwaukee",MEM:"Memphis",BOS:"Boston",BKN:"Brooklyn",CHI:"Chicago",DAL:"Dallas",DET:"Detroit",HOU:"Houston",IND:"Indiana",LAC:"LA Clippers",LAL:"LA Lakers",NOP:"New Orleans",OKC:"Oklahoma City",SAC:"Sacramento",SAS:"San Antonio",TOR:"Toronto"};
 function node(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n}
-function card(g,first){const c=node("article","panel"+(first?" featured":""));c.append(node("div","eyebrow",first?"Top ranked · preview":"Ranked matchup"));const row=node("div","match"),names=node("div","teams");for(const [i,t] of g.matchup.split(" @ ").entries()){names.append(node("div","", (i?"@ ":"")+(teams[t]||t)))}const score=node("div","score",g.score.toFixed(1));score.append(node("small","","HOOPTENSITY"));row.append(names,score);c.append(row);const bar=node("div","bar"),fill=node("span");fill.style.width=Math.max(0,Math.min(100,g.score))+"%";bar.append(fill);c.append(bar);c.append(node("div","small",g.coverage_weight+"% model input coverage"));const d=node("details");d.append(node("summary","","Why this game?"));for(const [k,v] of Object.entries(g.components||{})){const f=node("div","factor");f.append(node("span","",labels[k]||k),node("b","",Number(v).toFixed(1)));d.append(f)}c.append(d);return c}
-async function load(){try{const res=await fetch("./snapshot.json",{cache:"no-store"});if(!res.ok)throw Error("Unavailable");const s=await res.json();const games=s.predictions.filter(g=>Number.isFinite(g.score)&&typeof g.matchup==="string").sort((a,b)=>b.score-a.score);el("date").textContent=s.date;el("notice").textContent=s.notice||"Archived development snapshot. Not current recommendations.";if(!games.length){el("featured").append(node("p","","No ranked games in this snapshot."));return}el("featured").append(card(games[0],true));games.slice(1).forEach(g=>el("list").append(card(g,false)))}catch(e){el("notice").textContent="No prediction snapshot is available. The scoring engine is not connected yet."}}
-const tabs=["tonight","live","replay"];function select(t){for(const k of tabs){el(k).classList.toggle("hidden",k!==t);el("tab-"+k).setAttribute("aria-selected",String(k===t));el("tab-"+k).tabIndex=k===t?0:-1}}for(const t of tabs){el("tab-"+t).addEventListener("click",()=>select(t));el("tab-"+t).addEventListener("keydown",e=>{if(!["ArrowLeft","ArrowRight","Home","End"].includes(e.key))return;e.preventDefault();const next=e.key==="Home"?0:e.key==="End"?2:(tabs.indexOf(t)+(e.key==="ArrowRight"?1:2))%3;select(tabs[next]);el("tab-"+tabs[next]).focus()})}select("tonight");load();
+function card(g,first){const c=node("article","panel"+(first?" featured":""));c.append(node("div","eyebrow",first?"Top ranked":"Ranked matchup"));const row=node("div","match"),names=node("div","teams");for(const [i,t] of g.matchup.split(" @ ").entries()){names.append(node("div","", (i?"@ ":"")+(teams[t]||t)))}const score=node("div","score",g.score.toFixed(1));score.append(node("small","","HOOPTENSITY"));row.append(names,score);c.append(row);if(g.tipoff&&Number.isFinite(Date.parse(g.tipoff)))c.append(node("div","small",new Intl.DateTimeFormat("en-US",{hour:"numeric",minute:"2-digit",timeZone:"America/New_York",timeZoneName:"short"}).format(new Date(g.tipoff))));const bar=node("div","bar"),fill=node("span");fill.style.width=Math.max(0,Math.min(100,g.score))+"%";bar.append(fill);c.append(bar);c.append(node("div","small",g.coverage_weight+"% model input coverage"));const d=node("details");d.append(node("summary","","Why this game?"));for(const [k,v] of Object.entries(g.components||{})){const f=node("div","factor");f.append(node("span","",labels[k]||k),node("b","",Number(v).toFixed(1)));d.append(f)}c.append(d);return c}
+let config=null, watching=null, liveSnapshot=null, candidate=null, streak=0, lastSample=null, advice=null, selected="tonight", busy=false;
+const validScore=g=>g&&Number.isFinite(g.score)&&g.score>=0&&g.score<=100&&typeof g.matchup==="string";
+const eastern=()=>new Intl.DateTimeFormat("en-CA",{timeZone:"America/New_York",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+async function getJSON(url,headers={}){
+ const r=await fetch(url,{headers,cache:"no-store",signal:AbortSignal.timeout(8000)});
+ if(!r.ok)throw Error("Feed unavailable");return r.json();
+}
+async function feed(kind){
+ if(!config?.url||!config?.key)throw Error("Backend not configured");
+ const u=new URL("/rest/v1/hoop_feed",config.url);
+ if(u.protocol!=="https:")throw Error("Invalid backend");
+ u.searchParams.set("kind","eq."+kind);u.searchParams.set("select","observed_at,payload");
+ const rows=await getJSON(u,{apikey:config.key});
+ if(!Array.isArray(rows)||rows.length!==1||!rows[0].payload)throw Error("Feed unavailable");
+ return rows[0];
+}
+function showPregame(s,archive=false){
+ el("featured").replaceChildren();el("list").replaceChildren();el("date").textContent=s.date||"";
+ const games=(s.predictions||[]).filter(validScore).filter(g=>archive||Date.parse(g.tipoff)>Date.now()).sort((a,b)=>b.score-a.score);
+ el("notice").textContent=archive?(s.notice||"Archived preview · not current recommendations."):"Updated "+new Date(s.captured_at).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})+" · Experimental rankings"+(s.complete_remaining_slate?"":" · Partial slate");
+ if(!games.length){el("featured").append(node("p","","No upcoming ranked games."));return}
+ el("featured").append(card(games[0],true));games.slice(1).forEach(g=>el("list").append(card(g,false)));
+}
+async function load(){
+ try{config=await getJSON("./feed-config.json")}catch{config=null}
+ if(config?.url&&config?.key){
+  await refreshPregame();return
+ }
+ try{showPregame(await getJSON("./snapshot.json"),true)}catch{el("notice").textContent="No prediction snapshot is available."}
+}
+async function refreshPregame(){
+ try{
+  const {payload:s}=await feed("pregame");
+  const age=Date.now()-Date.parse(s.captured_at);
+  if(s.date!==eastern()||!Number.isFinite(age)||age< -5000||age>24*3600000)throw Error("Stale");
+  showPregame(s);
+ }catch{el("featured").replaceChildren();el("list").replaceChildren();el("notice").textContent="Today's recommendations are not available yet. No archived games are being presented as current."}
+}
+function validLive(g){return validScore(g)&&Number.isInteger(g.game_id)&&Number.isInteger(g.period)&&g.period>0&&typeof g.clock==="string"&&Number.isInteger(g.home_score)&&Number.isInteger(g.away_score)}
+function liveCard(g){
+ const c=node("article","panel"),title=node("div","eyebrow",g.critical?"Close finish":"In progress"),row=node("div","match"),names=node("div","teams",g.matchup.split(" @ ").map(t=>teams[t]||t).join(" @ ")),score=node("div","score",g.score.toFixed(1));score.append(node("small","","INTENSITY"));row.append(names,score);c.append(title,row,node("div","live-score",g.away_score+" – "+g.home_score),node("div","small",(g.period>4?"OT "+(g.period-4):"Q"+g.period)+" · "+g.clock),node("p","",(g.reasons||[]).join(" · ")));
+ const b=node("button","watch",watching===g.game_id?"Watching ✓":"I'm watching this");b.setAttribute("aria-pressed",String(watching===g.game_id));b.addEventListener("click",()=>{watching=watching===g.game_id?null:g.game_id;candidate=null;streak=0;advice=null;lastSample=null;renderLive()});c.append(b);return c
+}
+function renderLive(){
+ const root=el("live-list"),a=el("switch-advice"),status=el("live-status"),fresh=el("live-fresh");
+ if(!liveSnapshot){root.replaceChildren();a.replaceChildren();fresh.textContent="";status.textContent="Live feed unavailable.";return}
+ const {observed_at,payload:s}=liveSnapshot,age=(Date.now()-Date.parse(observed_at))/1000;
+ if(!Number.isFinite(age)||age< -5||age>45){
+  root.replaceChildren();a.replaceChildren();fresh.textContent="Delayed";status.textContent="Live data is not fresh enough for game-switch recommendations.";candidate=null;streak=0;advice=null;lastSample=null;return
+ }
+ fresh.textContent="Updated "+Math.max(0,Math.floor(age))+"s ago";
+ const rows=(s.rankings||[]).filter(validLive).sort((a,b)=>b.score-a.score||a.game_id-b.game_id);
+ status.textContent=rows.length?rows.length+" live games ranked · feed refresh age, not event latency":s.live_games?"Live games detected; clock data unavailable.":"No live games right now.";
+ const current=rows.find(g=>g.game_id===watching),top=rows[0];
+ if(lastSample!==observed_at){
+  lastSample=observed_at;advice=null;
+  if(top&&current&&top.game_id!==current.game_id&&!current.critical){
+   const diff=top.score-current.score;
+   if(top.critical&&diff>=8){advice=top;candidate=null;streak=0}
+   else if(diff>=12&&top.score>=80){streak=candidate===top.game_id?streak+1:1;candidate=top.game_id;if(streak>=2)advice=top}
+   else{candidate=null;streak=0}
+  }else{candidate=null;streak=0}
+ }
+ a.replaceChildren();
+ if(advice){const c=node("div","panel featured");c.append(node("div","eyebrow","Switch recommended"),node("h2","",advice.matchup),node("p","",(advice.reasons||[]).join(" · ")));const b=node("button","watch","I'm switching");b.onclick=()=>{watching=advice.game_id;advice=null;candidate=null;streak=0;renderLive()};c.append(b);a.append(c)}
+ else if(current)a.append(node("p","small","Stay tuned · no clear upgrade right now."));
+ // Preserve keyboard focus while refreshing controls.
+ const focused=document.activeElement?.dataset?.game;
+ root.replaceChildren(...rows.map(g=>{const c=liveCard(g);c.querySelector("button").dataset.game=String(g.game_id);return c}));
+ if(focused)root.querySelector('[data-game="'+Number(focused)+'"]')?.focus({preventScroll:true});
+}
+async function refreshLive(){
+ if(busy||document.hidden||selected!=="live")return;
+ busy=true;
+ try{const row=await feed("live");if(selected==="live")liveSnapshot=row}
+ catch{liveSnapshot=null;candidate=null;streak=0;advice=null;lastSample=null}
+ finally{busy=false;if(selected==="live")renderLive()}
+}
+setInterval(()=>{if(!document.hidden&&selected==="live")refreshLive()},15000);
+setInterval(()=>{if(!document.hidden&&selected==="live"&&liveSnapshot){const age=(Date.now()-Date.parse(liveSnapshot.observed_at))/1000;if(age>45)renderLive();else el("live-fresh").textContent="Updated "+Math.max(0,Math.floor(age))+"s ago"}},1000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden){if(selected==="live")refreshLive();else if(selected==="tonight"&&config?.url)refreshPregame()}});
+const tabs=["tonight","live","replay"];function select(t){selected=t;if(t==="live")refreshLive();if(t==="tonight"&&config?.url)refreshPregame();for(const k of tabs){el(k).classList.toggle("hidden",k!==t);el("tab-"+k).setAttribute("aria-selected",String(k===t));el("tab-"+k).tabIndex=k===t?0:-1}}for(const t of tabs){el("tab-"+t).addEventListener("click",()=>select(t));el("tab-"+t).addEventListener("keydown",e=>{if(!["ArrowLeft","ArrowRight","Home","End"].includes(e.key))return;e.preventDefault();const next=e.key==="Home"?0:e.key==="End"?2:(tabs.indexOf(t)+(e.key==="ArrowRight"?1:2))%3;select(tabs[next]);el("tab-"+tabs[next]).focus()})}select("tonight");load();
 </script></body></html>
