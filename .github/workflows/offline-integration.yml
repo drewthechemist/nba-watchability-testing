@@ -54,6 +54,8 @@ jobs:
         run: node --experimental-strip-types --test supabase/functions/live-collector/merge_achievements.test.ts
       - name: Test play-by-play intelligence
         run: node --experimental-strip-types --test supabase/functions/live-collector/play_intelligence.test.ts
+      - name: Test play collection worker logic
+        run: node --experimental-strip-types --test supabase/functions/live-collector/play_collection.test.ts
       - name: Test selective play collection
         run: node --experimental-strip-types --test supabase/functions/live-collector/play_selection.test.ts
       - name: Test win probability intelligence
@@ -126,3 +128,5 @@ jobs:
 
           psql -v ON_ERROR_STOP=1 -f backend/play_admission.sql
           psql -v ON_ERROR_STOP=1 -f backend/test_play_admission.sql
+
+          psql -v ON_ERROR_STOP=1 -f backend/play_context.sql
