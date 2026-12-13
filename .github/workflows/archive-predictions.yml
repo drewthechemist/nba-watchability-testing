@@ -46,3 +46,9 @@ jobs:
           if git diff --cached --quiet; then exit 0; fi
           git commit -m "Archive derived predictions and evaluate completed slates"
           git push origin HEAD:refs/heads/hooptensity-data
+      - name: Publish derived feeds (opt-in)
+        if: vars.HOOP_PUBLISH_ENABLED == 'true'
+        env:
+          HOOP_SUPABASE_URL: ${{ vars.HOOP_SUPABASE_URL }}
+          HOOP_SERVICE_ROLE_KEY: ${{ secrets.HOOP_SERVICE_ROLE_KEY }}
+        run: python3 scripts/publish_feeds.py
