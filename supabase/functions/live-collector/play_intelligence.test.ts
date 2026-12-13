@@ -1,0 +1,9 @@
+import {test} from "node:test";
+import assert from "node:assert/strict";
+import {analyzePlays} from "./play_intelligence.ts";
+const row={game_id:1,matchup:"AAA @ BBB",period:4,clock:"Q4 4:00",home_score:108,away_score:100,score:60,reasons:[],critical:false};
+const play=(order:number,clock:string,home_score:number,away_score:number)=>({game_id:1,order,period:4,clock,home_score,away_score});
+const data=[play(1,"6:00",100,100),play(2,"5:30",103,100),play(3,"5:00",106,100),play(4,"4:00",108,100)];
+test("detect verified unanswered run",()=>{const r=analyzePlays({data},row,100,101);assert.equal(r.valid,true);assert.equal(r.run?.points,8);assert.equal(r.bonus,8)});
+test("reject stale, mismatched and out-of-order plays",()=>{assert.equal(analyzePlays({data},row,100,131).valid,false);assert.equal(analyzePlays({data}, {...row,home_score:109},100,101).valid,false);assert.equal(analyzePlays({data:[data[1],data[0],...data.slice(2)]},row,100,101).valid,false)});
+test("lead changes across ties count only reversals",()=>{const d=[play(1,"6:00",100,99),play(2,"5:40",100,101),play(3,"5:20",101,101),play(4,"5:00",103,101),play(5,"4:40",103,104)];const r=analyzePlays({data:d},{...row,home_score:103,away_score:104},100,101);assert.equal(r.lead_changes,3);assert.equal(r.bonus,6)});
