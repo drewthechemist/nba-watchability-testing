@@ -38,6 +38,7 @@ jobs:
           python3 scripts/test_api_admission.py
           python3 scripts/simulate_daily_capacity.py
           python3 scripts/simulate_consecutive_days.py
+          python3 scripts/test_goat_capacity.py
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
