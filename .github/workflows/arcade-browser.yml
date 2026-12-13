@@ -178,6 +178,41 @@ jobs:
                       expect(page.locator('#live-list [data-live-id="3"] .momentum-context')).to_have_count(0)
                       expect(page.locator('#live-list [data-live-id="1"] .live-context')).not_to_contain_text("erased most")
                       assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), ("overflow",width,"multi-game hot zone")
+                      # Sustained Heat is earned by observations, not render count or wall-clock timers.
+                      page.evaluate("""() => {
+                        resetHeat();
+                        const t=Date.now()-40000;
+                        const game={game_id:9,matchup:"CLE @ BOS",score:90,critical:false,period:3,clock:"2:10",home_score:80,away_score:78,reasons:["One-possession game"]};
+                        window.heatFixture=(offset,score=90,critical=false,missing=false)=>{
+                          const rows=missing?[]:[{...game,score,critical}];
+                          observeHeat(rows,new Date(t+offset).toISOString());
+                          updateLiveCards(el("live-list"),rows);
+                        };
+                        window.heatFixture(0);
+                        window.heatFixture(15000);
+                        window.heatFixture(15000);
+                      }""")
+                      expect(page.locator(".sustained-heat")).to_have_count(0)
+                      page.evaluate("window.heatFixture(30000)")
+                      expect(page.locator(".sustained-heat")).to_have_text("Sustained Heat · 30s+")
+                      page.evaluate("window.heatFixture(31000,90,true)")
+                      expect(page.locator(".sustained-heat")).to_have_count(0)
+                      page.evaluate("window.heatFixture(32000,84)")
+                      expect(page.locator(".sustained-heat")).to_have_count(0)
+                      page.evaluate("window.heatFixture(33000,90)")
+                      expect(page.locator(".sustained-heat")).to_have_count(0)
+                      page.evaluate("window.heatFixture(48000,90)")
+                      page.evaluate("window.heatFixture(63000,90)")
+                      expect(page.locator(".sustained-heat")).to_have_count(1)
+                      page.evaluate("window.heatFixture(109000,90)")
+                      expect(page.locator(".sustained-heat")).to_have_count(0)
+                      page.evaluate("window.heatFixture(124000,90)")
+                      page.evaluate("window.heatFixture(139000,90)")
+                      expect(page.locator(".sustained-heat")).to_have_count(1)
+                      page.evaluate("window.heatFixture(140000,90,false,true)")
+                      page.evaluate("window.heatFixture(141000,90)")
+                      expect(page.locator(".sustained-heat")).to_have_count(0)
+                      page.evaluate("resetHeat()")
                       page.evaluate("window.switchTest(31000)")
                       # A delayed response must not replace the newest snapshot.
                       state["stale"]=True
