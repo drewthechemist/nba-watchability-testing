@@ -52,4 +52,38 @@ if __name__=="__main__":
             self.assertIsNone(explain([(30,0,1),(20,1,2),(25,1,3),(15,1,4)],self.roster,{},"ABC @ DEF",100))
         def test_missing_roster(self):
             self.assertIsNone(explain([(30,1,1),(20,1,2),(25,1,3),(15,1,5)],self.roster,{},"ABC @ DEF",100))
+        def test_partial_availability_and_reweighting(self):
+            top=[(30,.5,1),(20,.15,2),(25,.85,3),(15,1,4)]
+            r=explain(top,self.roster,{1:"questionable",2:"doubtful",3:"probable"},"ABC @ DEF",75)
+            self.assertEqual(r["component_score"],36.2)
+            self.assertAlmostEqual(r["combined_rating_loss"],6.36,places=2)
+            self.assertEqual([p["player_id"] for p in r["players"]],[3,1,4,2])
+        def test_multiple_absences_and_cap(self):
+            r=explain([(60,0,1),(50,0,2),(70,1,3),(50,1,4)],self.roster,{1:"out",2:"out"},"ABC @ DEF",100)
+            self.assertEqual(r["component_score"],80)
+            self.assertEqual(r["combined_rating_loss"],4)
+            self.assertEqual(sum(p["marginal_rating_loss"] for p in r["players"]),8)
+        def test_duplicate_identity_and_wrong_team(self):
+            self.assertIsNone(explain([(30,1,1),(20,1,1),(25,1,3),(15,1,4)],self.roster,{},"ABC @ DEF",100))
+            self.roster[4]["team"]["abbreviation"]="XYZ"
+            self.assertIsNone(explain([(30,1,1),(20,1,2),(25,1,3),(15,1,4)],self.roster,{},"ABC @ DEF",100))
+        def test_no_report_is_not_confirmation(self):
+            r=explain([(30,1,1),(20,1,2),(25,1,3),(15,1,4)],self.roster,{1:"available"},"ABC @ DEF",100)
+            status={p["player_id"]:p["status"] for p in r["players"]}
+            self.assertEqual(status[1],"available")
+            self.assertEqual(status[2],"not_listed")
+            self.assertEqual(r["combined_rating_loss"],0)
+        def test_randomized_publisher_reconciliation(self):
+            import random
+            from publish_feeds import validate_attribution
+            rng=random.Random(741)
+            states={"out":0,"injured":0,"questionable":.5,"doubtful":.15,"probable":.85,"available":1}
+            for _ in range(1000):
+                injury={i:rng.choice(list(states)) for i in range(1,5)}
+                top=[(rng.uniform(5,65),states[injury[i]],i) for i in range(1,5)]
+                coverage=rng.choice([75,80,95,100])
+                a=explain(top,self.roster,injury,"ABC @ DEF",coverage)
+                self.assertIsNotNone(a)
+                validate_attribution({"matchup":"ABC @ DEF","coverage_weight":coverage,"components":{"star_availability":a["component_score"]},"star_attribution":a})
+                self.assertLessEqual(a["combined_rating_loss"],20/coverage*100+.01)
     unittest.main()
