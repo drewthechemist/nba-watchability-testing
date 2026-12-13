@@ -1,5 +1,5 @@
 """Publish only derived, fresh pregame and replay feeds; never deploy website.
-Requires a dedicated backend URL and server-only service role credential.
+Uses the dedicated authenticated feed gateway; no database administrator key.
 """
 import os,json,urllib.request,urllib.parse,re
 from datetime import datetime,timezone,date,timedelta
@@ -47,24 +47,40 @@ def validate(kind,payload,now):
                 if not isinstance(n,dict) or set(n)!={"name","team","status","source","observed_at","game_specific"} or n["game_specific"] is not False or n["source"]!="BALLDONTLIE injury feed" or n["status"] not in ("out","questionable","doubtful","probable","injured") or n["team"] not in r["matchup"].split(" @ ") or not isinstance(n["name"],str) or not 1<=len(n["name"])<=100 or any(ord(c)<32 for c in n["name"]) or stamp(n["observed_at"])!=observed:raise ValueError("Invalid injury note")
     if len(json.dumps(payload,allow_nan=False).encode())>=250000:raise ValueError("Oversize")
     return at
-def publish(kind,payload,base,key):
-    at=validate(kind,payload,datetime.now(timezone.utc))
-    # A conditional update cannot replace a newer snapshot. Initial insert ignores conflicts.
-    url=base+"/rest/v1/hoop_feed"
-    headers={"apikey":key,"Authorization":"Bearer "+key,"Content-Type":"application/json","Prefer":"resolution=ignore-duplicates,return=minimal"}
-    body={"kind":kind,"observed_at":at.isoformat(),"payload":payload}
-    def send(method,target,data):
-        req=urllib.request.Request(target,data=json.dumps(data).encode(),headers=headers,method=method)
-        with urllib.request.urlopen(req,timeout=15) as r:return r.status
-    send("POST",url+"?on_conflict=kind",body)
-    query=urllib.parse.urlencode({"kind":"eq."+kind,"observed_at":"lt."+at.isoformat()})
-    send("PATCH",url+"?"+query,{"observed_at":at.isoformat(),"payload":payload})
-    print(kind+": publication request succeeded (newer existing rows preserved)")
+GATEWAY="https://icgtfxtfuhgcnwvldghv.supabase.co/functions/v1/feed-publisher"
+def submit(pair,expected=200,secret=None):
+    key=os.environ["HOOP_ANON_JWT"]
+    secret=os.environ["HOOP_PUBLISH_SECRET"] if secret is None else secret
+    if not key or not secret:raise SystemExit("Missing gateway credentials")
+    req=urllib.request.Request(GATEWAY,data=json.dumps(pair,allow_nan=False).encode(),headers={"apikey":key,"Authorization":"Bearer "+key,"x-publish-secret":secret,"Content-Type":"application/json"},method="POST")
+    try:
+        with urllib.request.urlopen(req,timeout=25) as r:status=r.status; body=json.load(r)
+    except urllib.error.HTTPError as e:status=e.code;body={}
+    if status!=expected:raise RuntimeError(f"Gateway returned HTTP {status}; expected {expected}")
+    return body
+def smoke():
+    now=datetime.now(timezone.utc)
+    at=now.isoformat()
+    eastern=now.astimezone(ZoneInfo("America/New_York")).date()
+    # Synthetic empty feeds only; every request is explicitly dry run.
+    pair={"dry_run":True,"pregame":{"schema":1,"date":str(eastern),"captured_at":at,"model":"v0.4","complete_remaining_slate":False,"predictions":[]},"replay":{"schema":1,"captured_at":at,"model":"replay-v0.1","predictions":[]}}
+    submit(pair,401,secret="intentionally-invalid-smoke-test")
+    print("PASS: invalid publishing credential rejected")
+    result=submit(pair)
+    if result!={"status":"validated","pregame":0,"replay":0}:raise RuntimeError("Unexpected dry-run response")
+    print("PASS: authenticated hosted dry run")
+    submit({**pair,"live":{}},400)
+    print("PASS: unexpected feed rejected")
 if __name__=="__main__":
-    base=os.environ["HOOP_SUPABASE_URL"].rstrip("/")
-    key=os.environ["HOOP_SERVICE_ROLE_KEY"]
-    if base!="https://icgtfxtfuhgcnwvldghv.supabase.co" or not key:raise SystemExit("Dedicated backend configuration required")
-    root=Path("archive")
-    feeds=[("pregame",json.loads((root/"latest.json").read_text())),("replay",json.loads((root/"replays.json").read_text()))]
-    for kind,payload in feeds:validate(kind,payload,datetime.now(timezone.utc))
-    for kind,payload in feeds:publish(kind,payload,base,key)
+    import sys
+    if sys.argv[1:]==["--smoke"]:
+        smoke()
+    else:
+        root=Path("archive")
+        pair={"dry_run":os.environ.get("HOOP_PUBLISH_WRITES")!="true","pregame":json.loads((root/"latest.json").read_text()),"replay":json.loads((root/"replays.json").read_text())}
+        now=datetime.now(timezone.utc)
+        for kind in ("pregame","replay"):validate(kind,pair[kind],now)
+        if stamp(pair["pregame"]["captured_at"])!=stamp(pair["replay"]["captured_at"]):raise ValueError("Mismatched snapshots")
+        result=submit(pair)
+        if result.get("status")!=("validated" if pair["dry_run"] else "published"):raise RuntimeError("Unexpected gateway response")
+        print("Gateway "+result["status"]+" successfully")
