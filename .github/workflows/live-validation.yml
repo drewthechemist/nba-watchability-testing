@@ -21,6 +21,8 @@ jobs:
       - name: Sample live game feed
         env:
           BALLDONTLIE_API_KEY: ${{ secrets.BALLDONTLIE_API_KEY }}
+          HOOP_ANON_JWT: ${{ secrets.HOOP_ANON_JWT }}
+          HOOP_BUDGET_SECRET: ${{ secrets.HOOP_BUDGET_SECRET }}
         run: |
           python3 - <<'PY'
           import os,json,time,re,urllib.request,urllib.parse,statistics
@@ -34,6 +36,7 @@ jobs:
           sys.path.insert(0,"scripts")
           from live_intensity import clock,live,rating,recommend
           from live_momentum import Momentum
+          from api_admission import admit
           momentum=Momentum()
           momentum_counts=defaultdict(int)
           switch_state=None
@@ -42,11 +45,13 @@ jobs:
           for i in range(24):
               start=time.monotonic()
               try:
+                  admit()
+                  start_http=time.monotonic()
                   req=urllib.request.Request(url,headers={"Authorization":key,"Accept":"application/json"})
                   with urllib.request.urlopen(req,timeout=10) as res: payload=json.load(res)
                   games=payload["data"]
                   if payload.get("meta",{}).get("next_cursor") is not None: raise ValueError("Unexpected pagination")
-                  requests.append(round((time.monotonic()-start)*1000))
+                  requests.append(round((time.monotonic()-start_http)*1000))
                   now=time.monotonic()
                   if last_success is not None: gaps.append(now-last_success)
                   last_success=now
