@@ -6,8 +6,8 @@ function clock(v:unknown,period?:number):number|null{
   if(typeof v!=="string")return null;
   const q=v.match(/^\s*Q([1-4])\s+(.+?)\s*$/);
   if(q){if(period!==undefined&&Number(q[1])!==period)return null;v=q[2];}
-  let m=(v as string).match(/^\s*(\d{1,2}):(\d{2})(?:\.\d+)?\s*$/);
-  if(m&&Number(m[2])<60)return Number(m[1])*60+Number(m[2]);
+  let m=(v as string).match(/^\s*(\d{0,2}):(\d{2}(?:\.\d+)?)\s*$/);
+  if(m&&Number(m[2])<60)return Number(m[1]||0)*60+Number(m[2]);
   m=(v as string).match(/^PT(?:(\d+)M)?(\d+(?:\.\d+)?)S$/);
   return m&&Number(m[2])<60?Number(m[1]||0)*60+Number(m[2]):null;
 }
