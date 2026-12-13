@@ -1,0 +1,26 @@
+name: Hooptensity bounded historical probe
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: Type PROBE to authorize up to 16 shared NBA API admissions
+        required: true
+permissions:
+  contents: read
+jobs:
+  probe:
+    if: inputs.confirm == 'PROBE'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: python3 scripts/historical_probe.py
+        env:
+          BALLDONTLIE_API_KEY: ${{ secrets.BALLDONTLIE_API_KEY }}
+          HOOP_ANON_JWT: ${{ secrets.HOOP_ANON_JWT }}
+          HOOP_BUDGET_SECRET: ${{ secrets.HOOP_BUDGET_SECRET }}
