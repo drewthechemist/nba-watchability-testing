@@ -39,6 +39,7 @@ jobs:
           python3 scripts/simulate_daily_capacity.py
           python3 scripts/simulate_consecutive_days.py
           python3 scripts/test_goat_capacity.py
+          python3 scripts/simulate_collector_contention.py
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
