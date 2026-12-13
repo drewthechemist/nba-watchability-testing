@@ -36,6 +36,7 @@ jobs:
           python3 scripts/live_achievements.py
           python3 scripts/test_publish_feeds.py
           python3 scripts/test_api_admission.py
+          python3 scripts/simulate_daily_capacity.py
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
