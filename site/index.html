@@ -55,6 +55,7 @@ nav{border-radius:8px;background:#111219;gap:6px}nav button{font-weight:900;text
 .watch{font-weight:900;text-transform:uppercase;letter-spacing:.035em}
 .share-pick{min-height:44px}
 @media(max-width:360px){nav button{letter-spacing:0;font-size:11px}}
+.heat-trend{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}.heat-signal,.rank-move{font-size:12px;font-weight:850;padding:5px 9px;border-radius:4px;border:1px solid #52515a;background:#20212a;font-variant-numeric:tabular-nums}.heat-signal.rising{color:#ffd2a8;border-color:#bc6339;background:#42251c}.heat-signal.falling{color:#b9d8ff;border-color:#526b91;background:#202c40}.heat-signal.steady,.rank-move{color:#c3c6d0}
 </style></head><body><header><div class="brand">HOOP<span class="accent">TENSITY</span></div><div class="small">DEVELOPMENT PREVIEW</div></header><main><section class="hero"><div class="eyebrow">THE NBA WATCH RADAR</div><h1>Never miss a <span class="accent">great game.</span></h1><p>Find the best NBA games before tipoff. Know when to tune in live.</p></section><nav role="tablist" aria-label="Viewing mode"><button id="tab-tonight" role="tab" aria-controls="tonight" aria-selected="true">Tonight</button><button id="tab-live" role="tab" aria-controls="live" aria-selected="false">Live</button><button id="tab-replay" role="tab" aria-controls="replay" aria-selected="false">Replay</button></nav><section id="tonight" role="tabpanel" aria-labelledby="tab-tonight"><div id="notice" class="notice" role="status">Loading prediction snapshot…</div><div class="sectionhead"><h2>Main event</h2><span class="small" id="date"></span></div><div id="featured" aria-label="Featured upcoming matchup"></div><section class="panel hidden" id="view-plan"><h2>Plan your night</h2><p>Choose how much time you have for basketball.</p><div class="filter-row" role="group" aria-label="Viewing time"><button id="plan-1" aria-pressed="true">One game</button><button id="plan-2" aria-pressed="false">Doubleheader</button><button id="plan-3" aria-pressed="false">Full night</button></div><div id="plan-games"></div><div class="small">Estimated viewing windows: 2 hours 30 minutes per game, including breaks. Actual finish times vary. All times Eastern.</div></section><div class="sectionhead"><h2>Tonight’s lineup</h2><span id="slate-count" class="small"></span></div><div class="filter-row" role="group" aria-label="Sort remaining games"><button id="sort-score" aria-pressed="true">Best matchups</button><button id="sort-time" aria-pressed="false">Tipoff time</button></div><div class="list" id="list"></div></section><section id="live" class="hidden" role="tabpanel" aria-labelledby="tab-live"><div class="sectionhead"><h2>Live heat check</h2><span id="live-fresh" class="small" aria-label="Live feed freshness"></span></div><div id="live-status" class="notice" role="status">Live feed not connected.</div><div id="switch-advice" role="status"></div><div id="live-list" class="list" aria-label="Ranked live games"></div></section><section id="replay" class="hidden" role="tabpanel" aria-labelledby="tab-replay"><div class="sectionhead"><h2>Instant classics</h2><span class="small">SPOILER-FREE</span></div><p>Find games worth revisiting without seeing the winner or final score.</p><div id="replay-status" class="notice" role="status">Replay feed not connected.</div><div class="filter-row" role="group" aria-label="Replay date range"><button id="replay-last" aria-pressed="false">Yesterday</button><button id="replay-week" aria-pressed="true">Past 7 days</button></div><div class="list" id="replay-list" aria-label="Ranked spoiler-free replays"></div><button id="replay-more" class="watch hidden">Show more replays</button></section><section class="panel"><h2>Behind the ratings</h2><p>Our experimental score combines matchup competitiveness, team quality, recent form, star availability, close-game tendencies, pace and market consensus when available. It is a viewing recommendation, not a win probability.</p><div class="small">The scoring model is being evaluated prospectively. No guaranteed excitement.</div><details><summary>What does my Hooptensity rating mean?</summary><p>Ratings range from 0 to 100. Higher means a stronger viewing recommendation within that mode. Pregame estimates potential, live describes current intensity, and replay evaluates completed games without spoilers. These are experimental presentation bands, not probabilities or calibrated guarantees.</p><div class="rating-guide"><div class="guide-peak"><span>Must watch</span><b>90–100</b></div><div><span>Electric</span><b>80–89.9</b></div><div><span>Strong pick</span><b>70–79.9</b></div><div><span>Worth watching</span><b>60–69.9</b></div><div><span>Ordinary</span><b>40–59.9</b></div><div><span>Low priority</span><b>0–39.9</b></div></div></details><details><summary>How do I choose which NBA game to watch tonight?</summary><p>Start with the pregame rankings to compare upcoming matchups, or use the viewing planner to fit games into your evening. Live rankings use current scores and game clocks to highlight competitive finishes and available excitement signals.</p></details><details><summary>Can I find a great NBA replay without spoilers?</summary><p>The Replay tab ranks recent completed games without displaying their winners or final scores. Choose yesterday or the past seven days.</p></details><details><summary>Is Hooptensity a betting tool or streaming service?</summary><p>No. Hooptensity is an independent viewing guide. Its ratings estimate watchability, not betting value or the probability of winning. It does not stream games.</p></details></section></main><footer>Hooptensity · Independent basketball viewing guide. Not affiliated with, endorsed by, or sponsored by the NBA or its teams. Team trademarks belong to their respective owners. <br>Development preview · No betting recommendations.</footer><script>
 const el=id=>document.getElementById(id);
 const labels={competitive:"Matchup balance",quality:"Team quality",form:"Recent form",close_tendency:"Close-game tendency",market_competitiveness:"Market competitiveness",star_availability:"Star availability",pace_proxy:"Pace estimate"};
@@ -325,8 +326,38 @@ function liveClock(g){
  c.append(node("span","",period),node("span","",clean),node("span","",Math.abs(g.home_score-g.away_score)===0?"Tied":Math.abs(g.home_score-g.away_score)+"-point game"));return c;
 }
 function chooseGame(id){watching=watching===id?null:id;candidate=null;streak=0;advice=null;lastSample=null;renderLive()}
+// Compare only distinct, consecutive fresh observations within a bounded interval.
+let heatSample=null,heatPrevious=new Map(),heatChanges=new Map();
+function resetHeat(){heatSample=null;heatPrevious.clear();heatChanges.clear()}
+function observeHeat(rows,observedAt){
+ const time=Date.parse(observedAt);
+ if(!Number.isFinite(time)){resetHeat();return}
+ if(time===heatSample)return;
+ const contiguous=heatSample!==null&&time>heatSample&&time-heatSample<=45000;
+ heatChanges=new Map();
+ const next=new Map();
+ rows.forEach((g,i)=>{
+  const prior=contiguous?heatPrevious.get(g.game_id):null;
+  if(prior)heatChanges.set(g.game_id,{delta:Math.round((g.score-prior.score)*10)/10,rank:prior.rank-(i+1)});
+  next.set(g.game_id,{score:g.score,rank:i+1});
+ });
+ heatPrevious=next;heatSample=time;
+}
+function heatTrend(g){
+ const change=heatChanges.get(g.game_id);
+ if(!change)return null;
+ const {delta,rank}=change;
+ const trend=node("div","heat-trend");
+ const direction=delta>=2?"rising":delta<=-2?"falling":"steady";
+ const label=direction==="rising"?"↑ Heating up":direction==="falling"?"↓ Cooling down":"— Holding steady";
+ trend.append(node("span","heat-signal "+direction,label+" · "+(delta>0?"+":"")+delta.toFixed(1)));
+ if(rank!==0)trend.append(node("span","rank-move",rank>0?"↑ "+rank+" rank"+(rank===1?"":"s"):"↓ "+Math.abs(rank)+" rank"+(rank===-1?"":"s")));
+ trend.setAttribute("aria-label","Change since previous fresh feed update: "+(delta>0?"+":"")+delta.toFixed(1)+" intensity points"+(rank?", rank "+(rank>0?"up ":"down ")+Math.abs(rank):""));
+ return trend;
+}
 function liveCard(g,first=false){
  const c=node("article","panel"+(first?" live-leader":"")+(g.critical?" live-critical":"")+(watching===g.game_id?" live-selected":"")),title=cardHeader(g.critical?"Close finish":(g.momentum_bonus>0||g.reasons.some(r=>/unanswered points|lead changes|scoring surge|erased most of/i.test(r)))?"Game heating up":first?"Top live game":"In progress",g.score,"live"),row=node("div","match"),names=liveMatchup(g),score=node("div","score",g.score.toFixed(1));score.setAttribute("aria-label","Live intensity "+g.score.toFixed(1)+" out of 100");score.append(node("small","","INTENSITY"));row.append(names,score);c.append(title,row,heatMeter(g.score),liveClock(g),node("p","live-context",(g.reasons||[]).join(" · ")));
+ const trend=heatTrend(g);if(trend)c.append(trend);
  const b=node("button","watch",watching===g.game_id?"Watching ✓":"I'm watching this");b.setAttribute("aria-pressed",String(watching===g.game_id));b.addEventListener("click",()=>chooseGame(g.game_id));c.append(b);return c
 }
 function liveFreshnessLimit(s){
@@ -338,14 +369,15 @@ function liveFreshnessLimit(s){
 }
 function renderLive(){
  const root=el("live-list"),a=el("switch-advice"),status=el("live-status"),fresh=el("live-fresh");
- if(!liveSnapshot){root.replaceChildren();a.replaceChildren();fresh.textContent="";status.textContent="Live feed unavailable.";return}
+ if(!liveSnapshot){resetHeat();root.replaceChildren();a.replaceChildren();fresh.textContent="";status.textContent="Live feed unavailable.";return}
  const {observed_at,payload:s}=liveSnapshot,age=(Date.now()-Date.parse(observed_at))/1000;
  if(!Number.isFinite(age)||age< -5||age>liveFreshnessLimit(s)){
-  root.replaceChildren();a.replaceChildren();fresh.textContent="Delayed";status.textContent="Live data is not fresh enough for game-switch recommendations.";candidate=null;streak=0;advice=null;lastSample=null;return
+  resetHeat();root.replaceChildren();a.replaceChildren();fresh.textContent="Delayed";status.textContent="Live data is not fresh enough for game-switch recommendations.";candidate=null;streak=0;advice=null;lastSample=null;return
  }
  fresh.textContent="Updated "+Math.max(0,Math.floor(age))+"s ago";
  const rows=(s.rankings||[]).filter(validLive).sort((a,b)=>b.score-a.score||a.game_id-b.game_id);
  status.textContent=rows.length?rows.length+" live games ranked · feed refresh age, not event latency":s.live_games?(s.next_poll_seconds===60?"Games at halftime · live recommendations resume after play restarts.":"Live games detected; clock data unavailable."):"No live games in the latest update.";
+ observeHeat(rows,observed_at);
  const current=rows.find(g=>g.game_id===watching),top=rows[0];
  if(lastSample!==observed_at){
   lastSample=observed_at;advice=null;
