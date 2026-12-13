@@ -15,7 +15,9 @@ jobs:
         with:
           persist-credentials: false
       - name: Test live scoring and switch logic
-        run: python3 scripts/live_intensity.py
+        run: |
+          python3 scripts/live_intensity.py
+          python3 scripts/live_momentum.py
       - name: Sample live game feed
         env:
           BALLDONTLIE_API_KEY: ${{ secrets.BALLDONTLIE_API_KEY }}
@@ -31,6 +33,9 @@ jobs:
           import sys
           sys.path.insert(0,"scripts")
           from live_intensity import clock,live,rating,recommend
+          from live_momentum import Momentum
+          momentum=Momentum()
+          momentum_counts=defaultdict(int)
           switch_state=None
           switches=defaultdict(int)
           changes=defaultdict(list); observed=defaultdict(int); prev={}; gaps=[]; requests=[]; failures=0; last_success=None; latest=[]; states=defaultdict(int); missing_clock=0
@@ -60,16 +65,20 @@ jobs:
                       if row is None: missing_clock+=1; continue
                       latest.append(row)
                   latest.sort(key=lambda x:-x["score"])
+                  challenger=momentum.update(latest,now)
+                  for r in challenger:
+                      if r['momentum_bonus']: momentum_counts[str(r['game_id'])]+=1
                   decision=recommend(latest,switch_state)
                   switch_state=decision["state"]
                   switches[decision["action"]]+=1
-                  print(json.dumps({"decision":decision,"sample":i+1,"observed_at":datetime.now(timezone.utc).isoformat(),"live_games":len([g for g in games if live(g)]),"rankings":latest}),flush=True)
+                  print(json.dumps({"decision":decision,"sample":i+1,"observed_at":datetime.now(timezone.utc).isoformat(),"live_games":len([g for g in games if live(g)]),"rankings":latest,"momentum_challenger":challenger}),flush=True)
               except Exception as e:
                   failures+=1
                   switch_state=None
+                  momentum=Momentum()
                   print(json.dumps({"sample":i+1,"error":type(e).__name__}),flush=True)
               if i<23: time.sleep(max(0,15-(time.monotonic()-start)))
-          report={"samples":24,"successful_requests":len(requests),"failed_requests":failures,"median_http_ms":statistics.median(requests) if requests else None,"median_poll_gap_seconds":round(statistics.median(gaps),1) if gaps else None,"distinct_live_games":len(observed),"live_observations":sum(observed.values()),"unscorable_live_observations":missing_clock,"status_values":dict(states),"observed_change_intervals_seconds":{str(k):v for k,v in changes.items()},"latest_rankings":latest,"recommendation_actions":dict(switches)}
+          report={"samples":24,"successful_requests":len(requests),"failed_requests":failures,"median_http_ms":statistics.median(requests) if requests else None,"median_poll_gap_seconds":round(statistics.median(gaps),1) if gaps else None,"distinct_live_games":len(observed),"live_observations":sum(observed.values()),"unscorable_live_observations":missing_clock,"status_values":dict(states),"observed_change_intervals_seconds":{str(k):v for k,v in changes.items()},"latest_rankings":latest,"recommendation_actions":dict(switches),"momentum_signal_observations":dict(momentum_counts)}
           print(json.dumps(report),flush=True)
           with open(os.environ["GITHUB_STEP_SUMMARY"],"a") as out:
               out.write("# Live watchability sample audit\n\n")
