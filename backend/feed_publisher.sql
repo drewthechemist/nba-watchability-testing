@@ -10,6 +10,10 @@ begin
  or p_replay->>'model' is distinct from 'replay-v0.1'
  or p_pregame->>'date' is distinct from ((clock_timestamp() at time zone 'America/New_York')::date)::text
  then raise exception 'invalid paired feed'; end if;
+ -- Serialize paired publishers and do not advance either feed if one is newer.
+ perform pg_catalog.pg_advisory_xact_lock(483172,1);
+ if exists(select 1 from public.hoop_feed where kind in ('pregame','replay') and observed_at>p_at)
+ then return jsonb_build_object('pregame_updated',0,'replay_updated',0); end if;
  insert into public.hoop_feed(kind,observed_at,payload) values('pregame',p_at,p_pregame)
  on conflict(kind) do update set observed_at=excluded.observed_at,payload=excluded.payload
  where public.hoop_feed.observed_at<excluded.observed_at;
