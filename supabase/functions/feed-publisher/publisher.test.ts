@@ -45,3 +45,11 @@ test("operating plans require separate write authorization and exact contract",a
  b.operating_plan.game_count=0;
  assert.equal((await handle(request(b),e,noNetwork,now)).status,400);
 });
+
+test("optional star attribution validates arithmetic and rejects replay leakage",()=>{
+ const b:any=pair(),r=b.pregame.predictions[0];r.coverage_weight=100;r.components.star_availability=40;
+ r.star_attribution={component_score:40,combined_rating_loss:4,players:[30,20,25,15].map((v,i)=>({player_id:i+1,name:"Example "+i,team:i<2?"ATL":"POR",status:i===0?"out":"not_listed",production:v,availability_factor:i===0?0:1,weighted_production:i===0?0:v,marginal_rating_loss:i===0?4:0}))};
+ assert.equal(validate("pregame",b.pregame,now),true);
+ const bad=structuredClone(b);bad.pregame.predictions[0].star_attribution.players[0].marginal_rating_loss=99;assert.equal(validate("pregame",bad.pregame,now),false);
+ b.replay.predictions[0].star_attribution=r.star_attribution;assert.equal(validate("replay",b.replay,now),false);
+});

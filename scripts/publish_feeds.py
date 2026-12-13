@@ -10,6 +10,34 @@ def stamp(v):
     d=datetime.fromisoformat(v.replace("Z","+00:00"))
     if d.tzinfo is None:raise ValueError("Timezone required")
     return d
+def validate_attribution(r):
+    a=r.get("star_attribution")
+    if a is None:return
+    def num(x,lo,hi):return type(x) in (int,float) and isfinite(x) and lo<=x<=hi
+    def fail():raise ValueError("Invalid star attribution")
+    if not isinstance(a,dict) or set(a)!={"component_score","combined_rating_loss","players"}:fail()
+    if not num(a["component_score"],0,100) or a["component_score"]!=r["components"].get("star_availability") or not num(a["combined_rating_loss"],0,100) or r["coverage_weight"]<20:fail()
+    players=a["players"]
+    if not isinstance(players,list) or len(players)!=4:fail()
+    ids=set();teams=r["matchup"].split(" @ ")
+    statuses={"not_listed":1,"available":1,"out":0,"injured":0,"questionable":.5,"doubtful":.15,"probable":.85}
+    for p in players:
+        if not isinstance(p,dict) or set(p)!={"player_id","name","team","status","production","availability_factor","weighted_production","marginal_rating_loss"}:fail()
+        if type(p["player_id"]) is not int or not 0<p["player_id"]<2**53 or p["player_id"] in ids or p["team"] not in teams:fail()
+        ids.add(p["player_id"])
+        if not isinstance(p["name"],str) or not p["name"].strip() or len(p["name"])>100 or any(ord(c)<32 for c in p["name"]):fail()
+        if not isinstance(p["status"],str) or p["status"] not in statuses or not num(p["availability_factor"],0,1) or p["availability_factor"]!=statuses[p["status"]]:fail()
+        if not num(p["production"],-200,200) or not num(p["weighted_production"],-200,200) or abs(p["weighted_production"]-p["production"]*p["availability_factor"])>.0002 or not num(p["marginal_rating_loss"],0,100):fail()
+    if len(set(teams))!=2 or any(sum(p["team"]==t for p in players)!=2 for t in teams):fail()
+    clamp=lambda x:max(0,min(100,x))
+    raw=sum(p["weighted_production"] for p in players)/1.5
+    current=clamp(raw)
+    if abs(current-a["component_score"])>.051:fail()
+    scale=20/r["coverage_weight"]
+    if abs(a["combined_rating_loss"]-max(0,clamp(sum(p["production"] for p in players)/1.5)-current)*scale)>.011:fail()
+    for p in players:
+        expected=max(0,clamp(raw+p["production"]*(1-p["availability_factor"])/1.5)-current)*scale
+        if abs(p["marginal_rating_loss"]-expected)>.011:fail()
 def validate(kind,payload,now):
     if kind not in ("pregame","replay"):raise ValueError("Invalid feed kind")
     common={"schema","captured_at","model","predictions"}
@@ -27,7 +55,7 @@ def validate(kind,payload,now):
     if not isinstance(rows,list) or len(rows)>200:raise ValueError("Invalid rows")
     ids=set()
     for r in rows:
-        if not isinstance(r,dict) or set(r)!=allowed or type(r.get("game_id")) is not int or r["game_id"]<=0 or r["game_id"] in ids:raise ValueError("Unexpected row")
+        if not isinstance(r,dict) or (set(r)!=allowed and not (kind=="pregame" and set(r)==allowed|{"star_attribution"})) or type(r.get("game_id")) is not int or r["game_id"]<=0 or r["game_id"] in ids:raise ValueError("Unexpected row")
         ids.add(r["game_id"])
         if type(r.get("score")) not in (int,float) or not isfinite(r["score"]) or not 0<=r["score"]<=100:raise ValueError("Invalid rating")
         if not isinstance(r.get("matchup"),str) or not __import__("re").fullmatch(r"[A-Z]{2,4} @ [A-Z]{2,4}",r["matchup"]):raise ValueError("Invalid matchup")
@@ -39,6 +67,7 @@ def validate(kind,payload,now):
             fields={"competitive","quality","form","close_tendency","market_competitiveness","star_availability","pace_proxy"}
             components=r["components"]
             if not isinstance(components,dict) or not {"competitive","quality","form","close_tendency"}<=set(components) or set(components)-fields or any(type(v) not in (int,float) or not isfinite(v) or not 0<=v<=100 for v in components.values()):raise ValueError("Invalid components")
+            validate_attribution(r)
             observed=stamp(r["injury_observed_at"])
             if observed>at:raise ValueError("Future injury observation")
             notes=r["injury_notes"]

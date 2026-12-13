@@ -21,4 +21,16 @@ class TestPublisher(unittest.TestCase):
         for k,v in [("home_score",100),("date","2026-12-13"),("date","2026-12-01")]:
             r=copy.deepcopy(self.r);r["predictions"][0][k]=v
             with self.assertRaises(ValueError):validate("replay",r,self.now)
+    def test_attribution(self):
+        from star_attribution import explain
+        r=self.p["predictions"][0];r["coverage_weight"]=75
+        roster={i:{"first_name":"Example","last_name":str(i),"team":{"abbreviation":"ATL" if i<3 else "POR"}} for i in range(1,5)}
+        a=explain([(30,0,1),(20,1,2),(25,1,3),(15,1,4)],roster,{1:"out"},r["matchup"],75)
+        r["star_attribution"]=a;r["components"]["star_availability"]=a["component_score"]
+        validate("pregame",self.p,self.now)
+        for key,value in [("team","BOS"),("player_id",a["players"][1]["player_id"]),("marginal_rating_loss",99),("status","confirmed")]:
+            p=copy.deepcopy(self.p);p["predictions"][0]["star_attribution"]["players"][0][key]=value
+            with self.assertRaises(ValueError):validate("pregame",p,self.now)
+        self.r["predictions"][0]["star_attribution"]=a
+        with self.assertRaises(ValueError):validate("replay",self.r,self.now)
 if __name__=="__main__":unittest.main()

@@ -3,6 +3,8 @@ on:
   push:
     paths:
       - 'scripts/star_attribution.py'
+      - 'scripts/*publish_feeds.py'
+      - 'supabase/functions/feed-publisher/**'
       - '.github/workflows/pregame-v04.yml'
       - '.github/workflows/star-attribution-tests.yml'
   workflow_dispatch:
@@ -22,9 +24,14 @@ jobs:
       - name: Run offline scoring tests
         run: |
           python3 scripts/star_attribution.py
+          python3 scripts/test_publish_feeds.py
           python3 scripts/injury_notes.py
           python3 scripts/availability_adjustment.py
           python3 scripts/official_availability.py
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - run: deno test supabase/functions/feed-publisher/publisher.test.ts
       - name: Verify embedded prediction script compiles
         run: |
           python3 - <<'PY'
