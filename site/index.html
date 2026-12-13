@@ -179,13 +179,20 @@ async function load(){
  }
  try{showPregame(await getJSON("./snapshot.json"),true)}catch{el("notice").textContent="No prediction snapshot is available."}
 }
+let pregameBusy=false,pregameRenderKey=null;
 async function refreshPregame(){
+ if(pregameBusy)return;
+ pregameBusy=true;
  try{
   const {payload:s}=await feed("pregame");
   const age=Date.now()-Date.parse(s.captured_at);
   if(s.date!==eastern()||!Number.isFinite(age)||age< -5000||age>24*3600000)throw Error("Stale");
-  showPregame(s);
- }catch{lastPregame=[];renderPlan();el("featured").replaceChildren();el("list").replaceChildren();el("slate-count").textContent="";el("notice").textContent="Today's recommendations are not available yet. No archived games are being presented as current."}
+  if(!Array.isArray(s.predictions))throw Error("Invalid snapshot");
+  // Re-render when the source changes, a game tips off, or availability notes expire.
+  const key=JSON.stringify([s.captured_at,s.predictions.filter(g=>Date.parse(g.tipoff)>Date.now()).map(g=>[g.game_id,Date.now()-Date.parse(g.injury_observed_at)<=7200000])]);
+  if(key!==pregameRenderKey){showPregame(s);pregameRenderKey=key;}
+ }catch{pregameRenderKey=null;lastPregame=[];renderPlan();el("featured").replaceChildren();el("list").replaceChildren();el("slate-count").textContent="";el("notice").textContent="Today's recommendations are not available yet. No archived games are being presented as current."}
+ finally{pregameBusy=false;}
 }
 function validLive(g){return validScore(g)&&Number.isInteger(g.game_id)&&Number.isInteger(g.period)&&g.period>0&&typeof g.clock==="string"&&Number.isInteger(g.home_score)&&Number.isInteger(g.away_score)}
 function liveMatchup(g){
@@ -231,8 +238,15 @@ function renderLive(){
    else{candidate=null;streak=0}
   }else{candidate=null;streak=0}
  }
+ const decisionFocus=document.activeElement?.dataset?.decision;
  a.replaceChildren();
- if(advice){const c=node("div","panel featured");c.append(node("div","eyebrow","Switch recommended"),node("h2","",advice.matchup),node("p","",(advice.reasons||[]).join(" · ")));const b=node("button","watch","I'm switching");b.onclick=()=>{watching=advice.game_id;advice=null;candidate=null;streak=0;renderLive()};c.append(b);a.append(c)}
+ if(advice&&current){
+  const c=node("div","live-decision"),head=node("div","decision-top"),copy=node("div");
+  copy.append(node("div","eyebrow","Switch recommended"),node("h3","",advice.matchup.split(" @ ").map(t=>teams[t]||t).join(" @ ")));
+  head.append(copy,node("span","decision-rating",advice.score.toFixed(1)));
+  c.append(head,node("p","decision-diff",current.score.toFixed(1)+" → "+advice.score.toFixed(1)+" · +"+(advice.score-current.score).toFixed(1)+" intensity points"),node("p","",(advice.reasons||[]).join(" · ")||"Higher live intensity rating."));
+  const b=node("button","watch","I'm switching");b.dataset.decision="switch";b.onclick=()=>{if(advice)chooseGame(advice.game_id)};c.append(b);a.append(c);
+ }
  else if(current)a.append(node("p","small","Stay tuned · no clear upgrade right now."));
  else if(top){
   const c=node("div","live-decision"),head=node("div","decision-top"),copy=node("div");
@@ -240,6 +254,7 @@ function renderLive(){
   head.append(copy,node("span","decision-rating",top.score.toFixed(1)));c.append(head,node("p","",(top.reasons||[]).join(" · ")||"Highest available live rating."));
   const b=node("button","watch","I'm tuning in");b.dataset.decision="tune";b.onclick=()=>chooseGame(top.game_id);c.append(b);a.append(c);
  }
+ if(decisionFocus)a.querySelector('[data-decision="'+(decisionFocus==="switch"?"switch":"tune")+'"]')?.focus({preventScroll:true});
  // Preserve keyboard focus while refreshing controls.
  const focused=document.activeElement?.dataset?.game;
  root.replaceChildren(...rows.map((g,i)=>{const c=liveCard(g,i===0);c.querySelector("button").dataset.game=String(g.game_id);return c}));
@@ -253,6 +268,7 @@ async function refreshLive(){
  finally{busy=false;if(selected==="live")renderLive()}
 }
 setInterval(()=>{if(!document.hidden&&selected==="live")refreshLive()},15000);
+setInterval(()=>{if(!document.hidden&&selected==="tonight"&&config?.url)refreshPregame()},60000);
 setInterval(()=>{if(!document.hidden&&selected==="live"&&liveSnapshot){const age=(Date.now()-Date.parse(liveSnapshot.observed_at))/1000;if(!Number.isFinite(age)||age< -5||age>liveFreshnessLimit(liveSnapshot.payload))renderLive();else el("live-fresh").textContent="Updated "+Math.max(0,Math.floor(age))+"s ago"}},1000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden){if(selected==="live")refreshLive();else if(selected==="tonight"&&config?.url)refreshPregame()}});
 const tabs=["tonight","live","replay"];function select(t){selected=t;if(t==="live")refreshLive();if(t==="replay")refreshReplay();if(t==="tonight"&&config?.url)refreshPregame();for(const k of tabs){el(k).classList.toggle("hidden",k!==t);el("tab-"+k).setAttribute("aria-selected",String(k===t));el("tab-"+k).tabIndex=k===t?0:-1}}for(const t of tabs){el("tab-"+t).addEventListener("click",()=>select(t));el("tab-"+t).addEventListener("keydown",e=>{if(!["ArrowLeft","ArrowRight","Home","End"].includes(e.key))return;e.preventDefault();const next=e.key==="Home"?0:e.key==="End"?2:(tabs.indexOf(t)+(e.key==="ArrowRight"?1:2))%3;select(tabs[next]);el("tab-"+tabs[next]).focus()})}select("tonight");load();
