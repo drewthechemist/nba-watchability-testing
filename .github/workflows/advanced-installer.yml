@@ -1,0 +1,57 @@
+name: Advanced installer regression
+on:
+  push:
+    branches: [development]
+    paths:
+      - 'backend/**'
+      - '.github/workflows/advanced-installer.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  install:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: localtest
+          POSTGRES_DB: hooptensity
+        ports:
+          - 5432:5432
+        options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PGHOST: localhost
+      PGUSER: postgres
+      PGPASSWORD: localtest
+      PGDATABASE: hooptensity
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Construct baseline fixture
+        run: |
+          psql -v ON_ERROR_STOP=1 -c "create role anon; create role authenticated; create role service_role bypassrls;"
+          for f in bootstrap collector_hardening feed_publisher shared_api_budget live_priority live_observations test_scheduler_stubs scheduler_budget_pacing; do
+            psql -v ON_ERROR_STOP=1 -f backend/$f.sql
+          done
+          psql -v ON_ERROR_STOP=1 -f backend/test_advanced_baseline_fixture.sql
+      - name: Verify active scheduler blocks installation
+        run: |
+          psql -v ON_ERROR_STOP=1 -c "update hoop_private.scheduler set enabled=true;"
+          if psql -f backend/advanced_install.psql > /tmp/guard.log 2>&1; then cat /tmp/guard.log; exit 1; fi
+          cat /tmp/guard.log
+          grep -q 'scheduler not in standby' /tmp/guard.log
+          psql -v ON_ERROR_STOP=1 -c "update hoop_private.scheduler set enabled=false;"
+      - name: Verify late migration failure rolls back prior DDL
+        run: |
+          psql -v ON_ERROR_STOP=1 -c "create function hoop_private.dispatch_tick() returns text language sql as 'select null::text';"
+          if psql -f backend/advanced_install.psql > /tmp/rollback.log 2>&1; then cat /tmp/rollback.log; exit 1; fi
+          cat /tmp/rollback.log
+          grep -q 'already exists' /tmp/rollback.log
+          psql -v ON_ERROR_STOP=1 -f backend/test_advanced_rollback.sql
+          psql -v ON_ERROR_STOP=1 -c "drop function hoop_private.dispatch_tick();"
+      - name: Install exact advanced bundle
+        run: psql -f backend/advanced_install.psql
+      - name: Verify inert state and preservation
+        run: psql -v ON_ERROR_STOP=1 -f backend/test_advanced_install.sql
