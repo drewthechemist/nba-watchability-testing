@@ -56,5 +56,21 @@ if __name__=="__main__":
         for line in text.splitlines():
             if "Game Date" in line and "Matchup" in line:
                 print("HEADER:",repr(line));break
+        # Inspect spacing on each page without publishing the full report.
+        for i,page in enumerate(text.split("\f")):
+            if not page.strip():continue
+            print("PAGE",i+1)
+            lines=page.splitlines()
+            for line in lines:
+                if "Game Date" in line and "Matchup" in line:
+                    print("COLUMNS",repr(line));break
+            found=0
+            for line in lines:
+                if re.search(r"\s{2,}(Out|Doubtful|Questionable|Probable|Available)\s{2,}",line):
+                    # Retain layout but omit medical reason.
+                    m=re.search(r"\s{2,}(Out|Doubtful|Questionable|Probable|Available)\s{2,}",line)
+                    print("ROW",repr(line[:m.end(1)]))
+                    found+=1
+                    if found>=3:break
         raise SystemExit("Extraction coverage gate failed")
     print("Extraction coverage gate passed; identity matching and manual source comparison still required.")
