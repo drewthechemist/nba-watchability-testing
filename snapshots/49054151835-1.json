@@ -1,0 +1,32 @@
+{
+  "benchmark": "team-blend-40-25-10-current-season",
+  "captured_at": "2026-12-12T21:31:44.736211-05:00",
+  "commit": "c66025f1cd1c945c60d6f1e085c59a47c8afaf54",
+  "complete_remaining_slate": true,
+  "date": "2026-12-12",
+  "expected_remaining_games": 1,
+  "model": "v0.4",
+  "predictions": [
+    {
+      "benchmark_score": 72.7453,
+      "components": {
+        "close_tendency": 44.0,
+        "competitive": 83.5,
+        "form": 60.2,
+        "market_competitiveness": 92.5,
+        "pace_proxy": 61.9,
+        "quality": 60.5,
+        "star_availability": 63.1
+      },
+      "coverage_weight": 100,
+      "game_id": 21718257,
+      "market_vendors": 12,
+      "matchup": "ATL @ POR",
+      "score": 71.6,
+      "tipoff": "2026-12-13T03:00:00+00:00"
+    }
+  ],
+  "run_attempt": "1",
+  "run_id": "49054151835",
+  "schema": 1
+}
