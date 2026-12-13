@@ -1,0 +1,11 @@
+{
+  "slug": "live-collector",
+  "version": 10,
+  "verify_jwt": true,
+  "sha256": "ad3931c882164b82f7e87556aa01c2159abcc26142982fcf83e55dcf4c11cdf7",
+  "entrypoint": "index.ts",
+  "files": [
+    "index.ts",
+    "momentum.ts"
+  ]
+}
