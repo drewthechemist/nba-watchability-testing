@@ -1,5 +1,5 @@
 {
-  "captured_at": "2026-12-12T22:34:18.808411-05:00",
+  "captured_at": "2026-12-13T00:42:48.630790-05:00",
   "model": "replay-v0.1",
   "predictions": [
     {
@@ -74,6 +74,34 @@
     },
     {
       "coverage_weight": 100,
+      "date": "2026-12-12",
+      "game_id": 21718251,
+      "matchup": "CHA @ WAS",
+      "score": 59.0
+    },
+    {
+      "coverage_weight": 100,
+      "date": "2026-12-12",
+      "game_id": 21718254,
+      "matchup": "NYK @ MIA",
+      "score": 57.8
+    },
+    {
+      "coverage_weight": 100,
+      "date": "2026-12-12",
+      "game_id": 21718257,
+      "matchup": "ATL @ POR",
+      "score": 56.8
+    },
+    {
+      "coverage_weight": 100,
+      "date": "2026-12-12",
+      "game_id": 21718253,
+      "matchup": "GSW @ CLE",
+      "score": 56.6
+    },
+    {
+      "coverage_weight": 100,
       "date": "2026-12-10",
       "game_id": 24975422,
       "matchup": "TOR @ MIL",
@@ -102,17 +130,10 @@
     },
     {
       "coverage_weight": 100,
-      "date": "2026-12-05",
-      "game_id": 24974481,
-      "matchup": "BOS @ DET",
-      "score": 47.0
-    },
-    {
-      "coverage_weight": 100,
-      "date": "2026-12-05",
-      "game_id": 24974482,
-      "matchup": "MEM @ POR",
-      "score": 43.4
+      "date": "2026-12-12",
+      "game_id": 21718256,
+      "matchup": "DEN @ UTA",
+      "score": 44.2
     },
     {
       "coverage_weight": 100,
@@ -151,10 +172,24 @@
     },
     {
       "coverage_weight": 100,
+      "date": "2026-12-12",
+      "game_id": 21718255,
+      "matchup": "MIN @ PHX",
+      "score": 33.0
+    },
+    {
+      "coverage_weight": 100,
       "date": "2026-12-08",
       "game_id": 25175305,
       "matchup": "SAS @ MEM",
       "score": 29.4
+    },
+    {
+      "coverage_weight": 100,
+      "date": "2026-12-12",
+      "game_id": 21718252,
+      "matchup": "ORL @ PHI",
+      "score": 27.8
     },
     {
       "coverage_weight": 100,
@@ -197,6 +232,13 @@
       "game_id": 24975415,
       "matchup": "BKN @ CHI",
       "score": 11.6
+    },
+    {
+      "coverage_weight": 100,
+      "date": "2026-12-12",
+      "game_id": 21718250,
+      "matchup": "MIL @ MEM",
+      "score": 10.4
     },
     {
       "coverage_weight": 100,
