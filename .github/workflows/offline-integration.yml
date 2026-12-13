@@ -84,3 +84,6 @@ jobs:
 
           psql -v ON_ERROR_STOP=1 -f backend/admission_profiles.sql
           psql -v ON_ERROR_STOP=1 -f backend/test_admission_profiles.sql
+
+          psql -v ON_ERROR_STOP=1 -f backend/player_collector.sql
+          psql -v ON_ERROR_STOP=1 -f backend/test_player_collector.sql
