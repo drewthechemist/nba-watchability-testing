@@ -1,0 +1,49 @@
+// Pure play-by-play challenger; no upstream requests or publication.
+import type {Row} from "./momentum.ts";
+type Point={order:number;t:number;home:number;away:number};
+const integer=(v:unknown):v is number=>typeof v==="number"&&Number.isSafeInteger(v)&&v>=0;
+function elapsed(period:number,clock:unknown){
+ if(!integer(period)||period<1||typeof clock!=="string")return null;
+ const m=clock.match(/^(\d{1,2}):(\d{2}(?:\.\d+)?)$/);
+ const seconds=m&&Number(m[2])<60?Number(m[1])*60+Number(m[2]):/^\d+\.\d+$/.test(clock)?Number(clock):NaN;
+ const length=period>4?300:720;
+ if(!Number.isFinite(seconds)||seconds<0||seconds>length)return null;
+ return (period<=4?(period-1)*720:2880+(period-5)*300)+length-seconds;
+}
+export function analyzePlays(raw:unknown,row:Row,observed:number,now:number){
+ const empty={valid:false,lead_changes:0,run:null as null|{side:string;points:number},bonus:0,reasons:[] as string[]};
+ if(!Number.isFinite(observed)||!Number.isFinite(now)||now<observed||now-observed>30||!raw||typeof raw!=="object")return empty;
+ const data=(raw as {data?:unknown}).data;
+ if(!Array.isArray(data)||!data.length||data.length>5000)return empty;
+ const current=elapsed(row.period,row.clock.replace(/^Q[1-4]\s+/,"").replace(/^:/,"0:"));
+ if(current===null)return empty;
+ const points:Point[]=[];let lastOrder=-1;
+ for(const p of data){
+  if(!p||p.game_id!==row.game_id||!integer(p.order)||p.order<=lastOrder||!integer(p.home_score)||!integer(p.away_score))return empty;
+  lastOrder=p.order;
+  const t=elapsed(p.period,p.clock);
+  if(t===null)continue;
+  const last=points.at(-1);
+  if(last&&(t<last.t||p.home_score<last.home||p.away_score<last.away))return empty;
+  points.push({order:p.order,t,home:p.home_score,away:p.away_score});
+ }
+ const end=points.at(-1);
+ if(!end||end.home!==row.home_score||end.away!==row.away_score||end.t>current||current-end.t>60)return empty;
+ let lead=0,changes=0,side="",run=0;
+ for(let i=1;i<points.length;i++){
+  const a=points[i-1],b=points[i];
+  const h=b.home-a.home,v=b.away-a.away;
+  if(b.t<current-180){lead=Math.sign(b.home-b.away);side="";run=0;continue;}
+  if(!lead)lead=Math.sign(a.home-a.away);
+  const next=Math.sign(b.home-b.away);
+  if(next&&lead&&next!==lead)changes++;
+  if(next)lead=next;
+  if(h&&v){side="";run=0;continue;}
+  if(h||v){const s=h?"home":"away";run=side===s?run+h+v:h+v;side=s;}
+ }
+ const reasons:string[]=[];let bonus=0;
+ const [away,home]=row.matchup.split(" @ ");
+ if(run>=8&&Math.abs(row.home_score-row.away_score)<=15){bonus=8;reasons.push((side==="home"?home:away)+": "+run+" unanswered points in recent plays");}
+ if(changes>=3&&Math.abs(row.home_score-row.away_score)<=6){bonus=Math.max(bonus,6);reasons.push(changes+" lead changes in the last three game-clock minutes");}
+ return {valid:true,lead_changes:changes,run:run?{side,points:run}:null,bonus,reasons};
+}
