@@ -1,0 +1,47 @@
+name: Hooptensity offline integration tests
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: localtest
+          POSTGRES_DB: hooptensity
+        ports:
+          - 5432:5432
+        options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PGHOST: localhost
+      PGUSER: postgres
+      PGPASSWORD: localtest
+      PGDATABASE: hooptensity
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Test algorithm modules
+        run: |
+          python3 scripts/evaluate_predictions.py
+          python3 scripts/live_intensity.py
+          python3 scripts/replay.py
+      - name: Validate frontend JavaScript and JSON
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re,json
+          p=Path("site/index.html").read_text()
+          Path("/tmp/hooptensity.js").write_text("\n".join(re.findall(r"<script>(.*?)</script>",p,re.S)))
+          for f in Path("site").glob("*.json"): json.loads(f.read_text())
+          PY
+          node --check /tmp/hooptensity.js
+      - name: Test database schema and collector isolation
+        run: |
+          psql -v ON_ERROR_STOP=1 -c "create role anon; create role authenticated; create role service_role bypassrls;"
+          psql -v ON_ERROR_STOP=1 -f backend/bootstrap.sql
+          psql -v ON_ERROR_STOP=1 -f backend/test_bootstrap.sql
