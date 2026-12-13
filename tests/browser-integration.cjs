@@ -34,7 +34,7 @@ async function run(engine,width){
   await page.locator("#plan-2").click();
   assert.equal(await page.locator("#plan-games .plan-step").count(),2);
   await page.locator("#tab-replay").click();
-  await page.locator("#replay-list article").waitFor();
+  await page.locator("#replay-list article").first().waitFor();
   assert.equal(await page.locator("#replay-list article").count(),20);
   await page.locator("#replay-more").click();
   assert.equal(await page.locator("#replay-list article").count(),25);
