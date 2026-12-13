@@ -1,0 +1,21 @@
+begin;
+do $$ declare t uuid:=gen_random_uuid(); u uuid:=gen_random_uuid(); before_count integer; begin
+ if has_table_privilege('anon','public.hoop_player_collector','select') or has_function_privilege('anon','public.hoop_player_claim(uuid)','execute') or has_function_privilege('authenticated','public.hoop_player_finish(uuid,timestamptz,jsonb,boolean)','execute') then raise exception 'public access'; end if;
+ if public.hoop_player_claim(t) is not null then raise exception 'disabled collector claimed'; end if;
+ update public.hoop_player_collector set enabled=true;
+ if public.hoop_player_claim(t) is not null then raise exception 'trial profile claimed'; end if;
+ update public.hoop_api_budget set admission_profile='goat',max_requests=30000;
+ select requests into before_count from public.hoop_api_budget where id=1;
+ if public.hoop_player_claim(t) is distinct from '{}'::jsonb then raise exception 'claim failed'; end if;
+ if public.hoop_player_claim(u) is not null then raise exception 'duplicate lease'; end if;
+ if public.hoop_player_finish(u,clock_timestamp(),'{}',true) then raise exception 'wrong token accepted'; end if;
+ if not public.hoop_player_finish(t,clock_timestamp(),'{"test":1}',true) then raise exception 'finish failed'; end if;
+ if (select history from public.hoop_player_collector where id=1)<>'{"test":1}'::jsonb then raise exception 'history lost'; end if;
+ update public.hoop_player_collector set next_poll='-infinity';
+ if public.hoop_player_claim(u) is null then raise exception 'second claim failed'; end if;
+ if not public.hoop_player_finish(u,null,null,false) then raise exception 'failure finish failed'; end if;
+ if (select history from public.hoop_player_collector where id=1)<>'{}'::jsonb then raise exception 'failure retained history'; end if;
+ if (select requests from public.hoop_api_budget where id=1)<>before_count then raise exception 'lease consumed API budget'; end if;
+end $$;
+rollback;
+select 'PASS: player collector profile gate, lease fencing, private history and failure isolation' as result;
