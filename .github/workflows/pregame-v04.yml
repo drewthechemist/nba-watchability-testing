@@ -45,6 +45,8 @@ jobs:
           path: .nba-player-cache
           key: nba-player-v1-${{ steps.stats_key.outputs.season }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: nba-player-v1-${{ steps.stats_key.outputs.season }}-
+      - name: Install official report PDF text extractor
+        run: command -v pdftotext || (sudo apt-get update -qq && sudo apt-get install -y poppler-utils)
       - name: Validate data coverage and score slate
         env:
           BALLDONTLIE_API_KEY: ${{ secrets.BALLDONTLIE_API_KEY }}
@@ -210,7 +212,7 @@ jobs:
               official_report=verify_official(games,roster,datetime.now(ZoneInfo("America/New_York")))
               print(json.dumps({"official_identity_audit":official_report}),flush=True)
           except Exception as e:
-              print(json.dumps({"official_identity_audit":{"error":type(e).__name__}}),flush=True)
+              print(json.dumps({"official_identity_audit":{"error":type(e).__name__,"detail":str(e) if isinstance(e,RuntimeError) else "identity audit failed"}}),flush=True)
           # Audit only: official statuses do not change v0.4 or public notes yet.
           recent_games=defaultdict(list)
           for game in sorted(games,key=lambda x:(x["date"],x.get("datetime") or "",x["id"])):
