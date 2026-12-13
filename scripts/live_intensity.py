@@ -19,7 +19,7 @@ def live(g):
     return state in ("live","in","in_progress","inprogress") or (isinstance(g.get("period"),int) and g["period"]>0 and (clock(g.get("time"),g.get("period")) is not None or "halftime" in status))
 def clamp(x): return max(0,min(100,x))
 def rating(g):
-    h,a,p,c=g.get("home_team_score"),g.get("visitor_team_score"),g.get("period"),clock(g.get("time"))
+    h,a,p,c=g.get("home_team_score"),g.get("visitor_team_score"),g.get("period"),clock(g.get("time"),g.get("period"))
     if not live(g) or not all(type(v) is int for v in (h,a,p)) or min(h,a)<0 or p<1 or c is None or c<=0 or c>(300 if p>4 else 720): return None
     if "halftime" in str(g.get("status") or "").lower(): return None
     margin=abs(h-a)
@@ -74,6 +74,7 @@ if __name__=="__main__":
             self.assertEqual(clock("Q4 4:23",4),263)
             self.assertEqual(clock("Q3 3:20",3),200)
             self.assertIsNone(clock("Q3 3:20",4))
+            self.assertIsNone(rating(self.game(time="Q3 3:20")))
             self.assertIsNotNone(rating(self.game(time="Q4 4:23")))
             self.assertIsNone(rating(self.game(period=2,time="Half")))
         def test_switch(self):
