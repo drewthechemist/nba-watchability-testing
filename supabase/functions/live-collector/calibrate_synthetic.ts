@@ -36,3 +36,16 @@ for(let period=1;period<=6;period++)for(const seconds of (period>4?[30,90,240]:[
  }
 }
 console.log("PASS: synthetic preference checks and "+checks+" score invariants");
+
+/* Provisional acceptance criteria. These are engineering preferences, not fan survey results. */
+const gates=[
+ {name:"Critical finish at least 95",actual:base(4,60,2),min:95,max:100},
+ {name:"Close overtime at least 90",actual:base(5,90,2),min:90,max:100},
+ {name:"Fourth-quarter 25-point blowout at most 20",actual:base(4,300,25),min:0,max:20},
+ {name:"Exceptional individual performance independent of margin",actual:combineSignals(base(4,300,25),0,0,0,96),min:96,max:100},
+ {name:"First-quarter tie below critical finish",actual:base(1,360,0),min:0,max:94.9},
+ {name:"Overlapping flow signals do not stack",actual:combineSignals(70,12,12,12,0),min:82,max:82},
+ {name:"No flow signal preserves baseline",actual:combineSignals(70,0,0,0,0),min:70,max:70}
+];
+for(const gate of gates)assert.ok(gate.actual>=gate.min&&gate.actual<=gate.max,JSON.stringify(gate));
+console.log(JSON.stringify({kind:"synthetic_acceptance",verdict:"PASS",gates},null,2));
