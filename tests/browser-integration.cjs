@@ -31,6 +31,13 @@ async function run(engine,width){
   assert.match(await page.locator("#featured").innerText(),/Atlanta/);
   assert.deepEqual(await page.locator("#featured .team-id").allTextContents(),["ATL","POR"]);
   assert.equal(await page.locator("#featured img").count(),0);
+  assert.match(await page.locator("#featured .score").getAttribute("aria-label"),/out of 100/);
+  await page.locator("#tab-tonight").focus();
+  await page.keyboard.press("ArrowRight");
+  assert.equal(await page.locator("#tab-live").getAttribute("aria-selected"),"true");
+  await page.keyboard.press("ArrowLeft");
+  assert.equal(await page.locator("#tab-tonight").getAttribute("aria-selected"),"true");
+  await page.waitForFunction(()=>!pregameBusy);
   await page.locator("#plan-2").click();
   assert.equal(await page.locator("#plan-games .plan-step").count(),2);
   await page.locator("#tab-replay").click();
@@ -81,4 +88,4 @@ async function run(engine,width){
   console.log("PASS: "+engine.name()+" "+width+"px pregame expiry, plan, replay filters and pagination, spoiler guard, live switching, stale data and selection");
  }finally{await browser.close();}
 }
-(async()=>{await run(chromium,390);await run(chromium,1280);await run(webkit,390);})().catch(e=>{console.error(e);process.exitCode=1;});
+(async()=>{await run(chromium,320);await run(chromium,390);await run(chromium,1280);await run(webkit,320);await run(webkit,390);})().catch(e=>{console.error(e);process.exitCode=1;});
