@@ -36,3 +36,12 @@ test("observed final-minute provider clocks",()=>{
  }
  assert.equal(clock("Q4 :60.0",4),null);
 });
+
+test("GOAT cadence is explicit; unknown profiles preserve trial and idle cadence",()=>{
+ const now=new Date("2026-12-13T04:20:00Z");
+ assert.equal(snapshot([game()],now,"goat").delay,5);
+ assert.equal(snapshot([game()],now,"goat").payload.next_poll_seconds,5);
+ for(const profile of ["trial","unknown",null,undefined,true])assert.equal(snapshot([game()],now,profile).delay,15);
+ assert.equal(snapshot([game({period:2,time:"Half"})],now,"goat").delay,60);
+ assert.equal(snapshot([],now,"goat").delay,300);
+});
