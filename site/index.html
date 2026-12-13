@@ -418,7 +418,7 @@ function liveClock(g){
  const c=node("div","live-clock");
  c.append(node("span","",period),node("span","",clean),node("span","",Math.abs(g.home_score-g.away_score)===0?"Tied":Math.abs(g.home_score-g.away_score)+"-point game"));return c;
 }
-function chooseGame(id){watching=watching===id?null:id;candidate=null;streak=0;advice=null;const time=Date.parse(liveSnapshot?.observed_at);lastSample=Number.isFinite(time)?time:null;renderLive()}
+function chooseGame(id){watching=watching===id?null:id;lastFocusChange=watching===null?null:Date.now();previousSwitchAlert=null;candidate=null;streak=0;advice=null;const time=Date.parse(liveSnapshot?.observed_at);lastSample=Number.isFinite(time)?time:null;renderLive()}
 // Compare only distinct, consecutive fresh observations within a bounded interval.
 let heatSample=null,heatPrevious=new Map(),heatChanges=new Map();
 function resetHeat(){heatSample=null;heatPrevious.clear();heatChanges.clear()}
@@ -505,7 +505,10 @@ function updateLiveCards(root,rows){
   }else if(previous.size)c.animate([{opacity:.65},{opacity:1}],{duration:180,easing:"ease-out"});
  }
 }
-let previousSwitchAlert=null;
+let previousSwitchAlert=null,lastFocusChange=null;
+// A voluntary focus change starts a short standard-switch cooldown. Clutch upgrades remain eligible.
+const STANDARD_SWITCH_COOLDOWN_MS=60000;
+function standardSwitchCooling(now=Date.now()){return lastFocusChange!==null&&now-lastFocusChange<STANDARD_SWITCH_COOLDOWN_MS;}
 function renderLive(){
  const root=el("live-list"),a=el("switch-advice"),status=el("live-status"),fresh=el("live-fresh");
  if(!liveSnapshot){previousSwitchAlert=null;candidate=null;streak=0;advice=null;lastSample=null;renderHotZone([]);resetHeat();root.replaceChildren();a.replaceChildren();fresh.textContent="";status.textContent="Live feed unavailable";root.append(emptyState("Live coverage is unavailable","We’ll show recommendations when a fresh game feed is available.","See upcoming games","tonight"));return}
@@ -526,7 +529,7 @@ function renderLive(){
   if(top&&current&&top.game_id!==current.game_id&&!current.critical){
    const diff=top.score-current.score;
    if(top.critical&&diff>=8){advice=top;candidate=null;streak=0}
-   else if(diff>=12&&top.score>=80){streak=candidate===top.game_id?streak+1:1;candidate=top.game_id;if(streak>=2)advice=top}
+   else if(diff>=12&&top.score>=80){streak=candidate===top.game_id?streak+1:1;candidate=top.game_id;if(streak>=2&&!standardSwitchCooling())advice=top}
    else{candidate=null;streak=0}
   }else{candidate=null;streak=0}
  }
@@ -543,7 +546,7 @@ function renderLive(){
   c.append(head,node("p","decision-diff",current.score.toFixed(1)+" → "+advice.score.toFixed(1)+" · +"+(advice.score-current.score).toFixed(1)+" intensity points"),node("p","",(advice.reasons||[]).slice(0,2).join(" · ")||"Higher live intensity rating."));
   const b=node("button","watch switch-cta","Switch My Focus");b.dataset.decision="switch";b.onclick=()=>{if(advice)chooseGame(advice.game_id)};c.append(b);a.append(c);
  }
- else if(current)a.append(node("p","small","Stay tuned · no clear upgrade right now."));
+ else if(current)a.append(node("p","small",standardSwitchCooling()&&!current.critical?"Enjoy the game · standard switch alerts briefly paused.":"Stay tuned · no clear upgrade right now."));
  else if(top&&watching!==null)a.append(node("p","small","Your selected game is no longer ranked. Choose a game below."));
  if(decisionFocus)a.querySelector('[data-decision="'+(decisionFocus==="switch"?"switch":"tune")+'"]')?.focus({preventScroll:true});
  // Preserve keyboard focus while refreshing controls.
