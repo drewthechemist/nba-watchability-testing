@@ -2,21 +2,23 @@ import { momentum, type History } from "./momentum.ts";
 // Draft Edge Function; no schedule or deployment enabled.
 const env=(k:string)=>Deno.env.get(k)||"";
 const response=(status:number,body:unknown)=>Response.json(body,{status});
-function clock(v:unknown):number|null{
+function clock(v:unknown,period?:number):number|null{
   if(typeof v!=="string")return null;
-  let m=v.match(/^\s*(\d{1,2}):(\d{2})(?:\.\d+)?\s*$/);
+  const q=v.match(/^\s*Q([1-4])\s+(.+?)\s*$/);
+  if(q){if(period!==undefined&&Number(q[1])!==period)return null;v=q[2];}
+  let m=(v as string).match(/^\s*(\d{1,2}):(\d{2})(?:\.\d+)?\s*$/);
   if(m&&Number(m[2])<60)return Number(m[1])*60+Number(m[2]);
-  m=v.match(/^PT(?:(\d+)M)?(\d+(?:\.\d+)?)S$/);
+  m=(v as string).match(/^PT(?:(\d+)M)?(\d+(?:\.\d+)?)S$/);
   return m&&Number(m[2])<60?Number(m[1]||0)*60+Number(m[2]):null;
 }
 type Game={id:number;status?:string;status_state?:string;postponed?:boolean;period:number;time:string;datetime?:string;home_team_score:number;visitor_team_score:number;home_team:{abbreviation:string};visitor_team:{abbreviation:string}};
 const clamp=(x:number)=>Math.max(0,Math.min(100,x));
 function active(g:Game){
  const s=(g.status||"").toLowerCase(), t=(g.status_state||"").toLowerCase();
- return !g.postponed&&!/final|cancel|suspend|postpon/.test(s)&&!["final","post","completed","cancelled","canceled","suspended","postponed"].includes(t)&&(["live","in","in_progress","inprogress"].includes(t)||(Number.isInteger(g.period)&&g.period>0&&(clock(g.time)!==null||s.includes("halftime"))));
+ return !g.postponed&&!/final|cancel|suspend|postpon/.test(s)&&!["final","post","completed","cancelled","canceled","suspended","postponed"].includes(t)&&(["live","in","in_progress","inprogress"].includes(t)||(Number.isInteger(g.period)&&g.period>0&&(clock(g.time,g.period)!==null||s.includes("halftime"))));
 }
 function rate(g:Game){
- const p=g.period,c=clock(g.time),h=g.home_team_score,a=g.visitor_team_score;
+ const p=g.period,c=clock(g.time,g.period),h=g.home_team_score,a=g.visitor_team_score;
  if(!active(g)||!Number.isInteger(p)||p<1||c===null||c<=0||c>(p>4?300:720)||!Number.isInteger(h)||!Number.isInteger(a)||Math.min(h,a)<0||/halftime/i.test(g.status||""))return null;
  const margin=Math.abs(h-a),elapsed=p>4?1:(p-1+(720-c)/720)/4;
  let score=.65*clamp(100-100*margin/(10+20*(1-elapsed)))+.35*(25+75*elapsed**2);
@@ -36,7 +38,7 @@ function snapshot(games:Game[],now:Date){
  const live=games.filter(active), rankings=live.map(rate).filter(x=>x!==null).sort((a,b)=>b.score-a.score||a.game_id-b.game_id);
  const upcoming=games.filter(g=>!g.postponed&&!active(g)&&! /final|cancel|suspend|postpon/i.test(g.status||"")).map(g=>Date.parse(g.datetime||"")).filter(t=>t>now.getTime());
  const nearest=upcoming.length?Math.min(...upcoming)-now.getTime():Infinity;
- const delay=live.length?(live.every(g=>/halftime/i.test(g.status||""))?60:15):nearest<120000?15:nearest<3600000?60:300;
+ const delay=live.length?(live.every(g=>/halftime/i.test(g.status||"")||/^half(?:time)?$/i.test(g.time||""))?60:15):nearest<120000?15:nearest<3600000?60:300;
  return {delay,payload:{schema:1,model:"live-v0.2",observed_at:now.toISOString(),live_games:live.length,unscorable:live.length-rankings.length,rankings,next_poll_seconds:delay}};
 }
 async function rpc(name:string,body:unknown){
