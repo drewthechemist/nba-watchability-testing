@@ -1,0 +1,56 @@
+name: Hooptensity real ranking publisher dry run
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  dry-run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Fetch verified scoring artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -eu
+          rid=49072268144
+          gh api "repos/$REPO/actions/runs/$rid" > /tmp/scoring-run.json
+          python3 - <<'PY'
+          import json
+          r=json.load(open("/tmp/scoring-run.json"))
+          assert r["conclusion"]=="success" and r["head_branch"]=="main" and r["event"]=="workflow_dispatch"
+          assert r["head_sha"]=="70e309173fffeecca88c55de243d6e7c12454889" and r["run_attempt"]==1
+          PY
+          gh run download "$rid" --repo "$REPO" --name "predictions-$rid-1" --dir /tmp/rankings
+          mkdir -p archive
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          from datetime import datetime
+          root=Path("/tmp/rankings")
+          s=json.loads((root/"predictions.json").read_text())
+          p=json.loads((root/"feed.json").read_text())
+          r=json.loads((root/"replays.json").read_text())
+          run=json.load(open("/tmp/scoring-run.json"))
+          stamp=lambda v:datetime.fromisoformat(v.replace("Z","+00:00"))
+          assert str(s["run_id"])==str(run["id"]) and str(s["run_attempt"])==str(run["run_attempt"]) and s["commit"]==run["head_sha"]
+          assert stamp(run["created_at"])<=stamp(s["captured_at"])<=stamp(run["updated_at"])
+          assert p["captured_at"]==s["captured_at"]==r["captured_at"]
+          assert p["complete_remaining_slate"] and len(p["predictions"])==s["expected_remaining_games"]==6
+          assert len(r["predictions"])==35
+          assert {x["game_id"] for x in p["predictions"]}=={x["game_id"] for x in s["predictions"]}
+          Path("archive/latest.json").write_text(json.dumps(p))
+          Path("archive/replays.json").write_text(json.dumps(r))
+          print("PASS: verified artifact provenance; 6 pregame and 35 replay rows")
+          PY
+      - name: Validate real ranking pair through hosted gateway
+        env:
+          HOOP_ANON_JWT: ${{ secrets.HOOP_ANON_JWT }}
+          HOOP_PUBLISH_SECRET: ${{ secrets.HOOP_PUBLISH_SECRET }}
+          HOOP_PUBLISH_WRITES: 'false'
+        run: python3 scripts/publish_feeds.py
