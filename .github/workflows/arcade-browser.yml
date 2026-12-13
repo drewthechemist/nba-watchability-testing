@@ -86,8 +86,8 @@ jobs:
                       path=info.value.path()
                       with open(path,"rb") as png:
                           header=png.read(24)
-                      assert header[:8]==b"\\x89PNG\\r\\n\\x1a\\n"
-                      assert struct.unpack(">II",header[16:24])==(1080,1080)
+                      assert header[:8]==bytes.fromhex("89504e470d0a1a0a"), ("PNG signature",engine.name,width,header.hex())
+                      assert struct.unpack(">II",header[16:24])==(1080,1080), ("PNG dimensions",engine.name,width,header.hex())
                       assert not errors, errors
                       print("PASS",engine.name,width)
                       context.close()
