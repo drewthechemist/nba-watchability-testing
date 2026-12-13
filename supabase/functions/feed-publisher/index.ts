@@ -42,9 +42,9 @@ async function equalSecret(a:string,b:string){
  let diff=0;for(let i=0;i<x.length;i++)diff|=x[i]^y[i];return diff===0;
 }
 const reply=(status:number,body:unknown)=>Response.json(body,{status});
-if(import.meta.main)Deno.serve(async req=>{
+export async function handle(req:Request,getEnv=env,send=fetch,now=Date.now()){
  if(req.method!=="POST")return reply(405,{error:"method"});
- const secret=env("HOOP_PUBLISH_SECRET"),provided=req.headers.get("x-publish-secret")||"";
+ const secret=getEnv("HOOP_PUBLISH_SECRET"),provided=req.headers.get("x-publish-secret")||"";
  if(secret.length<32||provided.length>512||!await equalSecret(secret,provided))return reply(401,{error:"unauthorized"});
  try{
   // Stream limit avoids loading arbitrary large request bodies.
@@ -53,13 +53,14 @@ if(import.meta.main)Deno.serve(async req=>{
   while(true){const {done,value}=await reader.read();if(done)break;size+=value.length;if(size>510000){await reader.cancel();return reply(413,{error:"size"});}chunks.push(value);}
   const bytes=new Uint8Array(size);let offset=0;for(const c of chunks){bytes.set(c,offset);offset+=c.length;}
   const b=JSON.parse(new TextDecoder().decode(bytes));
-  if(!exact(b,["pregame","replay","dry_run"])||typeof b.dry_run!=="boolean"||!validate("pregame",b.pregame)||!validate("replay",b.replay))return reply(400,{error:"invalid feeds"});
+  if(!exact(b,["pregame","replay","dry_run"])||typeof b.dry_run!=="boolean"||!validate("pregame",b.pregame,now)||!validate("replay",b.replay,now)||timestamp(b.pregame.captured_at)!==timestamp(b.replay.captured_at))return reply(400,{error:"invalid feeds"});
   if(b.dry_run)return reply(200,{status:"validated",pregame:b.pregame.predictions.length,replay:b.replay.predictions.length});
-  if(env("HOOP_PUBLISH_WRITES")!=="true")return reply(403,{error:"writes disabled"});
-  const key=env("SUPABASE_SERVICE_ROLE_KEY"),base=env("SUPABASE_URL");
+  if(getEnv("HOOP_PUBLISH_WRITES")!=="true")return reply(403,{error:"writes disabled"});
+  const key=getEnv("SUPABASE_SERVICE_ROLE_KEY"),base=getEnv("SUPABASE_URL");
   if(!key||!base)return reply(503,{error:"configuration"});
-  const r=await fetch(base+"/rest/v1/rpc/hoop_publish_pair",{method:"POST",headers:{apikey:key,Authorization:"Bearer "+key,"Content-Type":"application/json"},body:JSON.stringify({p_pregame:b.pregame,p_replay:b.replay}),signal:AbortSignal.timeout(8000)});
+  const r=await send(base+"/rest/v1/rpc/hoop_publish_pair",{method:"POST",headers:{apikey:key,Authorization:"Bearer "+key,"Content-Type":"application/json"},body:JSON.stringify({p_pregame:b.pregame,p_replay:b.replay}),signal:AbortSignal.timeout(8000)});
   if(!r.ok)return reply(503,{error:"publication failed"});
   return reply(200,{status:"published",result:await r.json()});
  }catch{return reply(400,{error:"request failed"});}
-});
+}
+if(import.meta.main)Deno.serve(req=>handle(req));
