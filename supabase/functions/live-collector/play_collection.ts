@@ -5,7 +5,7 @@ type Signal={observed_at:number;attempted_at:number;home_score:number;away_score
 export type PlayHistory=Record<string,Signal>;
 export async function collectPlays(rows:Row[],history:PlayHistory,remaining:number,allowance:number,deps:{now:()=>number;admit:(id:number)=>Promise<boolean>;fetchPlays:(id:number)=>Promise<unknown>}){
  const now=deps.now(),next:PlayHistory={},last:Record<string,number>={};
- for(const row of rows){const key=String(row.game_id),old=history[key];if(old&&Number.isFinite(old.attempted_at)&&old.attempted_at<=now&&now-old.attempted_at<=90){last[key]=old.attempted_at;next[key]={...old,bonus:old.observed_at<=now&&now-old.observed_at<=30&&old.home_score===row.home_score&&old.away_score===row.away_score&&old.period===row.period?old.bonus:0};}}
+ for(const row of rows){const key=String(row.game_id),old=history[key];if(old&&Number.isFinite(old.attempted_at)&&old.attempted_at<=now&&now-old.attempted_at<=90){last[key]=old.attempted_at;const fresh=old.observed_at<=now&&now-old.observed_at<=30&&old.home_score===row.home_score&&old.away_score===row.away_score&&old.period===row.period;next[key]={...old,bonus:fresh?old.bonus:0,reasons:fresh?old.reasons:[]};}}
  // One request per invocation; preserve lease headroom and avoid burst contention.
  const selected=selectPlays(rows,last,now,remaining,Math.min(1,allowance));
  if(!selected.length)return {status:"idle",history:next};
