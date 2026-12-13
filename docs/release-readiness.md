@@ -19,7 +19,7 @@ Initial beta: Tonight rankings, Live rankings, Hot Zone, watch focus and switch 
 4. Confirm paid NBA GOAT entitlement before enabling GOAT profile. Bounded scores-only trial first; then player and selective play trials, with automatic stop and reserve checks. Verify late-game and overlapping coverage. Do not equate synthetic results with fan satisfaction.
 5. Verify autonomous operation across a full slate and idle/off-hours period: schedule rollover, budget limits, no duplicate work, failures, recovery, and emergency stop. Document actual observation cadence.
 6. Verify public read-only feed access, no private schema/keys exposed, and hosted deployment settings. Netlify noindex and branch ignore remain in repo. Private beta link is not access control.
-7. Make beta limitations and data freshness obvious. Provide a feedback route only after operator supplies/approves destination. No analytics or accounts required.
+7. Make beta limitations and data freshness obvious. The operator will communicate directly with invited testers. No feedback form, analytics or accounts required.
 8. Operator approves main promotion and a single Netlify deploy. Start with a small invited cohort. Before wider launch: review provider data redistribution terms, traffic/cost limits, branding, privacy and indexing decision.
 
 ## Stop conditions
