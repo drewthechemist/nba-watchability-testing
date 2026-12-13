@@ -1,0 +1,25 @@
+begin;
+do $$ declare t timestamptz:=clock_timestamp();d date:=(t at time zone 'America/New_York')::date;f timestamptz;l timestamptz;rid bigint; r text;begin
+ if hoop_private.automatic_tick()<>'disabled' then raise exception 'default activation';end if;
+ update hoop_private.startup_control set enabled=true;
+ update public.hoop_api_budget set admission_profile='trial',max_requests=1800,requests=59,day_utc=(t at time zone 'UTC')::date;
+ f:=greatest((d+time '00:00') at time zone 'America/New_York',t-interval '1 minute');
+ l:=greatest(f,least(t+interval '1 hour',(((d+1)+time '00:00') at time zone 'America/New_York')-interval '1 microsecond'));
+ perform hoop_private.publish_plan(d,t,f,l,1);
+ r:=hoop_private.automatic_tick();
+ if r<>'score queued' then raise exception 'first tick: %',r;end if;
+ if hoop_private.automatic_tick()<>'idle' then raise exception 'duplicate dispatch';end if;
+ select last_request into rid from hoop_private.scheduler where id=1;
+ insert into net._http_response values(rid,200,false,null);
+ update hoop_private.scheduler set expires_at=clock_timestamp()-interval '1 second';
+ if hoop_private.automatic_tick()<>'stopped' then raise exception 'deadline shutdown';end if;
+ if hoop_private.automatic_tick()<>'already started' then raise exception 'duplicate start';end if;
+ update hoop_private.scheduler set enabled=true,expires_at=clock_timestamp()+interval '10 minutes';
+ update public.hoop_collector set enabled=true;
+ if hoop_private.automatic_tick()<>'already started' then raise exception 'manual isolation';end if;
+ if not (select enabled from public.hoop_collector where id=1) then raise exception 'manual session interrupted';end if;
+ if (select count(*) from net.mock_requests)<>1 then raise exception 'unexpected transport';end if;
+ if (select requests from public.hoop_api_budget where id=1)<>59 then raise exception 'admission counter changed by mocked transport';end if;
+end $$;
+rollback;
+select 'PASS: integrated automatic tick, mocked dispatch, deadline, duplicate and manual isolation';
