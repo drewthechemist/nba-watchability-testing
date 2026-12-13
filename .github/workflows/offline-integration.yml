@@ -106,3 +106,6 @@ jobs:
 
           psql -v ON_ERROR_STOP=1 -f backend/live_observations.sql
           psql -v ON_ERROR_STOP=1 -f backend/test_live_observations.sql
+
+          psql -v ON_ERROR_STOP=1 -f backend/goat_cadence.sql
+          psql -v ON_ERROR_STOP=1 -f backend/test_goat_cadence.sql
