@@ -16,8 +16,11 @@ export function momentum(rows:Row[],previous:History,now:number,clock:(v:unknown
   history[k]=h;
   const [away,home]=r.matchup.split(" @ ");
   const seen=new Set<string>();
+  // Repeated unchanged polls cannot keep an old scoring event alive indefinitely.
+  const changes=h.slice(1).filter((s,i)=>s.a!==h[i].a||s.b!==h[i].b);
+  if(!changes.length||now-changes.at(-1)!.at>90)return r;
   for(const s of h){
-   const dt=t-s.t;if(dt<30||dt>300)continue;
+   const dt=t-s.t;if(dt<30||dt>300||now-s.at>180)continue;
    for(const [team,scored,allowed,oldDef,newDef] of [[away,a-s.a,b-s.b,s.b-s.a,b-a],[home,b-s.b,a-s.a,s.a-s.b,a-b]] as [string,number,number,number,number][]){
     if(dt<=180&&scored>=8&&scored-allowed>=8&&Math.abs(a-b)<=15){
      const key="surge:"+team;

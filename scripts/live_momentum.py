@@ -30,9 +30,14 @@ class Momentum:
             while h and (t-h[0][1]>300 or now-h[0][0]>600 or len(h)>64):h.popleft()
             bonus=0;signals=[]
             away,home=r["matchup"].split(" @ ",1)
-            for _,old_t,oa,ob in h:
+            # The last score change must be recent; duplicate polls must not renew old events.
+            changes=[cur[0] for prev,cur in zip(h,list(h)[1:]) if cur[2:]!=prev[2:]]
+            if not changes or now-changes[-1]>90:
+                r["momentum_bonus"]=0;r["base_score"]=r["score"]
+                result.append(r);continue
+            for old_at,old_t,oa,ob in h:
                 dt=t-old_t
-                if dt<30 or dt>300:continue
+                if dt<30 or dt>300 or now-old_at>180:continue
                 for team,scored,allowed,old_deficit,new_deficit in (
                     (away,a-oa,b-ob,ob-oa,b-a),
                     (home,b-ob,a-oa,oa-ob,a-b)):
@@ -75,4 +80,17 @@ if __name__=="__main__":
         def test_no_blowout_boost(self):
             m=Momentum();m.update([row(50,90,"8:00")],0)
             self.assertEqual(m.update([row(60,90,"7:00")],15)[0]["momentum_bonus"],0)
+        def test_wall_clock_expiry(self):
+            m=Momentum();m.update([row(80,94,"8:00")],0)
+            r=m.update([row(94,96,"7:00")],15)[0]
+            self.assertEqual(r["momentum_bonus"],12)
+            for now in (45,75,105):
+                m.update([row(94,96,"7:00")],now)
+            r=m.update([row(94,96,"7:00")],106)[0]
+            self.assertEqual(r["momentum_bonus"],0)
+            self.assertEqual(r["score"],70)
+        def test_reversed_comeback(self):
+            m=Momentum();m.update([row(80,94,"8:00")],0)
+            self.assertEqual(m.update([row(94,96,"7:00")],15)[0]["momentum_bonus"],12)
+            self.assertEqual(m.update([row(94,112,"6:00")],30)[0]["momentum_bonus"],0)
     unittest.main()
