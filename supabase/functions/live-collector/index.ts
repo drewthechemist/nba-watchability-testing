@@ -1,3 +1,4 @@
+import { momentum, type History } from "./momentum.ts";
 // Draft Edge Function; no schedule or deployment enabled.
 const env=(k:string)=>Deno.env.get(k)||"";
 const response=(status:number,body:unknown)=>Response.json(body,{status});
@@ -55,6 +56,8 @@ if(import.meta.main)Deno.serve(async(req)=>{
   if(await rpc("hoop_claim",{p_token:token})!==true)return response(200,{status:"skipped"});
  }catch{return response(503,{error:"claim failed"});}
  try{
+  const context=await rpc("hoop_context",{p_token:token});
+  if(!context||typeof context.history!=="object"||context.history===null)throw Error("lease context unavailable");
   const now=new Date(),u=new URL("https://api.balldontlie.io/v1/games");
   // Include yesterday to cover games finishing after Eastern midnight.
   u.searchParams.append("dates[]",day(new Date(now.getTime()-86400000)));
@@ -64,10 +67,12 @@ if(import.meta.main)Deno.serve(async(req)=>{
   const j=await r.json();
   if(!Array.isArray(j.data)||j.meta?.next_cursor!=null||new Set(j.data.map((g:Game)=>g.id)).size!==j.data.length||j.data.some((g:Game)=>!Number.isInteger(g.id)||typeof g.home_team?.abbreviation!=="string"||typeof g.visitor_team?.abbreviation!=="string"))throw Error("invalid slate");
   const observed=new Date(),s=snapshot(j.data,observed);
-  if(await rpc("hoop_finish",{p_token:token,p_observed:observed.toISOString(),p_payload:s.payload,p_delay:s.delay,p_ok:true})!==true)return response(409,{error:"lease expired"});
+  const m=momentum(s.payload.rankings,context.history as History,observed.getTime()/1000,clock);
+  const payload=context.enabled===true?{...s.payload,model:"live-v0.3",rankings:m.rankings}:s.payload;
+  if(await rpc("hoop_finish_v2",{p_token:token,p_observed:observed.toISOString(),p_payload:payload,p_delay:s.delay,p_ok:true,p_history:m.history})!==true)return response(409,{error:"lease expired"});
   return response(200,{status:"published",count:s.payload.rankings.length});
  }catch{
-  try{await rpc("hoop_finish",{p_token:token,p_observed:new Date().toISOString(),p_payload:null,p_delay:60,p_ok:false});}catch{/* lease expires */}
+  try{await rpc("hoop_finish_v2",{p_token:token,p_observed:new Date().toISOString(),p_payload:null,p_delay:60,p_ok:false,p_history:{}});}catch{/* lease expires */}
   return response(503,{error:"collection failed"});
  }
 });
