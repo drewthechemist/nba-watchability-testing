@@ -1,0 +1,20 @@
+name: Hooptensity hosted publisher smoke test
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Validate publisher contracts
+        run: python3 scripts/test_publish_feeds.py
+      - name: Check hosted gateway without writing feeds
+        env:
+          HOOP_ANON_JWT: ${{ secrets.HOOP_ANON_JWT }}
+          HOOP_PUBLISH_SECRET: ${{ secrets.HOOP_PUBLISH_SECRET }}
+        run: python3 scripts/publish_feeds.py --smoke
