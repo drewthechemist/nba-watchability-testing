@@ -50,6 +50,8 @@ jobs:
         run: node --experimental-strip-types --test supabase/functions/live-collector/achievements.test.ts
       - name: Test independent player collection
         run: node --experimental-strip-types --test supabase/functions/live-collector/player_collection.test.ts
+      - name: Test combined scoring
+        run: node --experimental-strip-types --test supabase/functions/live-collector/merge_achievements.test.ts
       - name: Test publishing gateway
         run: node --experimental-strip-types --test supabase/functions/feed-publisher/publisher.test.ts
       - name: Test shared admission gateway
@@ -87,3 +89,5 @@ jobs:
 
           psql -v ON_ERROR_STOP=1 -f backend/player_collector.sql
           psql -v ON_ERROR_STOP=1 -f backend/test_player_collector.sql
+
+          psql -v ON_ERROR_STOP=1 -f backend/identity_cache.sql
