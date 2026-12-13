@@ -1,5 +1,8 @@
 name: NBA pregame v04 and odds audit
 on:
+  schedule:
+    # UTC: 9am/1pm EST; 10am/2pm EDT. Avoid overlap with most evening games.
+    - cron: '0 14,18 * * *'
   workflow_dispatch:
     inputs:
       refresh_stats:
@@ -13,6 +16,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   scoring:
+    if: github.event_name == 'workflow_dispatch' || vars.HOOP_DAILY_ENABLED == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
