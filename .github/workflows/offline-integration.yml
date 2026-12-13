@@ -69,3 +69,6 @@ jobs:
 
           psql -v ON_ERROR_STOP=1 -f backend/shared_api_budget.sql
           psql -v ON_ERROR_STOP=1 -f backend/test_shared_api_budget.sql
+
+          psql -v ON_ERROR_STOP=1 -f backend/live_priority.sql
+          psql -v ON_ERROR_STOP=1 -f backend/test_live_priority.sql
