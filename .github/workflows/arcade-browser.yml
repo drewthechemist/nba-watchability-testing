@@ -40,15 +40,15 @@ jobs:
           def game(id, matchup, score, critical=False):
               return dict(game_id=id, matchup=matchup, score=score, critical=critical,
                           period=4, clock="1:10", home_score=101, away_score=100, reasons=["Close game"])
-          def live(stale=False):
+          def live(stale=False, phase=0):
               return dict(observed_at=iso(datetime.now(timezone.utc)-timedelta(seconds=90 if stale else 0)),
-                          payload=dict(rankings=[game(1,"BOS @ NYK",97,True),game(2,"LAL @ GSW",75)],live_games=2,next_poll_seconds=15))
+                          payload=dict(rankings=[game(1,"BOS @ NYK",97 if phase==0 else 68,phase==0),game(2,"LAL @ GSW",75 if phase==0 else 98,phase>0)],live_games=2,next_poll_seconds=15))
           with sync_playwright() as p:
               for engine,widths in [(p.chromium,[320,375,390,430,1280]),(p.webkit,[390])]:
                   browser=engine.launch()
                   for width in widths:
-                      state={"stale":False}
-                      context=browser.new_context(viewport={"width":width,"height":844}, reduced_motion="reduce", accept_downloads=True)
+                      state={"stale":False,"phase":0}
+                      context=browser.new_context(viewport={"width":width,"height":844}, reduced_motion="no-preference" if width==430 else "reduce", accept_downloads=True)
                       page=context.new_page()
                       errors=[]
                       page.on("pageerror",lambda e: errors.append(str(e)))
@@ -58,7 +58,7 @@ jobs:
                               r.fulfill(json={"url":"https://mock.invalid","key":"test"})
                           elif url.startswith("https://mock.invalid/"):
                               kind=r.request.url.split("kind=eq.")[-1].split("&")[0]
-                              row=live(state["stale"]) if kind=="live" else dict(observed_at=iso(now),payload=replay if kind=="replay" else pre)
+                              row=live(state["stale"],state["phase"]) if kind=="live" else dict(observed_at=iso(now),payload=replay if kind=="replay" else pre)
                               r.fulfill(json=[row],headers={"access-control-allow-origin":"*","access-control-allow-headers":"apikey"})
                           elif url.startswith("http://127.0.0.1:8765/"):
                               r.continue_()
@@ -72,6 +72,17 @@ jobs:
                       expect(page.locator("#hot-zone")).to_be_visible()
                       expect(page.locator("#live-list article")).to_have_count(2)
                       assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), ("overflow",width,"live")
+                      page.locator('#live-list [data-game="1"]').click()
+                      state["phase"]=1
+                      page.evaluate("refreshLive()")
+                      expect(page.locator("#live-list article").first).to_have_attribute("data-live-id","2")
+                      expect(page.locator('#live-list [data-live-id="2"] .heat-signal')).to_contain_text("Heating up")
+                      expect(page.locator('#live-list [data-live-id="1"] .heat-signal')).to_contain_text("Cooling down")
+                      expect(page.locator('#live-list [data-live-id="2"] .rank-move')).to_contain_text("1 rank")
+                      expect(page.locator("#switch-advice .switch-banner")).to_have_text("CLUTCH SWITCH ALERT")
+                      page.locator("#switch-advice .switch-cta").click()
+                      expect(page.locator('#live-list [data-game="2"]')).to_have_attribute("aria-pressed","true")
+                      expect(page.locator("#switch-advice .switch-banner")).to_have_count(0)
                       state["stale"]=True
                       page.evaluate("refreshLive()")
                       expect(page.locator("#hot-zone")).to_be_hidden()
