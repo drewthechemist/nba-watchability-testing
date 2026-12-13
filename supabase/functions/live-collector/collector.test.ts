@@ -27,3 +27,12 @@ test("momentum accepts provider clocks",()=>{
  const second=momentum([{...r,clock:"Q4 3:53",home_score:108}],first.history,130,clock);
  assert.equal(second.history["1"].length,2);
 });
+
+test("observed final-minute provider clocks",()=>{
+ for(const [raw,seconds] of [["Q4 :59.0",59],["Q4 :48.2",48.2],["Q4 :29.4",29.4],["Q4 :05.3",5.3],["Q4 :00.0",0]] as const){
+  assert.equal(clock(raw,4),seconds);
+  const row=rate(game({time:raw,home_team_score:100,visitor_team_score:98}));
+  if(seconds>0){assert.ok(row?.critical);assert.ok(row!.score>=95);}else assert.equal(row,null);
+ }
+ assert.equal(clock("Q4 :60.0",4),null);
+});
