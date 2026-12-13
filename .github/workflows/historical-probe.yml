@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       confirm:
-        description: Type PROBE to authorize up to 16 shared NBA API admissions
+        description: Type PROBE to authorize up to 2 shared NBA API admissions
         required: true
 permissions:
   contents: read
