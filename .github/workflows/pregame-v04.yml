@@ -24,6 +24,7 @@ jobs:
           python3 scripts/evaluate_predictions.py
           python3 scripts/replay.py
           python3 scripts/injury_notes.py
+          python3 scripts/availability_adjustment.py
       - name: Determine player cache season
         id: stats_key
         run: |
@@ -199,9 +200,17 @@ jobs:
           import sys
           sys.path.insert(0,"scripts")
           from injury_notes import index as injury_index, notes as star_notes
+          from availability_adjustment import adjustment, probability
           injuries=fetch("/v1/player_injuries",{"per_page":100})
           injury_observed=datetime.now(ZoneInfo("America/New_York")).isoformat()
           injury=injury_index(injuries)
+          recent_games=defaultdict(list)
+          for game in sorted(games,key=lambda x:(x["date"],x.get("datetime") or "",x["id"])):
+              if game["id"] in completed_ids:
+                  for side in ("home_team","visitor_team"):
+                      recent_games[game[side]["id"]].append(game["id"])
+          recent_games={tid:ids[-10:] for tid,ids in recent_games.items()}
+          appearances=defaultdict(set)
           player=defaultdict(list); possessions=defaultdict(lambda:[0,0,0,0,0])
           for s in stats:
               pid=s["player"]["id"]; tid=s["team"]["id"]; gid=s["game"]["id"]
@@ -211,6 +220,7 @@ jobs:
               if pid in active and all(isinstance(v,(int,float)) for v in vals) and s.get("min") not in (None,"0","00:00","0:00"):
                   p,r,a,st,b,t=vals
                   player[pid].append(p+.7*r+1.2*a+1.5*st+1.5*b-t)
+                  appearances[pid].add(gid)
               vals=[s.get(k) for k in ("fga","fta","oreb","turnover","pts")]
               if all(isinstance(v,(int,float)) for v in vals):
                   for i,v in enumerate(vals): possessions[(tid,gid)][i]+=v
@@ -225,6 +235,14 @@ jobs:
               status=injury.get(pid,"")
               factor=0 if status in ("out","injured") else .5 if status=="questionable" else .15 if status=="doubtful" else .85 if status=="probable" else 1 if not status or status=="available" else .5
               stars[tid].append((statistics.mean(values),factor,pid))
+          # Only adjust for players with explicit provider statuses; absence from the
+          # injury feed alone is not reliable proof of a player's return.
+          challenger_stars=defaultdict(list)
+          for tid,rows in stars.items():
+              for value,factor,pid in sorted(rows,key=lambda x:(-x[0],x[2]))[:3]:
+                  if injury.get(pid) in ("out","doubtful","questionable","probable","available"):
+                      challenger_stars[tid].append((value,factor,pid))
+          team_adjustments={tid:adjustment(challenger_stars,recent_games,appearances,tid) for tid in teams}
           def clamp(x): return max(0,min(100,x))
           now=datetime.now(ZoneInfo("America/New_York"))
           slate=[]
@@ -254,13 +272,17 @@ jobs:
                   weights["pace_proxy"]=5
               score=sum(factors[k]*w for k,w in weights.items())/sum(weights.values())
               baseline=(40*factors['competitive']+25*factors['quality']+10*factors['form'])/75
-              slate.append({"injury_notes":star_notes([a,h],stars,active,injury,injury_observed),"injury_observed_at":injury_observed,"game_id":g['id'],"tipoff":tip.isoformat(),"benchmark_score":round(baseline,4),"matchup":g["visitor_team"]["abbreviation"]+" @ "+g["home_team"]["abbreviation"],"score":round(score,1),"coverage_weight":sum(weights.values()),"market_vendors":market[1] if market else 0,"components":{k:round(v,1) for k,v in factors.items()}})
+              adjusted_prob=probability(elo[h],elo[a],team_adjustments[h],team_adjustments[a])
+              adjusted_comp=100*(1-2*abs(adjusted_prob-.5))
+              # Change only the team competitiveness component, not market or star power.
+              challenger=clamp(score+(adjusted_comp-factors["competitive"])*weights["competitive"]/sum(weights.values()))
+              slate.append({"challenger_score":round(challenger,1),"challenger_competitiveness":round(adjusted_comp,2),"home_availability_adjustment":round(team_adjustments[h],2),"away_availability_adjustment":round(team_adjustments[a],2),"injury_notes":star_notes([a,h],stars,active,injury,injury_observed),"injury_observed_at":injury_observed,"game_id":g['id'],"tipoff":tip.isoformat(),"benchmark_score":round(baseline,4),"matchup":g["visitor_team"]["abbreviation"]+" @ "+g["home_team"]["abbreviation"],"score":round(score,1),"coverage_weight":sum(weights.values()),"market_vendors":market[1] if market else 0,"components":{k:round(v,1) for k,v in factors.items()}})
           report={"season":season,"date":str(today),"season_games":len(games),"completed_games_before_today":sum(map(len,hist.values()))//2,"standings_teams":len(teams),"active_players":len(roster),"injury_records":len(injuries),"player_stat_rows":len(stats),"player_cache":cache_report,"teams_with_pace_proxy":len(pace),"odds_audit":audits,"rankings":sorted(slate,key=lambda x:-x["score"])}
           captured=datetime.now(ZoneInfo("America/New_York"))
           # Freeze predictions at the actual end of computation, not the initial fetch.
           frozen=[x for x in report["rankings"] if timestamp(x["tipoff"])>captured]
           expected={g["id"] for g in games if g["date"][:10]==str(today) and not g.get("postponed") and timestamp(g.get("datetime")) and timestamp(g["datetime"])>captured}
-          snapshot={"schema":1,"model":"v0.4","benchmark":"team-blend-40-25-10-current-season","captured_at":captured.isoformat(),"date":str(today),"run_id":os.environ["GITHUB_RUN_ID"],"run_attempt":os.environ["GITHUB_RUN_ATTEMPT"],"commit":os.environ["GITHUB_SHA"],"complete_remaining_slate":bool(expected) and expected=={x["game_id"] for x in frozen},"expected_remaining_games":len(expected),"predictions":frozen}
+          snapshot={"schema":1,"model":"v0.4","challenger_model":"v0.5-availability","benchmark":"team-blend-40-25-10-current-season","captured_at":captured.isoformat(),"date":str(today),"run_id":os.environ["GITHUB_RUN_ID"],"run_attempt":os.environ["GITHUB_RUN_ATTEMPT"],"commit":os.environ["GITHUB_SHA"],"complete_remaining_slate":bool(expected) and expected=={x["game_id"] for x in frozen},"expected_remaining_games":len(expected),"predictions":frozen}
           output=Path("prediction-output"); output.mkdir(exist_ok=True)
           (output/"predictions.json").write_text(json.dumps(snapshot,indent=2))
           # Internal derived game outcomes for later evaluation, with no player records.
