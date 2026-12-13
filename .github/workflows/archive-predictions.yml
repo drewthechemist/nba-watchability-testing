@@ -42,6 +42,7 @@ jobs:
           git config user.name "Hooptensity data"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add snapshots internal evaluation.json latest.json
+          if [ -f replays.json ]; then git add replays.json; fi
           if git diff --cached --quiet; then exit 0; fi
           git commit -m "Archive derived predictions and evaluate completed slates"
           git push origin HEAD:refs/heads/hooptensity-data
