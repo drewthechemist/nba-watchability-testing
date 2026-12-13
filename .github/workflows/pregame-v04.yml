@@ -354,3 +354,11 @@ jobs:
           path: prediction-output/
           retention-days: 90
           if-no-files-found: error
+
+      - name: Publish validated operating schedule
+        if: github.ref == 'refs/heads/main' && vars.HOOP_PLAN_ENABLED == 'true'
+        env:
+          HOOP_ANON_JWT: ${{ secrets.HOOP_ANON_JWT }}
+          HOOP_PUBLISH_SECRET: ${{ secrets.HOOP_PUBLISH_SECRET }}
+          HOOP_PLAN_WRITES: ${{ vars.HOOP_PLAN_WRITES }}
+        run: python3 scripts/publish_operating_plan.py
