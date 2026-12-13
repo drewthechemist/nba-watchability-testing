@@ -1,0 +1,210 @@
+{
+  "captured_at": "2026-12-12T22:34:18.808411-05:00",
+  "model": "replay-v0.1",
+  "predictions": [
+    {
+      "coverage_weight": 100,
+      "date": "2026-12-10",
+      "game_id": 24975420,
+      "matchup": "NOP @ BKN",
+      "score": 87.0
+    },
+    {
+      "coverage_weight": 100,
+      "date": "2026-12-10",
+      "game_id": 24975419,
+      "matchup": "IND @ WAS",
+      "score": 79.6
+    },
+    {
+      "coverage_weight": 100,
+      "date": "2026-12-07",
+      "game_id": 24975416,
+      "matchup": "GSW @ NOP",
+      "score": 79.2
+    },
+    {
+      "coverage_weight": 100,
+      "date": "2026-12-06",
+      "game_id": 24975410,
+      "matchup": "LAC @ MIN",
+      "score": 77.6
+    },
+    {
+      "coverage_weight": 100,
+      "date": "2026-12-06",
+      "game_id": 24975409,
+      "matchup": "WAS @ NYK",
+      "score": 74.8
+    },
+    {
+      "coverage_weight": 100,
+      "date": "2026-12-10",
+      "game_id": 24975425,
+      "matchup": "UTA @ LAL",
+      "score": 74.8
+    },
+    {
+      "coverage_weight": 100,
+      "date": "2026-12-10",
+      "game_id": 24975426,
+      "matchup": "MIN @ SAC",
+      "score": 73.6
+    },
+    {
+      "coverage_weight": 100,
+      "date": "2026-12-06",
+      "game_id": 24975411,
+      "matchup": "LAL @ OKC",
+      "score": 72.6
+    },
+    {
+      "coverage_weight": 100,
+      "date": "2026-12-10",
+      "game_id": 24975418,
+      "matchup": "CHI @ ORL",
+      "score": 69.6
+    },
+    {
+      "coverage_weight": 100,
+      "date": "2026-12-07",
+      "game_id": 24975414,
+      "matchup": "CHA @ TOR",
+      "score": 67.4
+    },
+    {
+      "coverage_weight": 100,
+      "date": "2026-12-10",
+      "game_id": 24975422,
+      "matchup": "TOR @ MIL",
+      "score": 52.0
+    },
+    {
+      "coverage_weight": 100,
+      "date": "2026-12-06",
+      "game_id": 24975408,
+      "matchup": "ORL @ CLE",
+      "score": 51.2
+    },
+    {
+      "coverage_weight": 100,
+      "date": "2026-12-10",
+      "game_id": 24975417,
+      "matchup": "NYK @ CHA",
+      "score": 51.2
+    },
+    {
+      "coverage_weight": 100,
+      "date": "2026-12-11",
+      "game_id": 25248214,
+      "matchup": "SAS @ BOS",
+      "score": 50.2
+    },
+    {
+      "coverage_weight": 100,
+      "date": "2026-12-05",
+      "game_id": 24974481,
+      "matchup": "BOS @ DET",
+      "score": 47.0
+    },
+    {
+      "coverage_weight": 100,
+      "date": "2026-12-05",
+      "game_id": 24974482,
+      "matchup": "MEM @ POR",
+      "score": 43.4
+    },
+    {
+      "coverage_weight": 100,
+      "date": "2026-12-06",
+      "game_id": 24975406,
+      "matchup": "PHX @ HOU",
+      "score": 43.2
+    },
+    {
+      "coverage_weight": 100,
+      "date": "2026-12-08",
+      "game_id": 25173183,
+      "matchup": "BOS @ ATL",
+      "score": 41.4
+    },
+    {
+      "coverage_weight": 100,
+      "date": "2026-12-10",
+      "game_id": 24975427,
+      "matchup": "HOU @ LAC",
+      "score": 39.0
+    },
+    {
+      "coverage_weight": 100,
+      "date": "2026-12-06",
+      "game_id": 24975412,
+      "matchup": "SAC @ DEN",
+      "score": 38.4
+    },
+    {
+      "coverage_weight": 100,
+      "date": "2026-12-10",
+      "game_id": 24975423,
+      "matchup": "OKC @ PHX",
+      "score": 36.0
+    },
+    {
+      "coverage_weight": 100,
+      "date": "2026-12-08",
+      "game_id": 25175305,
+      "matchup": "SAS @ MEM",
+      "score": 29.4
+    },
+    {
+      "coverage_weight": 100,
+      "date": "2026-12-10",
+      "game_id": 25173195,
+      "matchup": "DET @ PHI",
+      "score": 27.6
+    },
+    {
+      "coverage_weight": 100,
+      "date": "2026-12-06",
+      "game_id": 24975407,
+      "matchup": "MIL @ UTA",
+      "score": 24.4
+    },
+    {
+      "coverage_weight": 100,
+      "date": "2026-12-07",
+      "game_id": 24975413,
+      "matchup": "MIA @ IND",
+      "score": 20.4
+    },
+    {
+      "coverage_weight": 100,
+      "date": "2026-12-10",
+      "game_id": 24975424,
+      "matchup": "DEN @ GSW",
+      "score": 18.8
+    },
+    {
+      "coverage_weight": 100,
+      "date": "2026-12-10",
+      "game_id": 25175318,
+      "matchup": "POR @ DAL",
+      "score": 14.0
+    },
+    {
+      "coverage_weight": 100,
+      "date": "2026-12-07",
+      "game_id": 24975415,
+      "matchup": "BKN @ CHI",
+      "score": 11.6
+    },
+    {
+      "coverage_weight": 100,
+      "date": "2026-12-10",
+      "game_id": 24975421,
+      "matchup": "CLE @ MIA",
+      "score": 0.4
+    }
+  ],
+  "schema": 1
+}
