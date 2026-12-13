@@ -1,0 +1,76 @@
+name: NBA API validation
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: nba-api-validation
+  cancel-in-progress: false
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Probe documented NBA endpoints
+        env:
+          BALLDONTLIE_API_KEY: ${{ secrets.BALLDONTLIE_API_KEY }}
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import os, json, time, urllib.request, urllib.error, urllib.parse
+          from datetime import datetime, timedelta
+          from zoneinfo import ZoneInfo
+          key = os.environ.get("BALLDONTLIE_API_KEY")
+          if not key:
+              raise SystemExit("Missing BALLDONTLIE_API_KEY repository secret")
+          today = datetime.now(ZoneInfo("America/New_York")).date()
+          season = today.year if today.month >= 10 else today.year - 1
+          yesterday = today - timedelta(days=1)
+          base = "https://api.balldontlie.io"
+          tests = [
+              ("Teams", "/v1/teams", {}),
+              ("Today's games", "/v1/games", {"dates[]": str(today), "per_page": 100}),
+              ("Recent games", "/v1/games", {"start_date": str(today-timedelta(days=7)), "end_date": str(yesterday), "per_page":100}),
+              ("Historical games", "/v1/games", {"seasons[]": season-1, "per_page":100}),
+              ("Active players", "/v1/players/active", {"per_page":100}),
+              ("Injuries", "/v1/player_injuries", {"per_page":100}),
+              ("Recent player stats", "/v1/stats", {"dates[]":str(yesterday), "per_page":100}),
+              ("Standings", "/v1/standings", {"season":season}),
+              ("Live box scores", "/v1/box_scores/live", {}),
+              ("Odds", "/v2/odds", {"dates[]":str(today), "per_page":100}),
+          ]
+          results = []
+          for i,(name,path,params) in enumerate(tests):
+              if i: time.sleep(13)
+              url = base + path + ("?" + urllib.parse.urlencode(params) if params else "")
+              start = time.monotonic()
+              row = {"test":name}
+              try:
+                  req = urllib.request.Request(url, headers={"Authorization":key,"Accept":"application/json"})
+                  with urllib.request.urlopen(req,timeout=25) as response:
+                      payload = json.load(response)
+                      row["http"] = response.status
+                  data = payload.get("data") if isinstance(payload,dict) else None
+                  row["rows"] = len(data) if isinstance(data,list) else None
+                  row["fields"] = sorted(data[0].keys()) if isinstance(data,list) and data and isinstance(data[0],dict) else []
+                  row["more_pages"] = bool(payload.get("meta",{}).get("next_cursor")) if isinstance(payload,dict) else False
+                  row["status"] = "SAMPLE_OK" if row["rows"] else "EMPTY_OR_UNEXPECTED"
+              except urllib.error.HTTPError as e:
+                  row.update(http=e.code,status="HTTP_ERROR")
+              except Exception as e:
+                  row.update(status="ERROR",error_type=type(e).__name__)
+              row["request_ms"] = round((time.monotonic()-start)*1000)
+              results.append(row)
+              print(json.dumps(row),flush=True)
+              if i == 0 and row["status"] != "SAMPLE_OK":
+                  break
+          with open(os.environ["GITHUB_STEP_SUMMARY"],"a") as out:
+              out.write("# NBA API sample audit\n\n")
+              out.write(f"Date: {today}; season parameter: {season}\n\n")
+              out.write("| Endpoint | HTTP | Rows | Status | More pages | Request ms |\n|---|---|---|---|---|---|\n")
+              for r in results:
+                  out.write(f"| {r['test']} | {r.get('http','-')} | {r.get('rows','-')} | {r['status']} | {r.get('more_pages','-')} | {r['request_ms']} |\n")
+              out.write("\nSample access only; no completeness, live freshness or accuracy guarantee. Empty data may be legitimate. Request time is not feed latency. No raw records or key are logged.\n")
+          if not results or results[0]["status"] != "SAMPLE_OK":
+              raise SystemExit("Authentication or baseline endpoint failed")
+          PY
