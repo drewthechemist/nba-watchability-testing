@@ -5,6 +5,7 @@ import json
 from datetime import datetime
 from collections import defaultdict
 from statistics import mean
+from math import isfinite
 
 def stamp(value):
     d=datetime.fromisoformat(value.replace("Z","+00:00"))
@@ -12,6 +13,14 @@ def stamp(value):
     return d
 
 def evaluate(snapshots, games):
+    # Derive a paired challenger snapshot only when every game has its score.
+    expanded=[]
+    for s in snapshots:
+        expanded.append(s)
+        rows=s.get('predictions',[])
+        if s.get('challenger_model') and rows and all(isinstance(r.get('challenger_score'),(int,float)) and isfinite(r['challenger_score']) and 0<=r['challenger_score']<=100 for r in rows):
+            expanded.append({**s,'model':s['challenger_model'],'benchmark':s['model'],'predictions':[{**r,'score':r['challenger_score'],'benchmark_score':r['score']} for r in rows]})
+    snapshots=expanded
     finals={g["id"]:g for g in games if g.get("status")=="Final" and not g.get("postponed") and isinstance(g.get("home_team_score"),int) and isinstance(g.get("visitor_team_score"),int) and min(g["home_team_score"],g["visitor_team_score"])>0}
     chosen={}
     for s in sorted(snapshots,key=lambda x:stamp(x["captured_at"])):
@@ -48,6 +57,15 @@ if __name__=="__main__":
             self.assertEqual(r["metrics"]["benchmark_margin"],20)
             self.assertEqual(r["metrics"]["random_close"],.5)
             self.assertEqual(evaluate([s],games[:1])["pending_slates"],1)
+            s["challenger_model"]="v0.5-availability"
+            s["predictions"][0]["challenger_score"]=50
+            s["predictions"][1]["challenger_score"]=90
+            pair=next(r for r in evaluate([s],games)["comparisons"] if r["model"]=="v0.5-availability")
+            self.assertEqual(pair["benchmark"],"v0.4")
+            self.assertEqual(pair["metrics"]["model_margin"],20)
+            self.assertEqual(pair["metrics"]["benchmark_margin"],2)
+            del s["predictions"][1]["challenger_score"]
+            self.assertEqual(len(evaluate([s],games)["comparisons"]),1)
             s["captured_at"]=s["predictions"][0]["tipoff"]
             self.assertEqual(evaluate([s],games)["comparisons"],[])
     unittest.main()
