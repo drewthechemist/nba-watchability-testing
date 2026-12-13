@@ -79,6 +79,32 @@ jobs:
                       expect(page.locator("#featured").get_by_role("button",name="Save Graphic")).to_be_visible()
                       page.locator("#featured > article > details > summary").click()
                       assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), ("overflow",width,"tonight")
+                      # Exercise named attribution, missing stars, legacy fallback and expiry without external requests.
+                      page.evaluate("""() => {
+                        const g=structuredClone(lastPregame[0]);
+                        g.injury_observed_at=new Date().toISOString();
+                        g.star_attribution={component_score:85,combined_rating_loss:3,players:[
+                          {player_id:1,name:"Example Boston Star",team:"BOS",status:"not_listed",availability_factor:1,weighted_production:55,marginal_rating_loss:0},
+                          {player_id:2,name:"Example Boston Out",team:"BOS",status:"out",availability_factor:0,weighted_production:0,marginal_rating_loss:3},
+                          {player_id:3,name:"Example New York Star",team:"NYK",status:"available",availability_factor:1,weighted_production:45,marginal_rating_loss:0},
+                          {player_id:4,name:"Example New York Questionable",team:"NYK",status:"questionable",availability_factor:.5,weighted_production:27.5,marginal_rating_loss:1}
+                        ]};
+                        window.testStarGame=g;
+                        el("featured").replaceChildren(card(g,true,1));
+                      }""")
+                      expect(page.locator("#featured .star-names")).to_contain_text("Example Boston Star")
+                      expect(page.locator("#featured .star-context")).to_contain_text("Example Boston Out")
+                      expect(page.locator("#featured .star-context")).to_contain_text("Listed OUT")
+                      expect(page.locator("#featured .star-context")).to_contain_text("Questionable")
+                      expect(page.locator("#featured .star-impact")).to_contain_text("3.00")
+                      assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), ("overflow",width,"named stars")
+                      page.evaluate("""() => {const g=structuredClone(window.testStarGame);g.injury_observed_at=new Date(Date.now()-7200001).toISOString();el("featured").replaceChildren(card(g,true,1))}""")
+                      expect(page.locator("#featured .star-context")).to_have_count(0)
+                      page.evaluate("""() => {const g=structuredClone(window.testStarGame);g.star_attribution.players[0].team="LAL";el("featured").replaceChildren(card(g,true,1))}""")
+                      expect(page.locator("#featured .star-context")).to_have_count(0)
+                      page.evaluate("""() => el("featured").replaceChildren(card(lastPregame[0],true,1))""")
+                      expect(page.locator("#featured .star-context")).to_have_count(0)
+
                       page.locator("#tab-live").click()
                       expect(page.locator("#hot-zone")).to_be_visible()
                       expect(page.locator("#hot-zone .hot-zone-jump")).to_have_count(1)
