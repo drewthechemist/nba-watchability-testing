@@ -1,0 +1,106 @@
+name: NBA historical backtest
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: nba-api-validation
+  cancel-in-progress: false
+jobs:
+  backtest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Evaluate chronological predictions
+        env:
+          BALLDONTLIE_API_KEY: ${{ secrets.BALLDONTLIE_API_KEY }}
+        run: |
+          python3 - <<'PY'
+          import os,json,time,urllib.request,urllib.parse,statistics,math
+          from datetime import datetime
+          from zoneinfo import ZoneInfo
+          from collections import defaultdict
+          key=os.environ["BALLDONTLIE_API_KEY"]
+          today=datetime.now(ZoneInfo("America/New_York")).date()
+          season=today.year if today.month>=10 else today.year-1
+          last=0
+          def fetch(year):
+              global last
+              rows=[]; seen=set(); params={"seasons[]":year,"per_page":100}
+              for page in range(30):
+                  time.sleep(max(0,13-(time.monotonic()-last))); last=time.monotonic()
+                  req=urllib.request.Request("https://api.balldontlie.io/v1/games?"+urllib.parse.urlencode(params),headers={"Authorization":key})
+                  with urllib.request.urlopen(req,timeout=25) as res: p=json.load(res)
+                  rows.extend(p["data"]); c=p.get("meta",{}).get("next_cursor")
+                  if c is None: break
+                  if c in seen: raise RuntimeError("Repeated cursor")
+                  seen.add(c); params["cursor"]=c
+              else: raise RuntimeError("Pagination limit")
+              assert len({g["id"] for g in rows})==len(rows)
+              print(json.dumps({"season":year,"rows":len(rows)}),flush=True)
+              return rows
+          games=fetch(season-1)+fetch(season)
+          assert len({g["id"] for g in games})==len(games)
+          days=defaultdict(list)
+          for g in games:
+              if g.get("postponed") or g.get("postseason") or g.get("status")!="Final" or g["date"][:10]>=str(today): continue
+              if not g.get("home_team_score") or not g.get("visitor_team_score"): continue
+              days[g["date"][:10]].append(g)
+          elo=defaultdict(lambda:1500.); margins=defaultdict(list); wins=defaultdict(list)
+          samples=[]
+          def clamp(x): return max(0,min(100,x))
+          for date,group in sorted(days.items()):
+              # Freeze ratings for the entire date, then update after predictions.
+              for g in group:
+                  h,a=g["home_team"]["id"],g["visitor_team"]["id"]
+                  if min(len(margins[h]),len(margins[a]))<10: continue
+                  p=1/(1+10**((elo[a]-elo[h]-55)/400))
+                  competitive=100*(1-2*abs(p-.5))
+                  quality=clamp(50+(elo[h]+elo[a]-3000)/8)
+                  form=clamp(50+2*(statistics.mean(margins[h][-10:])+statistics.mean(margins[a][-10:])))
+                  record=100*(1-abs(statistics.mean(wins[h])-statistics.mean(wins[a])))
+                  hs,vs=g["home_team_score"],g["visitor_team_score"]
+                  margin=abs(hs-vs)
+                  qkeys=[f"{t}_q{i}" for t in ("home","visitor") for i in range(1,5)]
+                  qvalid=all(isinstance(g.get(k),(int,float)) for k in qkeys)
+                  q3=abs(sum(g[f"home_q{i}"]-g[f"visitor_q{i}"] for i in range(1,4))) if qvalid else None
+                  ot=bool(g.get("home_ot1") or g.get("visitor_ot1"))
+                  # Observable proxy, not a measure of fan enjoyment.
+                  close=margin<=5
+                  competitive_finish=margin<=10
+                  proxy=70*max(0,1-margin/25)+20*(max(0,1-q3/20) if qvalid else 0)+10*ot if qvalid else None
+                  samples.append(dict(date=date,season=g["season"],margin=margin,close=close,finish=competitive_finish,proxy=proxy,ot=ot,p=p,homewin=hs>vs,competitive=competitive,quality=quality,form=form,record=record,blend=(40*competitive+25*quality+10*form)/75))
+              for g in group:
+                  h,a=g["home_team"]["id"],g["visitor_team"]["id"]
+                  hs,vs=g["home_team_score"],g["visitor_team_score"]
+                  p=1/(1+10**((elo[a]-elo[h]-55)/400)); d=20*((hs>vs)-p)
+                  elo[h]+=d; elo[a]-=d
+                  margins[h].append(hs-vs); margins[a].append(vs-hs)
+                  wins[h].append(int(hs>vs)); wins[a].append(int(vs>hs))
+          def evaluate(rows,field):
+              buckets=defaultdict(list)
+              for r in rows: buckets[r["date"]].append(r)
+              tops=[]; eligible=[]
+              for group in buckets.values():
+                  if len(group)<3: continue
+                  eligible.extend(group)
+                  tops.append(sorted(group,key=lambda r:-r[field])[0])
+              def pct(rs,k): return round(100*statistics.mean(r[k] for r in rs),2) if rs else None
+              def avg(rs,k): return round(statistics.mean(r[k] for r in rs),2) if rs else None
+              valid=[r for r in tops if r["proxy"] is not None]
+              return dict(model=field,days=len(tops),baseline_games=len(eligible),top_close_pct=pct(tops,"close"),baseline_close_pct=pct(eligible,"close"),top_within10_pct=pct(tops,"finish"),baseline_within10_pct=pct(eligible,"finish"),top_mean_margin=avg(tops,"margin"),baseline_mean_margin=avg(eligible,"margin"),top_proxy_mean=avg(valid,"proxy"),top_proxy_n=len(valid))
+          train=[r for r in samples if r["season"]==season-1]
+          holdout=[r for r in samples if r["season"]==season]
+          assert train and holdout,"Insufficient chronological coverage"
+          fields=["record","competitive","quality","blend"]
+          report={"prior_season_samples":len(train),"current_season_holdout_samples":len(holdout),"holdout_quarter_coverage":sum(r["proxy"] is not None for r in holdout),"elo_brier":round(statistics.mean((r["p"]-r["homewin"])**2 for r in holdout),4),"prior_season":[evaluate(train,f) for f in fields],"holdout":[evaluate(holdout,f) for f in fields]}
+          print(json.dumps(report),flush=True)
+          with open(os.environ["GITHUB_STEP_SUMMARY"],"a") as out:
+              out.write("# Chronological watchability backtest\n\n")
+              out.write(f"Prior season samples: {len(train)}; current season holdout: {len(holdout)}.\n\n")
+              for title,results in [("Prior season",report["prior_season"]),("Current season holdout",report["holdout"])]:
+                  out.write(f"## {title}\n\n| Model | Days | Top within 5 % | All within 5 % | Top within 10 % | All within 10 % | Top mean margin | All mean margin |\n|---|---:|---:|---:|---:|---:|---:|---:|\n")
+                  for r in results:
+                      out.write("| "+" | ".join(str(r[k]) for k in ("model","days","top_close_pct","baseline_close_pct","top_within10_pct","baseline_within10_pct","top_mean_margin","baseline_mean_margin"))+" |\n")
+              out.write("\nFixed models, no fitting on holdout. Regular-season finals only; dates with at least three eligible games. All-game baseline is pooled, not day-weighted. No historical injuries, stars, odds or fan ratings. Final margin and quarter scores are imperfect entertainment proxies.\n")
+          PY
