@@ -35,6 +35,15 @@ for run in sorted(runs,key=lambda r:r["created_at"]):
             for g in json.loads(o.read_text()):
                 if g["status"]=="Final": outcomes[g["id"]]=g
             watermark=s["captured_at"]
+        replay_path=Path(tmp)/"replays.json"
+        if replay_path.exists():
+            replay=json.loads(replay_path.read_text())
+            if stamp(replay["captured_at"])!=captured: raise ValueError("Replay snapshot timestamp mismatch")
+            allowed={"game_id","matchup","date","score","coverage_weight"}
+            if any(set(r)!=allowed for r in replay["predictions"]): raise ValueError("Unexpected replay fields")
+            target=root/"replays.json"
+            if not target.exists() or stamp(json.loads(target.read_text())["captured_at"])<captured:
+                write(target,replay)
         write(dest,s)
 write(outcome_file,list(outcomes.values()))
 write(latest_outcome,watermark)
