@@ -1,5 +1,5 @@
 """Audit official NBA report layout and provenance; do not publish unverified rows."""
-import re, subprocess, tempfile, urllib.request
+import re, subprocess, tempfile, urllib.request, urllib.error
 from datetime import datetime,timedelta
 from zoneinfo import ZoneInfo
 from pathlib import Path
@@ -9,24 +9,29 @@ def report_url(d):
     return BASE+"Injury-Report_"+d.strftime("%Y-%m-%d_%I_%M%p")+".pdf"
 def fetch_recent(now):
     slot=now.replace(minute=now.minute//15*15,second=0,microsecond=0)
+    failures=[]
     for i in range(9):
         d=slot-timedelta(minutes=15*i)
         url=report_url(d)
         try:
             with urllib.request.urlopen(urllib.request.Request(url,headers={"User-Agent":"Hooptensity research"}),timeout=10) as r:
-                if r.geturl()!=url: continue
+                if r.geturl()!=url: failures.append("redirect"); continue
                 data=r.read(8000001)
-            if len(data)>8000000 or not data.startswith(b"%PDF-"):continue
+            if len(data)>8000000 or not data.startswith(b"%PDF-"):failures.append("invalid_pdf");continue
             with tempfile.TemporaryDirectory() as tmp:
                 p=Path(tmp)/"report.pdf";p.write_bytes(data)
                 text=subprocess.check_output(["pdftotext","-layout",str(p),"-"],timeout=15).decode("utf-8")
             header=re.search(r"Injury Report:\s*(\d{2}/\d{2}/\d{2}\s+\d{2}:\d{2}\s+[AP]M)",text)
-            if not header:continue
+            if not header:failures.append("missing_header");continue
             published=datetime.strptime(header[1],"%m/%d/%y %I:%M %p").replace(tzinfo=ET)
-            if published!=d:continue
+            if published!=d:failures.append("timestamp_mismatch");continue
             return url,published,text
-        except (OSError,ValueError,subprocess.SubprocessError):continue
-    raise RuntimeError("No recent official report could be verified")
+        except FileNotFoundError as e:
+            if e.filename=="pdftotext": raise RuntimeError("Missing pdftotext executable") from e
+            failures.append("FileNotFoundError")
+        except (OSError,ValueError,subprocess.SubprocessError) as e:
+            failures.append("HTTP "+str(e.code) if isinstance(e,urllib.error.HTTPError) else type(e).__name__)
+    raise RuntimeError("No recent official report could be verified: "+str(failures))
 def audit(text):
     # Discovery only: count status-bearing lines and layout headers, not assign players.
     statuses={}
