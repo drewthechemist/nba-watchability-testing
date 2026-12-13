@@ -88,6 +88,13 @@ jobs:
               print(json.dumps({"endpoint":path,"rows":len(rows),"pages":pages}),flush=True)
               return rows
           games=fetch("/v1/games",{"seasons[]":season,"per_page":100})
+          from daily_plan import derive as derive_plan
+          schedule_observed=datetime.now(ZoneInfo("America/New_York"))
+          try:
+              operating_plan=derive_plan(games,today,schedule_observed,complete=True)
+          except ValueError as exc:
+              operating_plan=None
+              print(json.dumps({"operating_plan_unavailable":str(exc)}),flush=True)
           standings=fetch("/v1/standings",{"season":season})
           roster=fetch("/v1/players/active",{"per_page":100})
 
@@ -309,6 +316,8 @@ jobs:
           snapshot={"schema":1,"model":"v0.4","challenger_model":"v0.5-availability","official_candidate_model":"v0.6-official-availability-experimental","benchmark":"team-blend-40-25-10-current-season","captured_at":captured.isoformat(),"date":str(today),"run_id":os.environ["GITHUB_RUN_ID"],"run_attempt":os.environ["GITHUB_RUN_ATTEMPT"],"commit":os.environ["GITHUB_SHA"],"complete_remaining_slate":bool(expected) and expected=={x["game_id"] for x in frozen},"expected_remaining_games":len(expected),"predictions":frozen}
           output=Path("prediction-output"); output.mkdir(exist_ok=True)
           (output/"predictions.json").write_text(json.dumps(snapshot,indent=2))
+          if operating_plan is not None:
+              (output/"operating-plan.json").write_text(json.dumps(operating_plan,indent=2))
           # Internal derived game outcomes for later evaluation, with no player records.
           outcomes=[{k:g.get(k) for k in ("id","status","postponed","home_team_score","visitor_team_score")} for g in games if g.get("status")=="Final" and g["date"][:10]<str(today)]
           (output/"outcomes.json").write_text(json.dumps(outcomes,separators=(",",":")))
