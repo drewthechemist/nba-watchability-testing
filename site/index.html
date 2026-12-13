@@ -223,7 +223,7 @@ async function refreshPregame(){
  }catch{pregameRenderKey=null;lastPregame=[];renderPlan();el("featured").replaceChildren();el("list").replaceChildren();el("slate-count").textContent="";el("notice").textContent="Today's recommendations are not available yet. No archived games are being presented as current."}
  finally{pregameBusy=false;}
 }
-function validLive(g){return validScore(g)&&Number.isInteger(g.game_id)&&Number.isInteger(g.period)&&g.period>0&&typeof g.clock==="string"&&Number.isInteger(g.home_score)&&Number.isInteger(g.away_score)}
+function validLive(g){return validScore(g)&&Number.isInteger(g.game_id)&&Number.isInteger(g.period)&&g.period>0&&typeof g.clock==="string"&&Number.isInteger(g.home_score)&&Number.isInteger(g.away_score)&&g.home_score>=0&&g.away_score>=0&&Array.isArray(g.reasons)&&g.reasons.every(x=>typeof x==="string")&&typeof g.critical==="boolean"}
 function liveMatchup(g){
  const names=matchupTeams(g.matchup);
  [...names.children].forEach((line,i)=>line.append(node("span","live-team-score",String(i?g.home_score:g.away_score))));
@@ -237,7 +237,7 @@ function liveClock(g){
 }
 function chooseGame(id){watching=watching===id?null:id;candidate=null;streak=0;advice=null;lastSample=null;renderLive()}
 function liveCard(g,first=false){
- const c=node("article","panel"+(first?" live-leader":"")+(g.critical?" live-critical":"")+(watching===g.game_id?" live-selected":"")),title=cardHeader(g.critical?"Close finish":g.momentum_bonus>0?"Game heating up":first?"Top live game":"In progress",g.score,"live"),row=node("div","match"),names=liveMatchup(g),score=node("div","score",g.score.toFixed(1));score.setAttribute("aria-label","Live intensity "+g.score.toFixed(1)+" out of 100");score.append(node("small","","INTENSITY"));row.append(names,score);c.append(title,row,liveClock(g),node("p","live-context",(g.reasons||[]).join(" · ")));
+ const c=node("article","panel"+(first?" live-leader":"")+(g.critical?" live-critical":"")+(watching===g.game_id?" live-selected":"")),title=cardHeader(g.critical?"Close finish":(g.momentum_bonus>0||g.reasons.some(r=>/unanswered points|lead changes|scoring surge|erased most of/i.test(r)))?"Game heating up":first?"Top live game":"In progress",g.score,"live"),row=node("div","match"),names=liveMatchup(g),score=node("div","score",g.score.toFixed(1));score.setAttribute("aria-label","Live intensity "+g.score.toFixed(1)+" out of 100");score.append(node("small","","INTENSITY"));row.append(names,score);c.append(title,row,liveClock(g),node("p","live-context",(g.reasons||[]).join(" · ")));
  const b=node("button","watch",watching===g.game_id?"Watching ✓":"I'm watching this");b.setAttribute("aria-pressed",String(watching===g.game_id));b.addEventListener("click",()=>chooseGame(g.game_id));c.append(b);return c
 }
 function liveFreshnessLimit(s){
@@ -291,12 +291,19 @@ function renderLive(){
 }
 async function refreshLive(){
  if(busy||document.hidden||selected!=="live")return;
- busy=true;
+ busy=true;lastLiveAttempt=Date.now();
  try{const row=await feed("live");if(selected==="live")liveSnapshot=row}
  catch{liveSnapshot=null;candidate=null;streak=0;advice=null;lastSample=null}
  finally{busy=false;if(selected==="live")renderLive()}
 }
-setInterval(()=>{if(!document.hidden&&selected==="live")refreshLive()},15000);
+// Poll only while viewing Live. Cadence follows verified feed hints within fixed bounds.
+let lastLiveAttempt=0;
+function liveRefreshInterval(s){
+ if(s?.model==="live-v0.5"&&s.next_poll_seconds===5)return 5000;
+ if(s?.rankings?.length===0&&[60,300].includes(s.next_poll_seconds))return 60000;
+ return 15000;
+}
+setInterval(()=>{if(!document.hidden&&selected==="live"&&Date.now()-lastLiveAttempt>=liveRefreshInterval(liveSnapshot?.payload))refreshLive()},1000);
 setInterval(()=>{if(!document.hidden&&selected==="tonight"&&config?.url)refreshPregame()},60000);
 setInterval(()=>{if(!document.hidden&&selected==="live"&&liveSnapshot){const age=(Date.now()-Date.parse(liveSnapshot.observed_at))/1000;if(!Number.isFinite(age)||age< -5||age>liveFreshnessLimit(liveSnapshot.payload))renderLive();else el("live-fresh").textContent="Updated "+Math.max(0,Math.floor(age))+"s ago"}},1000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden){if(selected==="live")refreshLive();else if(selected==="tonight"&&config?.url)refreshPregame()}});
