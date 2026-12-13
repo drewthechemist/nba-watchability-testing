@@ -159,3 +159,6 @@ jobs:
 
           psql -v ON_ERROR_STOP=1 -f backend/start_scheduled_live.sql
           psql -v ON_ERROR_STOP=1 -f backend/test_start_scheduled_live.sql
+
+          psql -v ON_ERROR_STOP=1 -f backend/maintain_scheduled_live.sql
+          psql -v ON_ERROR_STOP=1 -f backend/test_maintain_scheduled_live.sql
