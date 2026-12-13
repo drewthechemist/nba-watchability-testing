@@ -31,3 +31,17 @@ test("only permitted RPC receives authenticated valid pair",async()=>{
  const send=async(url:any,init:any)=>{calls++;assert.equal(url,"https://example.test/rest/v1/rpc/hoop_publish_pair");assert.deepEqual(JSON.parse(init.body),{p_pregame:b.pregame,p_replay:b.replay});return Response.json({pregame_updated:1,replay_updated:1});};
  const r=await handle(request(b),e,send,now);assert.equal(r.status,200);assert.equal(calls,1);
 });
+
+test("operating plans require separate write authorization and exact contract",async()=>{
+ const b={dry_run:true,operating_plan:{schema:1,service_date:"2026-12-13",observed_at:captured_at,first_tip:"2026-12-13T20:00:00Z",last_tip:"2026-12-14T01:00:00Z",game_count:2}};
+ assert.equal((await handle(request(b,"incorrect"),env,noNetwork,now)).status,401);
+ assert.equal((await handle(request(b),env,noNetwork,now)).status,200);
+ b.dry_run=false;
+ assert.equal((await handle(request(b),env,noNetwork,now)).status,403);
+ const e=(k:string)=>({HOOP_PUBLISH_SECRET:secret,HOOP_PLAN_WRITES:"true",SUPABASE_URL:"https://example.test",SUPABASE_SERVICE_ROLE_KEY:"test-role"} as Record<string,string>)[k]||"";
+ let calls=0;
+ const send=async(url:any,init:any)=>{calls++;assert.equal(url,"https://example.test/rest/v1/rpc/hoop_publish_operating_plan");assert.equal(JSON.parse(init.body).p_count,2);return Response.json("published");};
+ assert.equal((await handle(request(b),e,send,now)).status,200);assert.equal(calls,1);
+ b.operating_plan.game_count=0;
+ assert.equal((await handle(request(b),e,noNetwork,now)).status,400);
+});
