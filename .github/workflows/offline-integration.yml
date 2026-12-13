@@ -150,3 +150,6 @@ jobs:
 
           psql -v ON_ERROR_STOP=1 -f backend/daily_plan.sql
           psql -v ON_ERROR_STOP=1 -f backend/test_daily_plan.sql
+
+          psql -v ON_ERROR_STOP=1 -f backend/daily_plan_publish.sql
+          psql -v ON_ERROR_STOP=1 -f backend/test_daily_plan_publish.sql
