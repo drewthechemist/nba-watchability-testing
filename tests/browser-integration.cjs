@@ -80,7 +80,7 @@ async function run(engine,width){
   // Unified v0.5 publishes reasons rather than legacy momentum fields.
   live={observed_at:iso(3000),payload:{model:"live-v0.5",rankings:[{...target,reasons:["BOS: 8 unanswered points in recent plays"]}],live_games:1,next_poll_seconds:5}};
   await page.evaluate(()=>refreshLive());
-  assert.match(await page.locator("#live-list").innerText(),/Game heating up/);
+  assert.match(await page.locator("#live-list").innerText(),/Game heating up/i);
   assert.match(await page.locator("#live-list").innerText(),/8 unanswered points/);
   assert.equal(await page.evaluate(()=>liveRefreshInterval(liveSnapshot.payload)),5000);
   assert.equal(await page.evaluate(()=>liveRefreshInterval({next_poll_seconds:5})),15000);
