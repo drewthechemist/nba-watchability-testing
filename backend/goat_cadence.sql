@@ -6,7 +6,9 @@ create or replace function public.hoop_finish(p_token uuid,p_observed timestampt
 returns boolean language plpgsql security invoker set search_path='' as $$
 begin
   update public.hoop_collector set token=null,lease_until='-infinity',
-    next_poll=clock_timestamp()+make_interval(secs=>case when p_ok then greatest(case when exists(select 1 from public.hoop_api_budget where id=1 and admission_profile='goat') then 5 else 15 end,least(3600,p_delay))
+    -- Lease is issued for 30 seconds at admission. Anchor successful cadence to admission;
+    -- failures remain completion-relative. Never shorten the independent shared admission gate.
+    next_poll=(case when p_ok then lease_until-interval '30 seconds' else clock_timestamp() end)+make_interval(secs=>case when p_ok then greatest(case when exists(select 1 from public.hoop_api_budget where id=1 and admission_profile='goat') then 5 else 15 end,least(3600,p_delay))
       else greatest(60,least(900,60*(1<<least(4,greatest(0,failures))))) end),
     failures=case when p_ok then 0 else least(failures+1,1000000) end
   where id=1 and token=p_token and lease_until>clock_timestamp() and enabled;

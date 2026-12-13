@@ -14,6 +14,19 @@ do $$ declare t uuid:=gen_random_uuid(); n timestamptz; begin
  update public.hoop_api_budget set next_request='-infinity';
  update public.hoop_collector set next_poll=clock_timestamp();
  if public.hoop_background_admit() then raise exception 'due score priority lost'; end if;
-end $$;
+ -- Emulate a request admitted six seconds ago, with a still-valid lease.
+ update public.hoop_api_budget set admission_profile='trial',max_requests=1800,requests=0,next_request=clock_timestamp()+interval '7 seconds';
+ update public.hoop_collector set token=t,lease_until=clock_timestamp()+interval '24 seconds',max_requests=1800,requests=0,enabled=true,failures=0;
+ if public.hoop_claim(gen_random_uuid()) then raise exception 'active lease bypassed'; end if;
+ if not public.hoop_finish(t,clock_timestamp(),'{"rankings":[],"model":"test"}',15,true) then raise exception 'anchored finish failed'; end if;
+ select next_poll into n from public.hoop_collector where id=1;
+ if n<clock_timestamp()+interval '8 seconds' or n>clock_timestamp()+interval '10 seconds' then raise exception 'cadence not anchored to admission'; end if;
+ update public.hoop_collector set next_poll='-infinity';
+ if public.hoop_claim(gen_random_uuid()) then raise exception 'shared admission gate bypassed'; end if;
+ update public.hoop_collector set token=t,lease_until=clock_timestamp()+interval '24 seconds';
+ if not public.hoop_finish(t,clock_timestamp(),null,15,false) then raise exception 'failure finish failed'; end if;
+ select next_poll into n from public.hoop_collector where id=1;
+ if n<clock_timestamp()+interval '59 seconds' then raise exception 'failure backoff shortened'; end if;
+end $;
 rollback;
 select 'PASS: profile cadence, background opportunity and score priority' as result;

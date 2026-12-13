@@ -5,6 +5,9 @@ on:
     branches: [development]
     paths:
       - '.github/workflows/offline-integration.yml'
+      - 'backend/collector_hardening.sql'
+      - 'backend/goat_cadence.sql'
+      - 'backend/test_goat_cadence.sql'
 permissions:
   contents: read
 jobs:
