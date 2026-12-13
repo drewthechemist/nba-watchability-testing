@@ -33,7 +33,7 @@ jobs:
           iso = lambda x: x.isoformat()
           pre = dict(date=str(today), captured_at=iso(now), complete_remaining_slate=True,
                      predictions=[dict(game_id=1, matchup="BOS @ NYK", score=94.2,
-                     tipoff=iso(now+timedelta(hours=1)), coverage_weight=100, components={})])
+                     tipoff=iso(now+timedelta(hours=1)), coverage_weight=100, components={"competitive":90,"star_availability":85})])
           replay = dict(captured_at=iso(now), predictions=[
               dict(game_id=3, matchup="LAL @ GSW", date=str(today-timedelta(days=1)), score=96.3, coverage_weight=100),
               dict(game_id=4, matchup="BOS @ NYK", date=str(today-timedelta(days=1)), score=99.9, coverage_weight=100, winner="BOS")])
@@ -67,6 +67,8 @@ jobs:
                       context.route("**/*",route)
                       page.goto("http://127.0.0.1:8765/")
                       expect(page.locator("#featured .score")).to_contain_text("94.2")
+                      expect(page.locator("#featured .reason-chips")).to_contain_text("Even Matchup")
+                      expect(page.locator("#featured .reason-chips")).to_contain_text("Star Power")
                       expect(page.locator(".brand-logo")).to_be_visible()
                       assert page.locator(".brand-logo").evaluate("(img) => img.complete && img.naturalWidth > 0"), "Missing brand asset"
                       expect(page.locator("#lineup-head")).to_be_hidden()
@@ -74,7 +76,7 @@ jobs:
                       expect(page.locator("#featured .loading-state")).to_have_count(0)
                       expect(page.locator("#featured details")).not_to_have_attribute("open","")
                       page.locator("#featured summary").click()
-                      expect(page.locator("#featured").get_by_role("button",name="Save graphic")).to_be_visible()
+                      expect(page.locator("#featured").get_by_role("button",name="Save Graphic")).to_be_visible()
                       page.locator("#featured summary").click()
                       assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), ("overflow",width,"tonight")
                       page.locator("#tab-live").click()
@@ -107,7 +109,7 @@ jobs:
                       expect(page.locator("#replay-list")).not_to_contain_text("99.9")
                       assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), ("overflow",width,"replay")
                       with page.expect_download() as info:
-                          page.locator("#replay-list").get_by_role("button",name="Save graphic").click()
+                          page.locator("#replay-list").get_by_role("button",name="Save Graphic").click()
                       path=info.value.path()
                       with open(path,"rb") as png:
                           header=png.read(24)
