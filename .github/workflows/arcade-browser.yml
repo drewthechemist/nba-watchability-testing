@@ -159,6 +159,30 @@ jobs:
                       expect(page.locator("#switch-advice .switch-banner")).to_have_text("CLUTCH SWITCH ALERT")
                       page.evaluate("""() => {lastFocusChange=Date.now()-61000;window.switchTest(25000);window.switchTest(30000)}""")
                       expect(page.locator("#switch-advice .switch-banner")).to_have_text("SWITCH ALERT")
+                      # Alternating leaders must not build a shared standard-switch streak.
+                      page.evaluate("""() => {
+                        const t=Date.now()-40000;
+                        const fixture=(id,score,critical=false)=>({game_id:id,matchup:["BOS @ NYK","LAL @ GSW","OKC @ DEN"][id-1],score,critical,period:4,clock:"1:10",home_score:100,away_score:98,reasons:["Competitive game"]});
+                        window.stabilityFixture=(offset,second,third,critical=false)=>{
+                          liveSnapshot={observed_at:new Date(t+offset).toISOString(),payload:{rankings:[fixture(1,65,critical),fixture(2,second),fixture(3,third)],live_games:3,next_poll_seconds:15}};
+                          renderLive();
+                        };
+                        watching=1;lastFocusChange=null;candidate=null;streak=0;lastSample=null;advice=null;
+                        window.stabilityFixture(0,89,85);
+                        window.stabilityFixture(5000,85,89);
+                        window.stabilityFixture(10000,89,85);
+                      }""")
+                      expect(page.locator("#switch-advice .switch-banner")).to_have_count(0)
+                      page.evaluate("window.stabilityFixture(15000,89,85)")
+                      expect(page.locator("#switch-advice .switch-banner")).to_have_text("SWITCH ALERT")
+                      page.evaluate("window.stabilityFixture(20000,76,75)")
+                      expect(page.locator("#switch-advice .switch-banner")).to_have_count(0)
+                      page.evaluate("window.stabilityFixture(25000,90,88,true)")
+                      expect(page.locator("#switch-advice .switch-banner")).to_have_count(0)
+                      page.evaluate("window.stabilityFixture(30000,90,88)")
+                      expect(page.locator("#switch-advice .switch-banner")).to_have_count(0)
+                      page.evaluate("window.stabilityFixture(35000,90,88)")
+                      expect(page.locator("#switch-advice .switch-banner")).to_have_text("SWITCH ALERT")
                       # Momentum context and Hot Zone priority are independent of numeric ranking.
                       page.evaluate("""() => {
                         const fixture=(id,matchup,score,critical,reasons)=>({game_id:id,matchup,score,critical,period:4,clock:"1:10",home_score:100,away_score:98,reasons});
