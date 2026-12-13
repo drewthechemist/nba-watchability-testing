@@ -1,4 +1,5 @@
 import { momentum, type History } from "./momentum.ts";
+import {mergeAchievements} from "./merge_achievements.ts";
 // Draft Edge Function; no schedule or deployment enabled.
 const env=(k:string)=>Deno.env.get(k)||"";
 const response=(status:number,body:unknown)=>Response.json(body,{status});
@@ -70,11 +71,14 @@ if(import.meta.main)Deno.serve(async(req)=>{
   if(!Array.isArray(j.data)||j.meta?.next_cursor!=null||new Set(j.data.map((g:Game)=>g.id)).size!==j.data.length||j.data.some((g:Game)=>!Number.isInteger(g.id)||typeof g.home_team?.abbreviation!=="string"||typeof g.visitor_team?.abbreviation!=="string"))throw Error("invalid slate");
   const observed=new Date(),s=snapshot(j.data,observed);
   const m=momentum(s.payload.rankings,context.history as History,observed.getTime()/1000,clock);
-  const payload=context.enabled===true?{...s.payload,model:"live-v0.3",rankings:m.rankings}:s.payload;
-  if(await rpc("hoop_finish_v2",{p_token:token,p_observed:observed.toISOString(),p_payload:payload,p_delay:s.delay,p_ok:true,p_history:m.history})!==true)return response(409,{error:"lease expired"});
+  let payload=context.enabled===true?{...s.payload,model:"live-v0.3",rankings:m.rankings}:s.payload;
+  // Optional data cannot interrupt the base score feed.
+  try{const h=await rpc("hoop_player_history_read",{});if(h&&typeof h==="object"&&!Array.isArray(h)&&Object.keys(h).length){const rankings=mergeAchievements(payload.rankings,h,Date.now()/1000);payload={...payload,model:"live-v0.4",rankings};}}catch{}
+  const identity=j.data.filter((g:any)=>active(g)&&Number.isSafeInteger(g.id)&&typeof g.date==="string"&&Number.isSafeInteger(g.home_team?.id)&&Number.isSafeInteger(g.visitor_team?.id)&&Number.isSafeInteger(g.period)&&Number.isSafeInteger(g.home_team_score)&&Number.isSafeInteger(g.visitor_team_score)).map((g:any)=>({id:g.id,date:g.date,period:g.period,home_team:{id:g.home_team.id},visitor_team:{id:g.visitor_team.id},home_team_score:g.home_team_score,visitor_team_score:g.visitor_team_score}));
+  if(await rpc("hoop_finish_v3",{p_token:token,p_observed:observed.toISOString(),p_payload:payload,p_delay:s.delay,p_ok:true,p_history:m.history,p_identity:identity})!==true)return response(409,{error:"lease expired"});
   return response(200,{status:"published",count:s.payload.rankings.length});
  }catch{
-  try{await rpc("hoop_finish_v2",{p_token:token,p_observed:new Date().toISOString(),p_payload:null,p_delay:60,p_ok:false,p_history:{}});}catch{/* lease expires */}
+  try{await rpc("hoop_finish_v3",{p_token:token,p_observed:new Date().toISOString(),p_payload:null,p_delay:60,p_ok:false,p_history:{},p_identity:[]});}catch{/* lease expires */}
   return response(503,{error:"collection failed"});
  }
 });
