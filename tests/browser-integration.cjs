@@ -26,12 +26,15 @@ async function run(engine,width){
   await page.goto(origin);
   await page.locator("#featured article").waitFor();
   assert.match(await page.locator("#featured").innerText(),/Atlanta/);
+  assert.deepEqual(await page.locator("#featured .team-id").allTextContents(),["ATL","POR"]);
+  assert.equal(await page.locator("#featured img").count(),0);
   await page.locator("#plan-2").click();
   assert.equal(await page.locator("#plan-games .plan-step").count(),2);
   await page.locator("#tab-replay").click();
   await page.locator("#replay-list article").waitFor();
   assert.equal(await page.locator("#replay-list article").count(),1);
   assert.match(await page.locator("#replay-list").innerText(),/Detroit/);
+  assert.deepEqual(await page.locator("#replay-list .team-id").allTextContents(),["DET","IND"]);
   await page.locator("#tab-live").click();
   await page.waitForFunction(()=>document.querySelector("#live-status").textContent.includes("halftime"));
   live={observed_at:iso(-120000),payload:{rankings:[],live_games:0,next_poll_seconds:300}};
@@ -44,6 +47,7 @@ async function run(engine,width){
   live={observed_at:iso(),payload:{rankings:[active],live_games:1,next_poll_seconds:15}};
   await page.evaluate(()=>refreshLive());
   await page.locator("#live-list article").waitFor();
+  assert.deepEqual(await page.locator("#live-list .team-id").allTextContents(),["ATL","POR"]);
   await page.locator("#live-list button").click();
   assert.match(await page.locator("#switch-advice").innerText(),/Stay tuned/);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
