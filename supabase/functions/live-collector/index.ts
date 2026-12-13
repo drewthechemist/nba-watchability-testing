@@ -1,5 +1,5 @@
 import { momentum, type History } from "./momentum.ts";
-import {mergeAchievements} from "./merge_achievements.ts";
+import {combinedRankings} from "./combined_rankings.ts";
 // Draft Edge Function; no schedule or deployment enabled.
 const env=(k:string)=>Deno.env.get(k)||"";
 const response=(status:number,body:unknown)=>Response.json(body,{status});
@@ -74,7 +74,11 @@ if(import.meta.main)Deno.serve(async(req)=>{
   const m=momentum(s.payload.rankings,context.history as History,observed.getTime()/1000,clock);
   let payload=context.enabled===true?{...s.payload,model:"live-v0.3",rankings:m.rankings}:s.payload;
   // Optional data cannot interrupt the base score feed.
-  try{const h=await rpc("hoop_player_history_read",{});if(h&&typeof h==="object"&&!Array.isArray(h)&&Object.keys(h).length){const rankings=mergeAchievements(payload.rankings,h,Date.now()/1000);payload={...payload,model:"live-v0.4",rankings};}}catch{}
+  if(context.profile==="goat"){
+   const [players,plays]=await Promise.allSettled([rpc("hoop_player_history_read",{}),rpc("hoop_play_history_read",{})]);
+   const safe=(r:PromiseSettledResult<any>)=>r.status==="fulfilled"&&r.value&&typeof r.value==="object"&&!Array.isArray(r.value)?r.value:{};
+   try{payload={...s.payload,model:"live-v0.5",rankings:combinedRankings(s.payload.rankings,context.enabled===true?m.rankings:[],safe(players),safe(plays),Date.now()/1000)};}catch{/* preserve base score feed */}
+  }
   const identity=j.data.filter((g:any)=>active(g)&&Number.isSafeInteger(g.id)&&typeof g.date==="string"&&Number.isSafeInteger(g.home_team?.id)&&Number.isSafeInteger(g.visitor_team?.id)&&Number.isSafeInteger(g.period)&&Number.isSafeInteger(g.home_team_score)&&Number.isSafeInteger(g.visitor_team_score)).map((g:any)=>({id:g.id,date:g.date,period:g.period,home_team:{id:g.home_team.id},visitor_team:{id:g.visitor_team.id},home_team_score:g.home_team_score,visitor_team_score:g.visitor_team_score}));
   if(await rpc("hoop_finish_v3",{p_token:token,p_observed:observed.toISOString(),p_payload:payload,p_delay:s.delay,p_ok:true,p_history:m.history,p_identity:identity})!==true)return response(409,{error:"lease expired"});
   return response(200,{status:"published",count:s.payload.rankings.length});
