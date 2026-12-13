@@ -1,6 +1,11 @@
 name: NBA pregame v04 and odds audit
 on:
   workflow_dispatch:
+    inputs:
+      refresh_stats:
+        description: Rebuild player statistics cache from scratch
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -9,8 +14,27 @@ concurrency:
 jobs:
   scoring:
     runs-on: ubuntu-latest
-    timeout-minutes: 55
+    timeout-minutes: 120
     steps:
+      - name: Determine player cache season
+        id: stats_key
+        run: |
+          python3 - <<'PY'
+          import os
+          from datetime import datetime
+          from zoneinfo import ZoneInfo
+          d=datetime.now(ZoneInfo("America/New_York")).date()
+          season=d.year if d.month>=10 else d.year-1
+          with open(os.environ["GITHUB_OUTPUT"],"a") as f:
+              print(f"season={season}",file=f)
+          PY
+      - name: Restore player statistics cache
+        if: ${{ !inputs.refresh_stats }}
+        uses: actions/cache/restore@v4
+        with:
+          path: .nba-player-cache
+          key: nba-player-v1-${{ steps.stats_key.outputs.season }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: nba-player-v1-${{ steps.stats_key.outputs.season }}-
       - name: Validate data coverage and score slate
         env:
           BALLDONTLIE_API_KEY: ${{ secrets.BALLDONTLIE_API_KEY }}
@@ -44,7 +68,76 @@ jobs:
           standings=fetch("/v1/standings",{"season":season})
           roster=fetch("/v1/players/active",{"per_page":100})
           injuries=fetch("/v1/player_injuries",{"per_page":100})
-          stats=fetch("/v1/stats",{"seasons[]":season,"end_date":str(today-timedelta(days=1)),"per_page":100},limit=250)
+          from pathlib import Path
+          from datetime import date
+          cache=Path(".nba-player-cache"); cache.mkdir(exist_ok=True)
+          file=cache/f"{season}.json"
+          cutoff=today-timedelta(days=1)
+          eligible={g["id"]:g for g in games if g.get("status")=="Final" and not g.get("postseason") and not g.get("postponed") and g["date"][:10]<=str(cutoff)}
+          def compact(r):
+              return {**{k:r.get(k) for k in ("id","min","pts","reb","ast","stl","blk","turnover","fga","fta","oreb")},"player":{"id":r["player"]["id"]},"team":{"id":r["team"]["id"]},"game":{"id":r["game"]["id"],"date":r["game"]["date"][:10]}}
+          def rowkey(r): return (r["game"]["id"],r["player"]["id"],r["team"]["id"])
+          def validate_rows(rows):
+              if not isinstance(rows,list): raise ValueError("Invalid cached rows")
+              keys=set()
+              for r in rows:
+                  k=rowkey(r)
+                  if any(not isinstance(x,int) for x in k) or k in keys: raise ValueError("Invalid or duplicate stat identity")
+                  keys.add(k)
+                  date.fromisoformat(r["game"]["date"])
+              return rows
+          cached=[]; through=None
+          if file.exists():
+              try:
+                  payload=json.loads(file.read_text())
+                  if payload["version"]!=1 or payload["season"]!=season: raise ValueError("Cache version or season mismatch")
+                  through=date.fromisoformat(payload["through"])
+                  if through>cutoff: raise ValueError("Future cache")
+                  cached=validate_rows(payload["rows"])
+                  if any(date.fromisoformat(r["game"]["date"])>through for r in cached): raise ValueError("Cache contains future rows")
+              except (ValueError,TypeError,KeyError,OSError):
+                  cached=[]; through=None
+          # Replace, rather than append, seven days of completed games, including corrections.
+          start=min(cutoff-timedelta(days=6),through+timedelta(days=1)) if through is not None else date(season,7,1)
+          start=max(date(season,7,1),start)
+          old=[r for r in cached if r["game"]["id"] in eligible and r["game"]["date"]<str(start) and r["game"]["date"]==eligible[r["game"]["id"]]["date"][:10]]
+          # Retry dates for older completed games with no cached stats.
+          old_ids={r["game"]["id"] for r in old}
+          missing_days=sorted({g["date"][:10] for gid,g in eligible.items() if g["date"][:10]<str(start) and gid not in old_ids})
+          if missing_days:
+              start=date.fromisoformat(missing_days[0])
+              old=[r for r in old if r["game"]["date"]<str(start)]
+          fresh=[]
+          cursor=start
+          # Bounded date chunks avoid the previous 250-page whole-season ceiling.
+          while cursor<=cutoff:
+              end=min(cutoff,cursor+timedelta(days=6))
+              if any(str(cursor)<=g["date"][:10]<=str(end) for g in eligible.values()):
+                  rows=fetch("/v1/stats",{"seasons[]":season,"start_date":str(cursor),"end_date":str(end),"per_page":100},limit=100)
+                  for raw in rows:
+                      r=compact(raw); gid=r["game"]["id"]; d=r["game"]["date"]
+                      if not str(cursor)<=d<=str(end): raise ValueError("Stat endpoint returned out-of-window data")
+                      if gid in eligible and d==eligible[gid]["date"][:10]: fresh.append(r)
+              cursor=end+timedelta(days=1)
+          stats=validate_rows(old+fresh)
+          # Verify both teams are represented and player scoring totals reconcile to final scores.
+          totals=defaultdict(lambda:[0,0])
+          for r in stats:
+              k=(r["game"]["id"],r["team"]["id"])
+              if isinstance(r["pts"],(int,float)): totals[k][0]+=r["pts"]; totals[k][1]+=1
+          incomplete=[]
+          for gid,g in eligible.items():
+              for side,scorefield in (("home","home_team_score"),("visitor","visitor_team_score")):
+                  pts,n=totals[(gid,g[side+"_team"]["id"])]
+                  if n<5 or pts!=g[scorefield]: incomplete.append((gid,side))
+          cache_report={"restored_rows":len(cached),"reused_rows":len(old),"downloaded_rows":len(fresh),"merged_rows":len(stats),"refresh_start":str(start),"through":str(cutoff),"eligible_games":len(eligible),"incomplete_team_games":len(incomplete)}
+          print(json.dumps({"player_cache":cache_report}),flush=True)
+          if incomplete:
+              print(json.dumps({"incomplete_examples":incomplete[:20]}),flush=True)
+              raise RuntimeError("Player stats coverage failed; incomplete snapshot will not be cached")
+          tmp=file.with_suffix(".tmp")
+          tmp.write_text(json.dumps({"version":1,"season":season,"through":str(cutoff),"rows":stats},separators=(",",":")))
+          tmp.replace(file)
           def timestamp(v):
               try:
                   d=datetime.fromisoformat(str(v).replace("Z","+00:00"))
@@ -147,7 +240,7 @@ jobs:
                   weights["pace_proxy"]=5
               score=sum(factors[k]*w for k,w in weights.items())/sum(weights.values())
               slate.append({"matchup":g["visitor_team"]["abbreviation"]+" @ "+g["home_team"]["abbreviation"],"score":round(score,1),"coverage_weight":sum(weights.values()),"market_vendors":market[1] if market else 0,"components":{k:round(v,1) for k,v in factors.items()}})
-          report={"season":season,"date":str(today),"season_games":len(games),"completed_games_before_today":sum(map(len,hist.values()))//2,"standings_teams":len(teams),"active_players":len(roster),"injury_records":len(injuries),"player_stat_rows":len(stats),"teams_with_pace_proxy":len(pace),"odds_audit":audits,"rankings":sorted(slate,key=lambda x:-x["score"])}
+          report={"season":season,"date":str(today),"season_games":len(games),"completed_games_before_today":sum(map(len,hist.values()))//2,"standings_teams":len(teams),"active_players":len(roster),"injury_records":len(injuries),"player_stat_rows":len(stats),"player_cache":cache_report,"teams_with_pace_proxy":len(pace),"odds_audit":audits,"rankings":sorted(slate,key=lambda x:-x["score"])}
           print(json.dumps(report),flush=True)
           with open(os.environ["GITHUB_STEP_SUMMARY"],"a") as out:
               out.write("# Pregame v0.4 (experimental)\n\n")
@@ -158,3 +251,9 @@ jobs:
               for x in report["rankings"]: out.write(f"| {x['matchup']} | {x['score']} | {x['coverage_weight']}% |\n")
               out.write("\nExperimental weights. Current injuries and rosters are not historical snapshots; absent injured stars with fewer than five games may be missed. Odds require at least two vendors and timestamps before tipoff; historical coverage is an audit, not a backtest. Pace is a possession proxy, not overtime-adjusted. Missing optional inputs are reweighted. No rivalry or playoff-stakes model yet.\n")
           PY
+      - name: Save validated player statistics cache
+        if: ${{ success() }}
+        uses: actions/cache/save@v4
+        with:
+          path: .nba-player-cache
+          key: nba-player-v1-${{ steps.stats_key.outputs.season }}-${{ github.run_id }}-${{ github.run_attempt }}
