@@ -124,6 +124,31 @@ jobs:
                       page.locator("#switch-advice .switch-cta").click()
                       expect(page.locator('#live-list [data-game="2"]')).to_have_attribute("aria-pressed","true")
                       expect(page.locator("#switch-advice .switch-banner")).to_have_count(0)
+                      # Non-clutch switching requires two distinct chronological observations.
+                      page.evaluate("""() => {
+                        const t=Date.now()-40000;
+                        window.switchTest=(offset,critical=false,currentCritical=false)=>{
+                          liveSnapshot={observed_at:new Date(t+offset).toISOString(),payload:{rankings:[
+                            {game_id:1,matchup:"BOS @ NYK",score:65,critical:currentCritical,period:3,clock:"4:10",home_score:75,away_score:70,reasons:["Competitive game"]},
+                            {game_id:2,matchup:"LAL @ GSW",score:85,critical,period:3,clock:"2:10",home_score:75,away_score:74,reasons:["Competitive game"]}
+                          ],live_games:2,next_poll_seconds:15}};
+                          renderLive();
+                        };
+                        watching=1;candidate=null;streak=0;lastSample=null;advice=null;
+                        window.switchTest(0);
+                        window.switchTest(0);
+                      }""")
+                      expect(page.locator("#switch-advice .switch-banner")).to_have_count(0)
+                      page.evaluate("window.switchTest(15000)")
+                      expect(page.locator("#switch-advice .switch-banner")).to_have_text("SWITCH ALERT")
+                      page.evaluate("""() => {window.switchTest(30000,false,true)}""")
+                      expect(page.locator("#switch-advice .switch-banner")).to_have_count(0)
+                      page.evaluate("""() => {window.switchTest(35000,true,true)}""")
+                      expect(page.locator("#switch-advice .switch-banner")).to_have_count(0)
+                      page.evaluate("""() => {window.switchTest(36000,true,false)}""")
+                      expect(page.locator("#switch-advice .switch-banner")).to_have_text("CLUTCH SWITCH ALERT")
+                      page.evaluate("""() => {chooseGame(2)}""")
+                      expect(page.locator("#switch-advice .switch-banner")).to_have_count(0)
                       state["stale"]=True
                       page.evaluate("refreshLive()")
                       expect(page.locator("#hot-zone")).to_be_hidden()
