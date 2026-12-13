@@ -27,6 +27,6 @@ do $$ declare t uuid:=gen_random_uuid(); n timestamptz; begin
  if not public.hoop_finish(t,clock_timestamp(),null,15,false) then raise exception 'failure finish failed'; end if;
  select next_poll into n from public.hoop_collector where id=1;
  if n<clock_timestamp()+interval '59 seconds' then raise exception 'failure backoff shortened'; end if;
-end $;
+end $$;
 rollback;
 select 'PASS: profile cadence, background opportunity and score priority' as result;
