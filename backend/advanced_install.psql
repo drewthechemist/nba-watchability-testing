@@ -28,4 +28,21 @@ end $guard$;
 \ir goat_scheduler.sql
 \ir live_shutdown.sql
 \ir goat_dispatch_tick.sql
+-- Verify safe postconditions before committing any schema changes.
+do $verify$ begin
+ if not exists(select 1 from public.hoop_api_budget where id=1 and admission_profile='trial' and max_requests<=1800) then raise exception 'unexpected profile or cap'; end if;
+ if exists(select 1 from public.hoop_collector where enabled)
+ or exists(select 1 from public.hoop_player_collector where enabled)
+ or exists(select 1 from public.hoop_play_collector where enabled)
+ or exists(select 1 from hoop_private.scheduler where enabled)
+ or exists(select 1 from hoop_private.player_scheduler where enabled)
+ or exists(select 1 from hoop_private.play_scheduler where enabled)
+ or exists(select 1 from public.hoop_observation_control where enabled)
+ or exists(select 1 from cron.job where jobname='hoop_live_dispatch' and active)
+ then raise exception 'unexpected activation'; end if;
+ if has_function_privilege('anon','public.hoop_finish_v3(uuid,timestamptz,jsonb,integer,boolean,jsonb,jsonb)','EXECUTE')
+ or has_function_privilege('authenticated','public.hoop_player_claim(uuid)','EXECUTE')
+ or has_function_privilege('anon','public.hoop_play_claim(uuid)','EXECUTE')
+ then raise exception 'unexpected public RPC access'; end if;
+end $verify$;
 commit;
