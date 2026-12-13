@@ -84,6 +84,7 @@ jobs:
           for f in Path("site").glob("*.json"): json.loads(f.read_text())
           PY
           node --check /tmp/hooptensity.js
+          python3 scripts/test_search_preview.py
       - name: Test database schema and collector isolation
         run: |
           psql -v ON_ERROR_STOP=1 -c "create role anon; create role authenticated; create role service_role bypassrls;"
