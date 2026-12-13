@@ -1,8 +1,12 @@
 """Live Intensity: transparent, provisional situational ratings and switch advice."""
 import re,math
 from datetime import datetime
-def clock(v):
+def clock(v,period=None):
     if not isinstance(v,str): return None
+    q=re.fullmatch(r"\s*Q([1-4])\s+(.+?)\s*",v)
+    if q:
+        if period is not None and int(q[1])!=period:return None
+        v=q[2]
     m=re.fullmatch(r"\s*(\d{1,2}):(\d{2})(?:\.\d+)?\s*",v)
     if m and int(m[2])<60: return 60*int(m[1])+int(m[2])
     m=re.fullmatch(r"PT(?:(\d+)M)?(\d+(?:\.\d+)?)S",v)
@@ -12,7 +16,7 @@ def live(g):
     state=str(g.get("status_state") or "").lower()
     status=str(g.get("status") or "").lower()
     if g.get("postponed") or any(x in status for x in ("final","cancel","suspend","postpon")) or state in ("final","post","completed","cancelled","canceled","suspended","postponed"): return False
-    return state in ("live","in","in_progress","inprogress") or (isinstance(g.get("period"),int) and g["period"]>0 and (clock(g.get("time")) is not None or "halftime" in status))
+    return state in ("live","in","in_progress","inprogress") or (isinstance(g.get("period"),int) and g["period"]>0 and (clock(g.get("time"),g.get("period")) is not None or "halftime" in status))
 def clamp(x): return max(0,min(100,x))
 def rating(g):
     h,a,p,c=g.get("home_team_score"),g.get("visitor_team_score"),g.get("period"),clock(g.get("time"))
@@ -66,6 +70,12 @@ if __name__=="__main__":
             self.assertLessEqual(rating(self.game(period=1))["score"],78)
             for kw in (dict(status="Final"),dict(time="0:00"),dict(status="Halftime"),dict(period=0),dict(time="13:00"),dict(postponed=True)):
                 self.assertIsNone(rating(self.game(**kw)))
+        def test_provider_clock(self):
+            self.assertEqual(clock("Q4 4:23",4),263)
+            self.assertEqual(clock("Q3 3:20",3),200)
+            self.assertIsNone(clock("Q3 3:20",4))
+            self.assertIsNotNone(rating(self.game(time="Q4 4:23")))
+            self.assertIsNone(rating(self.game(period=2,time="Half")))
         def test_switch(self):
             a=dict(game_id=1,score=65,critical=False);b=dict(game_id=2,score=86,critical=False)
             first=recommend([a,b],{"current":1})
