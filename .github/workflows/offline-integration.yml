@@ -146,3 +146,6 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f backend/goat_dispatch_tick.sql
 
           psql -v ON_ERROR_STOP=1 -f backend/operational_health.sql
+
+          psql -v ON_ERROR_STOP=1 -f backend/daily_plan.sql
+          psql -v ON_ERROR_STOP=1 -f backend/test_daily_plan.sql
