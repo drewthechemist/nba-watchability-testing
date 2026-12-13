@@ -19,9 +19,10 @@ export async function worker(req:Request){
   if(history===null)return response(200,{status:"skipped"});
   if(typeof history!=="object"||Array.isArray(history))throw Error("invalid history");
   const games=await rpc("hoop_identity_read",{});
-  if(!Array.isArray(games))throw Error("identity cache unavailable");
+  if(!Array.isArray(games)){await rpc("hoop_player_defer",{p_token:token});return response(200,{status:"deferred"});}
   const get=async(url:string)=>{const r=await fetch(url,{headers:{Authorization:env("BALLDONTLIE_API_KEY")},signal:AbortSignal.timeout(7000)});if(!r.ok)throw Error("upstream failed");return r.json()};
-  const result=await collectPlayerStats(games,history as History,{admit:async()=>await rpc("hoop_api_admit",{})===true,fetchBoxes:()=>get("https://api.balldontlie.io/v1/box_scores/live"),now:()=>Date.now()/1000});
+  const result=await collectPlayerStats(games,history as History,{admit:async()=>await rpc("hoop_player_admit",{p_token:token})===true,fetchBoxes:()=>get("https://api.balldontlie.io/v1/box_scores/live"),now:()=>Date.now()/1000});
+  if(result.status==="budget denied"){if(await rpc("hoop_player_defer",{p_token:token})!==true)return response(409,{error:"lease expired"});return response(200,{status:"deferred"});}
   const ok=result.status==="ok"||result.status==="idle";
   if(await rpc("hoop_player_finish",{p_token:token,p_observed:new Date().toISOString(),p_history:result.history,p_ok:ok})!==true)return response(409,{error:"lease expired"});
   return response(ok?200:503,{status:result.status,matched_games:Object.keys(result.history).length});
