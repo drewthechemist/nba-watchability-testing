@@ -58,6 +58,8 @@ jobs:
         run: node --experimental-strip-types --test supabase/functions/live-collector/play_selection.test.ts
       - name: Test win probability intelligence
         run: node --experimental-strip-types --test supabase/functions/live-collector/probability_intelligence.test.ts
+      - name: Check synthetic live scoring calibration
+        run: node --experimental-strip-types supabase/functions/live-collector/calibrate_synthetic.ts
       - name: Test publishing gateway
         run: node --experimental-strip-types --test supabase/functions/feed-publisher/publisher.test.ts
       - name: Test shared admission gateway
