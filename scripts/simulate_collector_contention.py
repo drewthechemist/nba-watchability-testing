@@ -24,4 +24,13 @@ if __name__=="__main__":
                 if not all(counts):print("FINDING: lower-priority collection starvation")
     baseline,_=simulate(5,(1,1,1),(0,0,0))
     assert baseline[1]==0 or baseline[2]==0, "expected synchronized contention risk"
-    print("PASS: timing model exposes starvation risk; not a production readiness pass")
+    # Candidate scheduler: one-second evaluation, unchanged admission and worker delays.
+    for latency in ((1,1,1),(2,3,2),(4,7,3)):
+        for phase in ((0,0,0),(0,1,2)):
+            counts,gap=simulate(1,latency,phase)
+            assert all(counts), "candidate starvation"
+            assert gap<=10, "score freshness regression"
+            assert counts[1]>=180, "player throughput below 180/hour"
+            assert counts[2]>=180, "aggregate play throughput below 180/hour"
+    print("PASS: candidate one-second evaluation meets modeled aggregate throughput and score gap targets")
+    print("LIMITATION: per-game play coverage, actual transport jitter, cron support and scheduler overhead remain unverified")
