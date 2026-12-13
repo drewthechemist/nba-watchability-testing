@@ -159,6 +159,26 @@ jobs:
                       expect(page.locator("#switch-advice .switch-banner")).to_have_text("CLUTCH SWITCH ALERT")
                       page.evaluate("""() => {lastFocusChange=Date.now()-61000;window.switchTest(25000);window.switchTest(30000)}""")
                       expect(page.locator("#switch-advice .switch-banner")).to_have_text("SWITCH ALERT")
+                      # Momentum context and Hot Zone priority are independent of numeric ranking.
+                      page.evaluate("""() => {
+                        const fixture=(id,matchup,score,critical,reasons)=>({game_id:id,matchup,score,critical,period:4,clock:"1:10",home_score:100,away_score:98,reasons});
+                        const rows=[
+                          fixture(3,"OKC @ DEN",99,false,["Late fourth quarter"]),
+                          fixture(1,"BOS @ NYK",97,true,["Final two minutes","One-possession game","BOS: erased most of a 14-point deficit in observed window"]),
+                          fixture(2,"LAL @ GSW",95,true,["One-possession game","LAL: 12–2 scoring surge in observed window"])
+                        ];
+                        renderHotZone(rows);updateLiveCards(el("live-list"),rows);
+                      }""")
+                      expect(page.locator("#hot-zone .hot-zone-jump")).to_have_count(3)
+                      expect(page.locator("#hot-zone .hot-zone-jump").first).to_have_attribute("data-hot-game","1")
+                      expect(page.locator("#hot-zone .hot-zone-jump").nth(1)).to_have_attribute("data-hot-game","2")
+                      expect(page.locator("#hot-zone .hot-zone-situation").first).to_contain_text("2-point game")
+                      expect(page.locator('#live-list [data-live-id="1"] .momentum-title')).to_have_text("Comeback Watch")
+                      expect(page.locator('#live-list [data-live-id="2"] .momentum-title')).to_have_text("Momentum Surge")
+                      expect(page.locator('#live-list [data-live-id="3"] .momentum-context')).to_have_count(0)
+                      expect(page.locator('#live-list [data-live-id="1"] .live-context')).not_to_contain_text("erased most")
+                      assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), ("overflow",width,"multi-game hot zone")
+                      page.evaluate("window.switchTest(31000)")
                       # A delayed response must not replace the newest snapshot.
                       state["stale"]=True
                       page.evaluate("refreshLive()")
