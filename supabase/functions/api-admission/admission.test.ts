@@ -26,3 +26,10 @@ test("only fixed RPC, exact boolean admission",async()=>{
 test("fail closed on malformed response, database error and network error",async()=>{
  for(const send of [async()=>Response.json({admitted:true}),async()=>new Response("",{status:500}),async()=>{throw Error("network")}])assert.equal((await handle(req(),env,send)).status,503);
 });
+
+test("accept zero-byte POST streams but reject whitespace",async()=>{
+ let calls=0;const send=async()=>{calls++;return Response.json(true)};
+ assert.equal((await handle(req(secret,""),env,send)).status,200);
+ assert.equal((await handle(req(secret," "),env,send)).status,400);
+ assert.equal(calls,1);
+});
