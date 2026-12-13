@@ -1,6 +1,10 @@
 name: Hooptensity hosted publication smoke
 on:
   workflow_dispatch:
+  push:
+    branches: [development]
+    paths:
+      - '.github/workflows/hosted-publication-smoke.yml'
 permissions:
   contents: read
 jobs:
