@@ -77,6 +77,16 @@ async function run(engine,width){
   assert.match(await page.locator("#switch-advice").innerText(),/24\.0 intensity points/);
   await page.locator('[data-decision="switch"]').click();
   assert.equal(await page.locator('#live-list button[data-game="2"]').getAttribute("aria-pressed"),"true");
+  // Unified v0.5 publishes reasons rather than legacy momentum fields.
+  live={observed_at:iso(3000),payload:{model:"live-v0.5",rankings:[{...target,reasons:["BOS: 8 unanswered points in recent plays"]}],live_games:1,next_poll_seconds:5}};
+  await page.evaluate(()=>refreshLive());
+  assert.match(await page.locator("#live-list").innerText(),/Game heating up/);
+  assert.match(await page.locator("#live-list").innerText(),/8 unanswered points/);
+  assert.equal(await page.evaluate(()=>liveRefreshInterval(liveSnapshot.payload)),5000);
+  assert.equal(await page.evaluate(()=>liveRefreshInterval({next_poll_seconds:5})),15000);
+  live={observed_at:iso(-60000),payload:{...live.payload}};
+  await page.evaluate(()=>refreshLive());
+  assert.equal(await page.locator("#live-list article").count(),0);
   await page.locator("#tab-tonight").click();
   await page.waitForFunction(()=>!pregameBusy);
   preFeed={...pre,captured_at:iso(3000),predictions:pre.predictions.map(g=>g.game_id===1?{...g,tipoff:iso(-60000)}:g)};
