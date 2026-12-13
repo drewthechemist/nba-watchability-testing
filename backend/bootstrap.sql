@@ -60,19 +60,19 @@ revoke all on function public.hoop_finish(uuid,timestamptz,jsonb,integer,boolean
 grant execute on function public.hoop_claim(uuid) to service_role;
 grant execute on function public.hoop_finish(uuid,timestamptz,jsonb,integer,boolean) to service_role;
 create or replace function public.hoop_context(p_token uuid)
-returns jsonb language sql security invoker set search_path='' as $
+returns jsonb language sql security invoker set search_path='' as $$
  select jsonb_build_object('history',momentum_history,'enabled',momentum_enabled)
  from public.hoop_collector where id=1 and token=p_token and enabled and lease_until>clock_timestamp();
-$;
+$$;
 create or replace function public.hoop_finish_v2(p_token uuid,p_observed timestamptz,p_payload jsonb,p_delay integer,p_ok boolean,p_history jsonb)
-returns boolean language plpgsql security invoker set search_path='' as $
+returns boolean language plpgsql security invoker set search_path='' as $$
 begin
   -- Same transaction and row lock as publishing; stale workers cannot update history.
   if not public.hoop_finish(p_token,p_observed,p_payload,p_delay,p_ok) then return false; end if;
   update public.hoop_collector set momentum_history=case when p_ok then p_history else '{}'::jsonb end where id=1;
   return true;
 end;
-$;
+$$;
 revoke all on function public.hoop_context(uuid) from public,anon,authenticated;
 revoke all on function public.hoop_finish_v2(uuid,timestamptz,jsonb,integer,boolean,jsonb) from public,anon,authenticated;
 grant execute on function public.hoop_context(uuid) to service_role;
