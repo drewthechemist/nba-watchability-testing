@@ -16,7 +16,7 @@ test("reject unauthorized and argument-bearing requests before RPC",async()=>{
 test("only fixed RPC, exact boolean admission",async()=>{
  for(const admitted of [true,false]){
   const r=await handle(req(),env,async(url,init)=>{
-   assert.equal(url,"https://example.test/rest/v1/rpc/hoop_api_admit");
+   assert.equal(url,"https://example.test/rest/v1/rpc/hoop_background_admit");
    assert.equal(init?.body,"{}");
    return Response.json(admitted);
   });
