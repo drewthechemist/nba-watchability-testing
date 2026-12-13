@@ -26,11 +26,11 @@ export function evaluate(observations:Observation[],step=30){
   list.push(r);byGame.set(r.game_id,list);
  }
  const streams=[...byGame.values()];
- if(!streams.length)return {checkpoints:0,changed:0,base_hits:0,challenger_hits:0,base_future:0,challenger_future:0};
+ if(!streams.length)return {checkpoints:0,changed:0,base_hits:0,challenger_hits:0,base_future:0,challenger_future:0,paired_wins:0,paired_losses:0,paired_ties:0,eligible:0,excluded_future:0};
  const first=Math.min(...streams.map(s=>s[0].at)),last=Math.max(...streams.map(s=>s.at(-1)!.at));
  if(last-first>31*86400)throw Error("limit batch to 31 days");
  const cursors=streams.map(()=>-1);
- let checkpoints=0,changed=0,base_hits=0,challenger_hits=0,base_future=0,challenger_future=0;
+ let checkpoints=0,changed=0,base_hits=0,challenger_hits=0,base_future=0,challenger_future=0,paired_wins=0,paired_losses=0,paired_ties=0,eligible=0,excluded_future=0;
  for(let t=Math.ceil(first/step)*step;t<=last;t+=step){
   const available:Scored[]=[];
   for(let i=0;i<streams.length;i++){
@@ -38,6 +38,7 @@ export function evaluate(observations:Observation[],step=30){
    const r=s[cursors[i]];if(r&&t-r.at<=45)available.push(r);
   }
   if(available.length<2)continue;
+  eligible++;
   // Predictions precede label computation. Ties use game ID deterministically.
   const a=[...available].sort((a,b)=>b.base-a.base||a.game_id-b.game_id)[0];
   const b=[...available].sort((a,b)=>b.challenger-a.challenger||a.game_id-b.game_id)[0];
@@ -51,8 +52,9 @@ export function evaluate(observations:Observation[],step=30){
    return window.some(x=>x.critical)?1:0;
   };
   const fa=future(a),fb=future(b);
-  if(fa===null||fb===null)continue;
+  if(fa===null||fb===null){excluded_future++;continue;}
+  if(fb>fa)paired_wins++;else if(fb<fa)paired_losses++;else paired_ties++;
   checkpoints++;changed+=Number(a.game_id!==b.game_id);base_hits+=Number(a.critical);challenger_hits+=Number(b.critical);base_future+=fa;challenger_future+=fb;
  }
- return {checkpoints,changed,base_hits,challenger_hits,base_future,challenger_future};
+ return {checkpoints,changed,base_hits,challenger_hits,base_future,challenger_future,paired_wins,paired_losses,paired_ties,eligible,excluded_future};
 }
