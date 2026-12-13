@@ -44,6 +44,8 @@ jobs:
           node-version: '22'
       - name: Test actual collector TypeScript
         run: node --experimental-strip-types --test supabase/functions/live-collector/collector.test.ts
+      - name: Test live box score adapter
+        run: node --experimental-strip-types --test supabase/functions/live-collector/box_scores.test.ts
       - name: Test publishing gateway
         run: node --experimental-strip-types --test supabase/functions/feed-publisher/publisher.test.ts
       - name: Test shared admission gateway
