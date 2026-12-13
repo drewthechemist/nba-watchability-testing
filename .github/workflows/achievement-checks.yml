@@ -1,0 +1,22 @@
+name: Offline individual achievement checks
+on:
+  push:
+    paths:
+      - 'supabase/functions/live-collector/achievements*.ts'
+      - 'supabase/functions/live-collector/merge_achievements*.ts'
+      - 'supabase/functions/live-collector/combined_rankings*.ts'
+      - '.github/workflows/achievement-checks.yml'
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --experimental-strip-types --test supabase/functions/live-collector/achievements.test.ts supabase/functions/live-collector/merge_achievements.test.ts supabase/functions/live-collector/combined_rankings.test.ts
