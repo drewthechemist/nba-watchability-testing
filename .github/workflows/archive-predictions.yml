@@ -1,0 +1,47 @@
+name: Hooptensity prediction archive and evaluation
+on:
+  workflow_run:
+    workflows: ["NBA pregame v04 and odds audit"]
+    types: [completed]
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: hooptensity-archive
+  cancel-in-progress: false
+jobs:
+  archive:
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.event == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Evaluate archive code
+        run: python3 scripts/evaluate_predictions.py
+      - name: Restore archive branch
+        run: |
+          git fetch origin refs/heads/hooptensity-data:refs/remotes/origin/hooptensity-data || true
+          if git show-ref --verify --quiet refs/remotes/origin/hooptensity-data; then
+            git worktree add -b archive-work archive origin/hooptensity-data
+          else
+            git worktree add --detach archive HEAD
+            cd archive
+            git switch --orphan archive-work
+          fi
+      - name: Collect trusted prediction artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: python3 scripts/archive_predictions.py
+      - name: Commit derived archive only
+        run: |
+          cd archive
+          git config user.name "Hooptensity data"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add snapshots internal evaluation.json latest.json
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "Archive derived predictions and evaluate completed slates"
+          git push origin HEAD:refs/heads/hooptensity-data
