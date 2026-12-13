@@ -40,4 +40,21 @@ if __name__=="__main__":
     result={"source":url,"published_at":published.isoformat(),**audit(text)}
     print(json.dumps(result,indent=2))
     if not result["page_count"] or not result["has_matchup_header"]:raise SystemExit("Layout not verified")
-    print("Source discovery only: no player status promoted to confirmed.")
+    from official_injury_match import parse
+    from collections import Counter
+    rows,rejects=parse(text)
+    parsed=dict(Counter(r["status"].title() for r in rows))
+    expected=result["status_line_counts"]
+    total=sum(expected.values())
+    coverage=len(rows)/total if total else 0
+    print(json.dumps({"parsed_counts":parsed,"expected_counts":expected,"coverage":round(coverage,4),"rejections":rejects},indent=2))
+    # Small diagnostic sample only; not a publishable injury feed.
+    for r in rows[:3]:
+        print(json.dumps({k:r[k] for k in ("date","matchup","team","name","status")}))
+    if not total or coverage<0.90 or any(v>expected.get(k,0) for k,v in parsed.items()):
+        # Header/column diagnostics reveal layout without dumping the source document.
+        for line in text.splitlines():
+            if "Game Date" in line and "Matchup" in line:
+                print("HEADER:",repr(line));break
+        raise SystemExit("Extraction coverage gate failed")
+    print("Extraction coverage gate passed; identity matching and manual source comparison still required.")
