@@ -454,6 +454,7 @@ function heatTrend(g){
  const {delta,rank}=change;
  const trend=node("div","heat-trend");
  const direction=delta>=2?"rising":delta<=-2?"falling":"steady";
+ if(direction==="steady"&&rank===0)return null;
  const label=direction==="rising"?"↑ Heating up":direction==="falling"?"↓ Cooling down":"— Holding steady";
  trend.append(node("span","heat-signal "+direction,label+" · "+(delta>0?"+":"")+delta.toFixed(1)));
  if(rank!==0)trend.append(node("span","rank-move",rank>0?"↑ "+rank+" rank"+(rank===1?"":"s"):"↓ "+Math.abs(rank)+" rank"+(rank===-1?"":"s")));
@@ -470,11 +471,12 @@ function momentumContext(g){
  return panel;
 }
 function liveCard(g,first=false){
- const c=node("article","panel"+(first?" live-leader":"")+(g.critical?" live-critical":"")+(watching===g.game_id?" live-selected":"")),title=cardHeader(g.critical?"Close Finish":(g.momentum_bonus>0||g.reasons.some(r=>/unanswered points|lead changes|scoring surge|erased most of/i.test(r)))?"Game Heating Up":first?"Top Live Game":"In Progress",g.score,"live"),row=node("div","match"),names=liveMatchup(g),score=node("div","score",g.score.toFixed(1));score.style.setProperty("--rating-color",ratingColor(g.score));score.setAttribute("aria-label","Live intensity "+g.score.toFixed(1)+" out of 100");score.append(node("small","","INTENSITY"));row.append(names,score);c.append(title,row,heatMeter(g.score),liveClock(g));
+ const c=node("article","panel"+(first?" live-leader":"")+(g.critical?" live-critical":"")+(watching===g.game_id?" live-selected":"")),title=cardHeader(g.critical?"Close Finish":first?"Top Live Game":"In Progress",g.score,"live"),row=node("div","match"),names=liveMatchup(g),score=node("div","score",g.score.toFixed(1));score.style.setProperty("--rating-color",ratingColor(g.score));score.setAttribute("aria-label","Live intensity "+g.score.toFixed(1)+" out of 100");score.append(node("small","","INTENSITY"));row.append(names,score);c.append(title,row,heatMeter(g.score),liveClock(g));
  const ordinary=g.reasons.filter(r=>!/scoring surge|erased most of|unanswered points|lead changes/i.test(r));
- if(ordinary.length)c.append(node("p","live-context",ordinary.slice(0,2).join(" · ")));
+ const context=ordinary.filter(r=>!/^game in progress$/i.test(r));
+ if(context.length)c.append(node("p","live-context",context.slice(0,2).join(" · ")));
  const momentum=momentumContext(g);if(momentum)c.append(momentum);
- const trend=heatTrend(g);if(trend)c.append(trend);const sustained=sustainedHeat(g);if(sustained&&!g.critical)c.append(sustained);if(ordinary.length>2){const more=node("details");more.append(node("summary","","More Game Context"),node("p","small",ordinary.slice(2).join(" · ")));c.append(more);}
+ const trend=heatTrend(g);if(trend)c.append(trend);const sustained=sustainedHeat(g);if(sustained&&!g.critical&&!momentum)c.append(sustained);if(context.length>2){const more=node("details");more.append(node("summary","","More Game Context"),node("p","small",context.slice(2).join(" · ")));c.append(more);}
  const b=node("button","watch",watching===g.game_id?"Watching ✓":"I'm Watching This");b.setAttribute("aria-pressed",String(watching===g.game_id));b.addEventListener("click",()=>chooseGame(g.game_id));c.append(b);return c
 }
 function liveFreshnessLimit(s){
