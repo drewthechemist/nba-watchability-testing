@@ -28,6 +28,7 @@ jobs:
           python3 scripts/evaluate_predictions.py
           python3 scripts/replay.py
           python3 scripts/injury_notes.py
+          python3 scripts/star_attribution.py
           python3 scripts/availability_adjustment.py
           python3 scripts/official_injury_match.py
           python3 scripts/official_availability.py
@@ -222,6 +223,7 @@ jobs:
           sys.path.insert(0,"scripts")
           from injury_notes import index as injury_index, notes as star_notes
           from availability_adjustment import adjustment, probability
+          from star_attribution import explain as explain_stars
           injuries=fetch("/v1/player_injuries",{"per_page":100})
           injury_observed=datetime.now(ZoneInfo("America/New_York")).isoformat()
           injury=injury_index(injuries)
@@ -293,6 +295,7 @@ jobs:
               if market:
                   factors["market_competitiveness"]=clamp(100-5*abs(market[0]))
                   weights["market_competitiveness"]=20
+              top=[]
               if len(stars[h])>=2 and len(stars[a])>=2:
                   top=sorted(stars[h],reverse=True)[:2]+sorted(stars[a],reverse=True)[:2]
                   factors["star_availability"]=clamp(sum(v*f for v,f,pid in top)/1.5)
@@ -301,13 +304,17 @@ jobs:
                   factors["pace_proxy"]=clamp(50+(statistics.mean(pace[h])+statistics.mean(pace[a])-200)*2)
                   weights["pace_proxy"]=5
               score=sum(factors[k]*w for k,w in weights.items())/sum(weights.values())
+              matchup=g['visitor_team']['abbreviation']+' @ '+g['home_team']['abbreviation']
+              attribution=explain_stars(top,active,injury,matchup,sum(weights.values())) if top else None
+              if attribution is not None and attribution['component_score']!=round(factors['star_availability'],1):
+                  raise ValueError('Star attribution does not reconcile to scoring component')
               baseline=(40*factors['competitive']+25*factors['quality']+10*factors['form'])/75
               adjusted_prob=probability(elo[h],elo[a],team_adjustments[h],team_adjustments[a])
               adjusted_comp=100*(1-2*abs(adjusted_prob-.5))
               # Change only the team competitiveness component, not market or star power.
               challenger=clamp(score+(adjusted_comp-factors["competitive"])*weights["competitive"]/sum(weights.values()))
               official_candidate=official_evaluate(g["id"],tip,now,official_records,official_published,official_source,(h,a),stars,recent_games,appearances,elo,factors,weights)
-              slate.append({"official_candidate":official_candidate,"challenger_score":round(challenger,1),"challenger_competitiveness":round(adjusted_comp,2),"home_availability_adjustment":round(team_adjustments[h],2),"away_availability_adjustment":round(team_adjustments[a],2),"injury_notes":star_notes([a,h],stars,active,injury,injury_observed),"injury_observed_at":injury_observed,"game_id":g['id'],"tipoff":tip.isoformat(),"benchmark_score":round(baseline,4),"matchup":g["visitor_team"]["abbreviation"]+" @ "+g["home_team"]["abbreviation"],"score":round(score,1),"coverage_weight":sum(weights.values()),"market_vendors":market[1] if market else 0,"components":{k:round(v,1) for k,v in factors.items()}})
+              slate.append({"star_attribution":attribution,"official_candidate":official_candidate,"challenger_score":round(challenger,1),"challenger_competitiveness":round(adjusted_comp,2),"home_availability_adjustment":round(team_adjustments[h],2),"away_availability_adjustment":round(team_adjustments[a],2),"injury_notes":star_notes([a,h],stars,active,injury,injury_observed),"injury_observed_at":injury_observed,"game_id":g['id'],"tipoff":tip.isoformat(),"benchmark_score":round(baseline,4),"matchup":g["visitor_team"]["abbreviation"]+" @ "+g["home_team"]["abbreviation"],"score":round(score,1),"coverage_weight":sum(weights.values()),"market_vendors":market[1] if market else 0,"components":{k:round(v,1) for k,v in factors.items()}})
           report={"season":season,"date":str(today),"season_games":len(games),"completed_games_before_today":sum(map(len,hist.values()))//2,"standings_teams":len(teams),"active_players":len(roster),"injury_records":len(injuries),"player_stat_rows":len(stats),"player_cache":cache_report,"teams_with_pace_proxy":len(pace),"odds_audit":audits,"rankings":sorted(slate,key=lambda x:-x["score"])}
           captured=datetime.now(ZoneInfo("America/New_York"))
           # Freeze predictions at the actual end of computation, not the initial fetch.
