@@ -40,6 +40,8 @@ jobs:
           node-version: '22'
       - name: Test actual collector TypeScript
         run: node --experimental-strip-types --test supabase/functions/live-collector/collector.test.ts
+      - name: Test publishing gateway
+        run: node --experimental-strip-types --test supabase/functions/feed-publisher/publisher.test.ts
       - name: Validate frontend JavaScript and JSON
         run: |
           python3 - <<'PY'
@@ -58,3 +60,6 @@ jobs:
 
           psql -v ON_ERROR_STOP=1 -f backend/collector_hardening.sql
           psql -v ON_ERROR_STOP=1 -f backend/test_collector_hardening.sql
+
+          psql -v ON_ERROR_STOP=1 -f backend/feed_publisher.sql
+          psql -v ON_ERROR_STOP=1 -f backend/test_feed_publisher.sql
