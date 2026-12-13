@@ -26,7 +26,7 @@ export async function handle(req:Request,getEnv=env,send=fetch){
  const base=getEnv("SUPABASE_URL"),key=getEnv("SUPABASE_SERVICE_ROLE_KEY");
  if(!base||!key)return reply(503,{error:"configuration"});
  try{
-  const r=await send(base+"/rest/v1/rpc/hoop_api_admit",{method:"POST",headers:{apikey:key,Authorization:"Bearer "+key,"Content-Type":"application/json"},body:"{}",signal:AbortSignal.timeout(4000)});
+  const r=await send(base+"/rest/v1/rpc/hoop_background_admit",{method:"POST",headers:{apikey:key,Authorization:"Bearer "+key,"Content-Type":"application/json"},body:"{}",signal:AbortSignal.timeout(4000)});
   if(!r.ok)return reply(503,{error:"admission unavailable"});
   const admitted=await r.json();
   if(typeof admitted!=="boolean")return reply(503,{error:"invalid admission"});
