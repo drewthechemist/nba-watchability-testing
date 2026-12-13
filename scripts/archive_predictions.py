@@ -51,7 +51,7 @@ snapshots=[json.loads(p.read_text()) for p in snapdir.glob("*.json")]
 write(root/"evaluation.json",evaluate(snapshots,list(outcomes.values())))
 if snapshots:
     s=max(snapshots,key=lambda x:stamp(x["captured_at"]))
-    write(root/"latest.json",{"schema":1,"date":s["date"],"captured_at":s["captured_at"],"model":s["model"],"complete_remaining_slate":s["complete_remaining_slate"],"predictions":[{k:r[k] for k in ("game_id","tipoff","matchup","score","coverage_weight","components","injury_notes","injury_observed_at") if k in r} for r in s["predictions"]]})
+    write(root/"latest.json",{"schema":1,"date":s["date"],"captured_at":s["captured_at"],"model":s["model"],"complete_remaining_slate":s["complete_remaining_slate"],"predictions":[{k:r[k] for k in ("game_id","tipoff","matchup","score","coverage_weight","components","injury_notes","injury_observed_at","star_attribution") if k in r} for r in s["predictions"]]})
 else:
     write(root/"latest.json",{"schema":1,"predictions":[],"notice":"No validated snapshot available"})
     (snapdir/".keep").touch()
