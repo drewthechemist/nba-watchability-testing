@@ -1,5 +1,5 @@
 """Conservative fixed-column official report extraction.
-Never carry a matchup/team across page boundaries. Unknown rows are rejected.
+Carry table context across page breaks; downstream identity checks remain mandatory.
 Audit-only until verified against actual report rows.
 """
 import re,unicodedata
@@ -11,32 +11,50 @@ def normalize(s):
 
 def parse(text):
     rows=[]; rejects=Counter()
+    date=matchup=team=None
+    # Reports are continuous tables with variable indentation and no repeated headers.
+    # Parse semantic tokens from the right, not fixed character offsets.
+    status_re=re.compile(r"\s{2,}(Out|Doubtful|Questionable|Probable|Available)\s{2,}(.+)$")
+    date_re=re.compile(r"^(\d{2}/\d{2}/\d{4})(?:\s+|$)")
+    game_re=re.compile(r"^(\d{1,2}:\d{2}\s*\(ET\))\s+([A-Z]{2,4})\s*@\s*([A-Z]{2,4})(?:\s+|$)")
+    team_names={"Atlanta Hawks","Boston Celtics","Brooklyn Nets","Charlotte Hornets","Chicago Bulls","Cleveland Cavaliers","Dallas Mavericks","Denver Nuggets","Detroit Pistons","Golden State Warriors","Houston Rockets","Indiana Pacers","LA Clippers","Los Angeles Clippers","Los Angeles Lakers","Memphis Grizzlies","Miami Heat","Milwaukee Bucks","Minnesota Timberwolves","New Orleans Pelicans","New York Knicks","Oklahoma City Thunder","Orlando Magic","Philadelphia 76ers","Phoenix Suns","Portland Trail Blazers","Sacramento Kings","San Antonio Spurs","Toronto Raptors","Utah Jazz","Washington Wizards"}
     for page in text.split("\f"):
-        columns=None; date=None; matchup=None; team=None
         for line in page.splitlines():
-            labels=["Game Date","Game Time","Matchup","Team","Player Name","Current Status","Reason"]
-            positions=[line.find(label) for label in labels]
-            if all(p>=0 for p in positions) and positions==sorted(set(positions)):
-                columns=positions;date=matchup=team=None;continue
-            if columns is None:continue
-            fields=[line[a:b].strip() for a,b in zip(columns,columns[1:]+[len(line)])]
-            raw_date,_,raw_match,raw_team,name,status,reason=fields
-            if raw_date:
-                try:date=datetime.strptime(raw_date,"%m/%d/%Y").date().isoformat()
-                except ValueError:
-                    date=matchup=team=None
-            if raw_match:
-                m=re.fullmatch(r"([A-Z]{2,4})@([A-Z]{2,4})",raw_match.replace(" ",""))
-                matchup=" @ ".join(m.groups()) if m else None
+            if "Game Date" in line and "Matchup" in line:
+                date=matchup=team=None
+                continue
+            if re.search(r"Page\s+\d+\s+of\s+\d+",line) or "Injury Report:" in line:continue
+            m=status_re.search(line)
+            prefix=(line[:m.start()] if m else line).strip()
+            d=date_re.match(prefix)
+            if d:
+                try:date=datetime.strptime(d[1],"%m/%d/%Y").date().isoformat()
+                except ValueError:date=None
+                matchup=team=None
+                prefix=prefix[d.end():].strip()
+            g=game_re.match(prefix)
+            if g:
+                matchup=g[2]+" @ "+g[3];team=None
+                prefix=prefix[g.end():].strip()
+            elif re.match(r"^\d{1,2}:\d{2}\s*\(ET\)",prefix):
+                matchup=team=None
+                if m:rejects["unrecognized_matchup"]+=1
+                continue
+            for name in sorted(team_names,key=len,reverse=True):
+                if prefix==name or prefix.startswith(name+"  "):
+                    team=name
+                    prefix=prefix[len(name):].strip()
+                    break
+            if "NOT YET SUBMITTED" in prefix:
                 team=None
-            if raw_team:team=raw_team
-            if status not in {"Out","Questionable","Doubtful","Probable","Available"}:continue
-            if not (date and matchup and team and "," in name and reason):
+                continue
+            if not m:continue
+            if not (date and matchup and team and "," in prefix):
                 rejects["missing_context"]+=1;continue
-            last,first=name.split(",",1)
-            if not last.strip() or not first.strip():
+            last,first=prefix.split(",",1)
+            if not last.strip() or not first.strip() or re.search(r"\s{2,}",prefix) or re.search(r"[\d@():]",prefix):
                 rejects["invalid_name"]+=1;continue
-            rows.append(dict(date=date,matchup=matchup,team=team,name=first.strip()+" "+last.strip(),status=status.lower(),reason=reason))
+            rows.append(dict(date=date,matchup=matchup,team=team,name=first.strip()+" "+last.strip(),status=m[1].lower(),reason=m[2].strip()))
     return rows,dict(rejects)
 
 def match(rows,games,roster):
@@ -71,12 +89,23 @@ if __name__=="__main__":
     class Test(unittest.TestCase):
         def test_pages(self):
             header=line("Game Date","Game Time","Matchup","Team","Player Name","Current Status","Reason")
-            good=line("12/12/2026","8:00 PM","ATL@BOS","Atlanta Hawks","Example, Star","Out","Injury/Illness")
+            good=line("12/12/2026","8:00 (ET)","ATL@BOS","Atlanta Hawks","Example, Star","Out","Injury/Illness")
             orphan=line("","","","","Other, Star","Out","Injury/Illness")
             rows,rejects=parse("\n".join([header,good])+"\f"+header+"\n"+orphan)
             self.assertEqual(len(rows),1)
             self.assertEqual(rejects["missing_context"],1)
             self.assertEqual(rows[0]["name"],"Star Example")
+        def test_continuation(self):
+            text="Game Date    Game Time    Matchup   Team   Player Name   Current Status   Reason\n"
+            text+="12/12/2026   05:00 (ET)   ATL@BOS   Atlanta Hawks   Example, Star   Out   Injury\n"
+            text+="\f    Other, Star   Questionable   Injury\n"
+            text+="    Boston Celtics   Third, Star   Available   Injury\n"
+            text+="\f06:00 (ET)   HOU@CHI   Chicago Bulls   Fourth, Star   Out   Injury\n"
+            rows,_=parse(text)
+            self.assertEqual(len(rows),4)
+            self.assertEqual(rows[1]["matchup"],"ATL @ BOS")
+            self.assertEqual(rows[2]["team"],"Boston Celtics")
+            self.assertEqual(rows[3]["matchup"],"HOU @ CHI")
         def test_match(self):
             a=dict(id=1,abbreviation="ATL",full_name="Atlanta Hawks")
             b=dict(id=2,abbreviation="BOS",full_name="Boston Celtics")
