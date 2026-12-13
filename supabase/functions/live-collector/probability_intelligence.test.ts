@@ -1,0 +1,10 @@
+import {test} from "node:test";
+import assert from "node:assert/strict";
+import {probabilitySwing,combineSignals} from "./probability_intelligence.ts";
+const row={game_id:1,matchup:"AAA @ BBB",period:4,clock:"Q4 4:00",home_score:108,away_score:105,score:70,reasons:[],critical:false};
+const sample=(p:number,t:number,at:number,h=108,a=105)=>({game_id:1,observed_at:at,elapsed:t,home_score:h,away_score:a,home_probability:p});
+const history=[sample(.05,100,100,90,105),sample(.5,220,200)];
+test("large comeback probability swing",()=>{const r=probabilitySwing(row,history,201,220);assert.equal(r.bonus,12);assert.equal(r.valid,true)});
+test("stale, invalid scale, incorrect scores and corrections are rejected",()=>{assert.equal(probabilitySwing(row,history,231,220).valid,false);assert.equal(probabilitySwing(row,[history[0],sample(50,220,200)],201,220).valid,false);assert.equal(probabilitySwing({...row,home_score:109},history,201,220).valid,false);assert.equal(probabilitySwing(row,[sample(.05,100,100,110,105),history[1]],201,220).valid,false)});
+test("no uplift for uncompetitive runaway or negligible swing",()=>{assert.equal(probabilitySwing(row,[history[0],sample(.99,220,200)],201,220).bonus,0);assert.equal(probabilitySwing(row,[sample(.45,100,100,90,105),history[1]],201,220).bonus,0)});
+test("score fusion avoids duplicate momentum bonuses and preserves achievement floors",()=>{assert.equal(combineSignals(70,8,8,12,0),82);assert.equal(combineSignals(20,0,0,0,96),96);assert.equal(combineSignals(95,12,8,10,98),100)});
