@@ -34,6 +34,14 @@ export function validate(kind:string,p:any,now=Date.now()){
  }
  return new TextEncoder().encode(JSON.stringify(p)).length<250000;
 }
+export function validatePlan(p:any,now=Date.now()){
+ if(!exact(p,["schema","service_date","observed_at","first_tip","last_tip","game_count"])||p.schema!==1||!dateonly(p.service_date)||p.service_date!==day(now)||!Number.isInteger(p.game_count)||!number(p.game_count,0,15))return false;
+ const at=timestamp(p.observed_at);
+ if(!Number.isFinite(at)||at>now||now-at>64800000||day(at)!==p.service_date)return false;
+ if(p.game_count===0)return p.first_tip===null&&p.last_tip===null;
+ const first=timestamp(p.first_tip),last=timestamp(p.last_tip);
+ return Number.isFinite(first)&&Number.isFinite(last)&&first<=last&&day(first)===p.service_date&&day(last)===p.service_date;
+}
 const env=(k:string)=>Deno.env.get(k)||"";
 async function equalSecret(a:string,b:string){
  const enc=new TextEncoder();
@@ -53,6 +61,18 @@ export async function handle(req:Request,getEnv=env,send=fetch,now=Date.now()){
   while(true){const {done,value}=await reader.read();if(done)break;size+=value.length;if(size>510000){await reader.cancel();return reply(413,{error:"size"});}chunks.push(value);}
   const bytes=new Uint8Array(size);let offset=0;for(const c of chunks){bytes.set(c,offset);offset+=c.length;}
   const b=JSON.parse(new TextDecoder().decode(bytes));
+  if(exact(b,["operating_plan","dry_run"])){
+   if(typeof b.dry_run!=="boolean"||!validatePlan(b.operating_plan,now))return reply(400,{error:"invalid operating plan"});
+   if(b.dry_run)return reply(200,{status:"validated",games:b.operating_plan.game_count});
+   if(getEnv("HOOP_PLAN_WRITES")!=="true")return reply(403,{error:"plan writes disabled"});
+   const key=getEnv("SUPABASE_SERVICE_ROLE_KEY"),base=getEnv("SUPABASE_URL");
+   if(!key||!base)return reply(503,{error:"configuration"});
+   const p=b.operating_plan;
+   const r=await send(base+"/rest/v1/rpc/hoop_publish_operating_plan",{method:"POST",headers:{apikey:key,Authorization:"Bearer "+key,"Content-Type":"application/json"},body:JSON.stringify({p_date:p.service_date,p_observed:p.observed_at,p_first:p.first_tip,p_last:p.last_tip,p_count:p.game_count}),signal:AbortSignal.timeout(8000)});
+   if(!r.ok)return reply(503,{error:"plan publication failed"});
+   const result=await r.json();if(!["published","unchanged"].includes(result))return reply(503,{error:"unexpected result"});
+   return reply(200,{status:result});
+  }
   if(!exact(b,["pregame","replay","dry_run"])||typeof b.dry_run!=="boolean"||!validate("pregame",b.pregame,now)||!validate("replay",b.replay,now)||timestamp(b.pregame.captured_at)!==timestamp(b.replay.captured_at))return reply(400,{error:"invalid feeds"});
   if(b.dry_run)return reply(200,{status:"validated",pregame:b.pregame.predictions.length,replay:b.replay.predictions.length});
   if(getEnv("HOOP_PUBLISH_WRITES")!=="true")return reply(403,{error:"writes disabled"});
