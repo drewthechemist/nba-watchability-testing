@@ -20,7 +20,9 @@ jobs:
         with:
           persist-credentials: false
       - name: Test matched-slate evaluator
-        run: python3 scripts/evaluate_predictions.py
+        run: |
+          python3 scripts/evaluate_predictions.py
+          python3 scripts/replay.py
       - name: Determine player cache season
         id: stats_key
         run: |
@@ -257,6 +259,12 @@ jobs:
           # Internal derived game outcomes for later evaluation, with no player records.
           outcomes=[{k:g.get(k) for k in ("id","status","postponed","home_team_score","visitor_team_score")} for g in games if g.get("status")=="Final" and g["date"][:10]<str(today)]
           (output/"outcomes.json").write_text(json.dumps(outcomes,separators=(",",":")))
+          import sys
+          sys.path.insert(0,"scripts")
+          from replay import rank as replay_rank
+          replay_rows=replay_rank([g for g in games if str(today-timedelta(days=7))<=g["date"][:10]<str(today)])
+          (output/"replays.json").write_text(json.dumps({"schema":1,"captured_at":captured.isoformat(),"model":"replay-v0.1","predictions":replay_rows},indent=2))
+          print(json.dumps({"replay_count":len(replay_rows),"replay_full_coverage":sum(r["coverage_weight"]==100 for r in replay_rows)}),flush=True)
           # Publishable feed deliberately excludes market vendor counts and benchmark internals.
           public={"schema":1,"date":snapshot["date"],"captured_at":snapshot["captured_at"],"model":snapshot["model"],"complete_remaining_slate":snapshot["complete_remaining_slate"],"predictions":[{k:r[k] for k in ("game_id","tipoff","matchup","score","coverage_weight","components")} for r in frozen]}
           (output/"feed.json").write_text(json.dumps(public,indent=2))
