@@ -10,7 +10,19 @@ export async function handle(req:Request,getEnv=env,send=fetch){
  const secret=getEnv("HOOP_BUDGET_SECRET"),provided=req.headers.get("x-budget-secret")||"";
  if(secret.length<32||provided.length>512||!await equal(secret,provided))return reply(401,{error:"unauthorized"});
  // No client-supplied arguments, URLs or request quotas.
- if(req.body!==null)return reply(400,{error:"body not allowed"});
+ // Hosted HTTP gateways may represent an empty POST as a zero-byte stream.
+ // Read only until the first nonempty chunk; never buffer arbitrary input.
+ if(req.body!==null){
+  const reader=req.body.getReader();
+  try{
+   while(true){
+    const {done,value}=await reader.read();
+    if(done)break;
+    if(value?.byteLength){await reader.cancel();return reply(400,{error:"body not allowed"});}
+   }
+  }catch{return reply(400,{error:"invalid body"});}
+  finally{reader.releaseLock();}
+ }
  const base=getEnv("SUPABASE_URL"),key=getEnv("SUPABASE_SERVICE_ROLE_KEY");
  if(!base||!key)return reply(503,{error:"configuration"});
  try{
