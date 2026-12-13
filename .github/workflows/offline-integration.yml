@@ -41,6 +41,7 @@ jobs:
           python3 scripts/test_goat_capacity.py
           python3 scripts/simulate_collector_contention.py
           python3 scripts/stress_goat_collectors.py
+          python3 scripts/daily_plan.py
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
