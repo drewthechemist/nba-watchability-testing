@@ -1,9 +1,9 @@
 -- Operator-only aggregate report for most recent bounded trial.
-with window as (
+with trial_window as (
  select expires_at-interval '25 minutes' as started,expires_at,remaining,enabled from hoop_private.scheduler where id=1
 ), samples as (
  select o.*,extract(epoch from observed_at-lag(observed_at) over(order by observed_at)) as gap
- from public.hoop_live_observations o cross join window w
+ from public.hoop_live_observations o cross join trial_window w
  where o.observed_at between w.started and w.expires_at
 ), stats as (
  select count(*) as captured,count(*) filter(where jsonb_array_length(rankings)>0) as active_samples,
@@ -17,4 +17,4 @@ select w.*,60-w.remaining as queued_dispatches,s.*,
  round(100.0*s.captured/nullif(60-w.remaining,0),2) as capture_pct,
  (select enabled from public.hoop_collector where id=1) as collector_enabled,
  (select remaining from public.hoop_observation_control where id=1) as archive_remaining
-from window w cross join stats s;
+from trial_window w cross join stats s;
