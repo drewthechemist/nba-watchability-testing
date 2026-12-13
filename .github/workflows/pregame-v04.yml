@@ -239,8 +239,17 @@ jobs:
                   factors["pace_proxy"]=clamp(50+(statistics.mean(pace[h])+statistics.mean(pace[a])-200)*2)
                   weights["pace_proxy"]=5
               score=sum(factors[k]*w for k,w in weights.items())/sum(weights.values())
-              slate.append({"matchup":g["visitor_team"]["abbreviation"]+" @ "+g["home_team"]["abbreviation"],"score":round(score,1),"coverage_weight":sum(weights.values()),"market_vendors":market[1] if market else 0,"components":{k:round(v,1) for k,v in factors.items()}})
+              baseline=(40*factors['competitive']+25*factors['quality']+10*factors['form'])/75
+              slate.append({"game_id":g['id'],"tipoff":tip.isoformat(),"benchmark_score":round(baseline,4),"matchup":g["visitor_team"]["abbreviation"]+" @ "+g["home_team"]["abbreviation"],"score":round(score,1),"coverage_weight":sum(weights.values()),"market_vendors":market[1] if market else 0,"components":{k:round(v,1) for k,v in factors.items()}})
           report={"season":season,"date":str(today),"season_games":len(games),"completed_games_before_today":sum(map(len,hist.values()))//2,"standings_teams":len(teams),"active_players":len(roster),"injury_records":len(injuries),"player_stat_rows":len(stats),"player_cache":cache_report,"teams_with_pace_proxy":len(pace),"odds_audit":audits,"rankings":sorted(slate,key=lambda x:-x["score"])}
+          captured=datetime.now(ZoneInfo("America/New_York"))
+          # Freeze predictions at the actual end of computation, not the initial fetch.
+          frozen=[x for x in report["rankings"] if timestamp(x["tipoff"])>captured]
+          expected={g["id"] for g in games if g["date"][:10]==str(today) and not g.get("postponed") and timestamp(g.get("datetime")) and timestamp(g["datetime"])>captured}
+          snapshot={"schema":1,"model":"v0.4","benchmark":"team-blend-40-25-10-current-season","captured_at":captured.isoformat(),"date":str(today),"run_id":os.environ["GITHUB_RUN_ID"],"run_attempt":os.environ["GITHUB_RUN_ATTEMPT"],"commit":os.environ["GITHUB_SHA"],"complete_remaining_slate":bool(expected) and expected=={x["game_id"] for x in frozen},"expected_remaining_games":len(expected),"predictions":frozen}
+          output=Path("prediction-output"); output.mkdir(exist_ok=True)
+          (output/"predictions.json").write_text(json.dumps(snapshot,indent=2))
+          print(json.dumps({"prospective_snapshot":snapshot}),flush=True)
           print(json.dumps(report),flush=True)
           with open(os.environ["GITHUB_STEP_SUMMARY"],"a") as out:
               out.write("# Pregame v0.4 (experimental)\n\n")
@@ -257,3 +266,10 @@ jobs:
         with:
           path: .nba-player-cache
           key: nba-player-v1-${{ steps.stats_key.outputs.season }}-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Preserve timestamped prediction snapshot
+        uses: actions/upload-artifact@v4
+        with:
+          name: predictions-${{ github.run_id }}-${{ github.run_attempt }}
+          path: prediction-output/predictions.json
+          retention-days: 90
+          if-no-files-found: error
