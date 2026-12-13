@@ -40,25 +40,34 @@ def normalize(raw,g):
     print(json.dumps({"timestamp_reversals":reversals,"max_reversal_seconds":round(max_reversal,3)}))
     return out
 def main():
-    # Fixed date chosen before inspecting outcomes. Maximum 16 upstream requests.
+    # Diagnose one predetermined game only. Do not retry the full slate.
     day="2026-12-10"
     slate=get("games",{"dates[]":day,"per_page":100})
-    games=slate.get("data",[])
-    if slate.get("meta",{}).get("next_cursor") is not None or len(games)>15: raise RuntimeError("slate exceeds budget")
-    if len(games)<2: raise RuntimeError("slate has fewer than two games; no play requests made")
-    observations=[]; accepted=0
-    for g in games:
-        if g.get("status")!="Final": continue
-        raw=get("plays",{"game_id":g["id"]})
-        try: obs=normalize(raw,g)
-        except (ValueError,TypeError,KeyError) as e:
-            print("Excluded game:",str(e));continue
-        # Reject corrections consistently with evaluator instead of silently rewriting history.
-        if any(b["period"]<a["period"] or (b["period"]==a["period"] and b["remaining"]>a["remaining"]) or b["home_score"]<a["home_score"] or b["away_score"]<a["away_score"] for a,b in zip(obs,obs[1:])):
-            print("Excluded game: corrected stream");continue
-        observations.extend(obs);accepted+=1
-    print(json.dumps({"date":day,"slate_games":len(games),"accepted_games":accepted,"observations":len(observations)}))
-    if accepted<2: raise RuntimeError("insufficient valid games")
-    import subprocess
-    subprocess.run(["node","--experimental-strip-types","supabase/functions/live-collector/historical_cli.ts"],input=json.dumps(observations),text=True,check=True)
+    games=sorted((g for g in slate.get("data",[]) if g.get("status")=="Final"),key=lambda g:g["id"])
+    if not games: raise RuntimeError("no completed games")
+    g=games[0]
+    raw=get("plays",{"game_id":g["id"]})
+    from collections import Counter
+    counts=Counter(); maxima={}; prior={}; previous_order=-1
+    for p in raw.get("data",[]):
+        counts["plays"]+=1
+        order=p.get("order")
+        if type(order) is not int or order<=previous_order: counts["order_errors"]+=1
+        if type(order) is int: previous_order=order
+        try:
+            stamp=datetime.datetime.fromisoformat(p["wallclock"].replace("Z","+00:00"))
+            if stamp.tzinfo is None: raise ValueError()
+            at=stamp.timestamp()
+        except (ValueError,TypeError,KeyError,AttributeError):
+            counts["missing_or_invalid_timestamp"]+=1;continue
+        for group in ["all"]+(["scoring"] if p.get("scoring_play") is True else []):
+            counts[group+"_timestamp_count"]+=1
+            if group in prior and at<prior[group]:
+                delta=prior[group]-at
+                counts[group+"_reversals"]+=1
+                if delta>5: counts[group+"_reversals_over_5s"]+=1
+                maxima[group]=max(maxima.get(group,0),delta)
+            prior[group]=max(prior.get(group,at),at)
+    print(json.dumps({"date":day,"slate_games":len(games),"games_probed":1,"counts":dict(counts),"max_reversal_seconds":maxima,"historical_comparison":"blocked pending timestamp validation"},sort_keys=True))
+    if not counts["plays"]: raise RuntimeError("no plays")
 if __name__=="__main__":main()
