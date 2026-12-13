@@ -1,6 +1,10 @@
 name: Hooptensity offline integration tests
 on:
   workflow_dispatch:
+  push:
+    branches: [development]
+    paths:
+      - '.github/workflows/offline-integration.yml'
 permissions:
   contents: read
 jobs:
@@ -33,6 +37,7 @@ jobs:
           python3 scripts/injury_notes.py
           python3 scripts/availability_adjustment.py
           python3 scripts/live_momentum.py
+          python3 scripts/star_attribution.py
           python3 scripts/live_achievements.py
           python3 scripts/test_publish_feeds.py
           python3 scripts/test_api_admission.py
@@ -48,6 +53,8 @@ jobs:
           node-version: '22'
       - name: Test actual collector TypeScript
         run: node --experimental-strip-types --test supabase/functions/live-collector/collector.test.ts
+      - name: Test momentum expiration
+        run: node --experimental-strip-types --test supabase/functions/live-collector/momentum_expiry.test.ts
       - name: Test live box score adapter
         run: node --experimental-strip-types --test supabase/functions/live-collector/box_scores.test.ts
       - name: Test player achievement challenger
@@ -72,8 +79,11 @@ jobs:
         run: node --experimental-strip-types --test supabase/functions/live-collector/urgency_challenger.test.ts
       - name: Test chronological historical evaluator
         run: node --experimental-strip-types --test supabase/functions/live-collector/historical_evaluation.test.ts
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
       - name: Test publishing gateway
-        run: node --experimental-strip-types --test supabase/functions/feed-publisher/publisher.test.ts
+        run: deno test supabase/functions/feed-publisher/publisher.test.ts
       - name: Test shared admission gateway
         run: node --experimental-strip-types --test supabase/functions/api-admission/admission.test.ts
       - name: Validate frontend JavaScript and JSON
