@@ -25,6 +25,7 @@ jobs:
           python3 scripts/replay.py
           python3 scripts/injury_notes.py
           python3 scripts/availability_adjustment.py
+          python3 scripts/official_injury_match.py
       - name: Determine player cache season
         id: stats_key
         run: |
@@ -204,6 +205,13 @@ jobs:
           injuries=fetch("/v1/player_injuries",{"per_page":100})
           injury_observed=datetime.now(ZoneInfo("America/New_York")).isoformat()
           injury=injury_index(injuries)
+          from official_identity_audit import verify as verify_official
+          try:
+              official_report=verify_official(games,roster,datetime.now(ZoneInfo("America/New_York")))
+              print(json.dumps({"official_identity_audit":official_report}),flush=True)
+          except Exception as e:
+              print(json.dumps({"official_identity_audit":{"error":type(e).__name__}}),flush=True)
+          # Audit only: official statuses do not change v0.4 or public notes yet.
           recent_games=defaultdict(list)
           for game in sorted(games,key=lambda x:(x["date"],x.get("datetime") or "",x["id"])):
               if game["id"] in completed_ids:
