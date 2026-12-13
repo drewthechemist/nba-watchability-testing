@@ -54,3 +54,6 @@ jobs:
           psql -v ON_ERROR_STOP=1 -c "create role anon; create role authenticated; create role service_role bypassrls;"
           psql -v ON_ERROR_STOP=1 -f backend/bootstrap.sql
           psql -v ON_ERROR_STOP=1 -f backend/test_bootstrap.sql
+
+          psql -v ON_ERROR_STOP=1 -f backend/collector_hardening.sql
+          psql -v ON_ERROR_STOP=1 -f backend/test_collector_hardening.sql
