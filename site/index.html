@@ -418,14 +418,14 @@ function liveClock(g){
  const c=node("div","live-clock");
  c.append(node("span","",period),node("span","",clean),node("span","",Math.abs(g.home_score-g.away_score)===0?"Tied":Math.abs(g.home_score-g.away_score)+"-point game"));return c;
 }
-function chooseGame(id){watching=watching===id?null:id;candidate=null;streak=0;advice=null;lastSample=null;renderLive()}
+function chooseGame(id){watching=watching===id?null:id;candidate=null;streak=0;advice=null;const time=Date.parse(liveSnapshot?.observed_at);lastSample=Number.isFinite(time)?time:null;renderLive()}
 // Compare only distinct, consecutive fresh observations within a bounded interval.
 let heatSample=null,heatPrevious=new Map(),heatChanges=new Map();
 function resetHeat(){heatSample=null;heatPrevious.clear();heatChanges.clear()}
 function observeHeat(rows,observedAt){
  const time=Date.parse(observedAt);
  if(!Number.isFinite(time)){resetHeat();return}
- if(time===heatSample)return;
+ if(heatSample!==null&&time<=heatSample)return;
  const contiguous=heatSample!==null&&time>heatSample&&time-heatSample<=45000;
  heatChanges=new Map();
  const next=new Map();
@@ -508,7 +508,7 @@ function updateLiveCards(root,rows){
 let previousSwitchAlert=null;
 function renderLive(){
  const root=el("live-list"),a=el("switch-advice"),status=el("live-status"),fresh=el("live-fresh");
- if(!liveSnapshot){previousSwitchAlert=null;renderHotZone([]);resetHeat();root.replaceChildren();a.replaceChildren();fresh.textContent="";status.textContent="Live feed unavailable";root.append(emptyState("Live coverage is unavailable","We’ll show recommendations when a fresh game feed is available.","See upcoming games","tonight"));return}
+ if(!liveSnapshot){previousSwitchAlert=null;candidate=null;streak=0;advice=null;lastSample=null;renderHotZone([]);resetHeat();root.replaceChildren();a.replaceChildren();fresh.textContent="";status.textContent="Live feed unavailable";root.append(emptyState("Live coverage is unavailable","We’ll show recommendations when a fresh game feed is available.","See upcoming games","tonight"));return}
  const {observed_at,payload:s}=liveSnapshot,age=(Date.now()-Date.parse(observed_at))/1000;
  if(!Number.isFinite(age)||age< -5||age>liveFreshnessLimit(s)){
   previousSwitchAlert=null;renderHotZone([]);resetHeat();root.replaceChildren();a.replaceChildren();fresh.textContent="Delayed";status.textContent="Feed delayed";root.append(emptyState("Waiting for fresh live data","Switch recommendations are paused until the feed updates."));candidate=null;streak=0;advice=null;lastSample=null;return
@@ -518,8 +518,11 @@ function renderLive(){
  status.textContent=rows.length?rows.length+" live games ranked · feed refresh age, not event latency":s.live_games?(s.next_poll_seconds===60?"Games at halftime · live recommendations resume after play restarts.":"Live games detected; clock data unavailable."):"No live games in the latest update.";
  observeHeat(rows,observed_at);renderHotZone(rows);if(!rows.length){a.replaceChildren();root.replaceChildren(emptyState(s.live_games?"Waiting for game updates":"No live games right now",s.live_games?"Rankings will resume when usable game-clock data returns.":"Explore the upcoming schedule or spoiler-free replays.","See upcoming games","tonight"));candidate=null;streak=0;advice=null;lastSample=null;previousSwitchAlert=null;return}
  const current=rows.find(g=>g.game_id===watching),top=rows[0];
- if(lastSample!==observed_at){
-  lastSample=observed_at;advice=null;
+ const sampleTime=Date.parse(observed_at);
+ // Repeated or older observations never advance a switch streak.
+ if(lastSample===null||sampleTime>lastSample){
+  if(lastSample===null||sampleTime-lastSample>45000){candidate=null;streak=0;}
+  lastSample=sampleTime;advice=null;
   if(top&&current&&top.game_id!==current.game_id&&!current.critical){
    const diff=top.score-current.score;
    if(top.critical&&diff>=8){advice=top;candidate=null;streak=0}
@@ -552,7 +555,12 @@ async function refreshLive(){
  if(busy||document.hidden||selected!=="live")return;
  busy=true;lastLiveAttempt=Date.now();
  if(!el("live-list").children.length){el("live-status").textContent="Checking live games…";loadingState(el("live-list"),"Checking the court") }
- try{const row=await feed("live");if(selected==="live")liveSnapshot=row}
+ try{const row=await feed("live");if(selected==="live"){
+  const incoming=Date.parse(row.observed_at),previous=Date.parse(liveSnapshot?.observed_at);
+  if(!Number.isFinite(incoming))throw Error("Invalid observation");
+  // Retain the newest accepted snapshot when a delayed response arrives.
+  if(!Number.isFinite(previous)||incoming>previous)liveSnapshot=row;
+ }}
  catch{liveSnapshot=null;candidate=null;streak=0;advice=null;lastSample=null}
  finally{busy=false;if(selected==="live")renderLive()}
 }
