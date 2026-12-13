@@ -5,6 +5,7 @@ from zoneinfo import ZoneInfo
 from collections import Counter
 from official_injury_audit import fetch_recent,audit
 from official_injury_match import parse,match
+from api_admission import admit
 
 def main():
     key=os.environ["BALLDONTLIE_API_KEY"]
@@ -21,6 +22,7 @@ def main():
         result=[];seen=set()
         for _ in range(20):
             time.sleep(max(0,13-(time.monotonic()-last)))
+            admit()
             last=time.monotonic();calls+=1
             req=urllib.request.Request("https://api.balldontlie.io"+path+"?"+urllib.parse.urlencode(params,doseq=True),headers={"Authorization":key})
             with urllib.request.urlopen(req,timeout=25) as response:
