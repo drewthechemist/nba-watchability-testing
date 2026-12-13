@@ -1,0 +1,127 @@
+{
+  "source_commit": "e55251b6b16eb9f22197ac09784f733f9a6a2350",
+  "installation_order": [
+    "player-collector",
+    "play-collector",
+    "live-collector"
+  ],
+  "activation": false,
+  "functions": {
+    "live-collector": {
+      "entrypoint": "index.ts",
+      "verify_jwt": true,
+      "rewrite_entrypoint_imports": false,
+      "files": [
+        {
+          "name": "index.ts",
+          "source": "supabase/functions/live-collector/index.ts",
+          "sha": "24682285288a4561097ad3c1f7ce01bfe9df4755"
+        },
+        {
+          "name": "momentum.ts",
+          "source": "supabase/functions/live-collector/momentum.ts",
+          "sha": "ff81afd19757bda3ed6e01f847f616a4778fdb39"
+        },
+        {
+          "name": "combined_rankings.ts",
+          "source": "supabase/functions/live-collector/combined_rankings.ts",
+          "sha": "3302cc48aa44515d975a057e13b0bed9f44f3ef0"
+        },
+        {
+          "name": "play_collection.ts",
+          "source": "supabase/functions/live-collector/play_collection.ts",
+          "sha": "1198cc53c677312c3575759254b1d1964c0fc230"
+        },
+        {
+          "name": "player_collection.ts",
+          "source": "supabase/functions/live-collector/player_collection.ts",
+          "sha": "f1f5261741a4b7ac31a06ad12eb046624e2a35cb"
+        },
+        {
+          "name": "merge_achievements.ts",
+          "source": "supabase/functions/live-collector/merge_achievements.ts",
+          "sha": "d484b8fcdf0c48d9b9ebb4c5c55e84fa054633e9"
+        },
+        {
+          "name": "probability_intelligence.ts",
+          "source": "supabase/functions/live-collector/probability_intelligence.ts",
+          "sha": "5cd55697cede9b3676930feaa6e3974cf88b6d61"
+        },
+        {
+          "name": "play_selection.ts",
+          "source": "supabase/functions/live-collector/play_selection.ts",
+          "sha": "fb77ab98245533a67030d6111b4a6ab3aeda5cd0"
+        },
+        {
+          "name": "play_intelligence.ts",
+          "source": "supabase/functions/live-collector/play_intelligence.ts",
+          "sha": "45da172eb205ca8aac654eba2a64c5d4f6028384"
+        },
+        {
+          "name": "box_scores.ts",
+          "source": "supabase/functions/live-collector/box_scores.ts",
+          "sha": "00ec3ab54ee5087f3f647dfb2c543cf8bd1ed1f3"
+        },
+        {
+          "name": "achievements.ts",
+          "source": "supabase/functions/live-collector/achievements.ts",
+          "sha": "06251eae4fe31030aa672fe113b641f418f72ce2"
+        }
+      ]
+    },
+    "player-collector": {
+      "entrypoint": "index.ts",
+      "verify_jwt": true,
+      "rewrite_entrypoint_imports": true,
+      "files": [
+        {
+          "name": "index.ts",
+          "source": "supabase/functions/player-collector/index.ts",
+          "sha": "ab4ea82aada8f8e5704062b130d4e79375d9a939"
+        },
+        {
+          "name": "player_collection.ts",
+          "source": "supabase/functions/live-collector/player_collection.ts",
+          "sha": "f1f5261741a4b7ac31a06ad12eb046624e2a35cb"
+        },
+        {
+          "name": "box_scores.ts",
+          "source": "supabase/functions/live-collector/box_scores.ts",
+          "sha": "00ec3ab54ee5087f3f647dfb2c543cf8bd1ed1f3"
+        }
+      ]
+    },
+    "play-collector": {
+      "entrypoint": "index.ts",
+      "verify_jwt": true,
+      "rewrite_entrypoint_imports": true,
+      "files": [
+        {
+          "name": "index.ts",
+          "source": "supabase/functions/play-collector/index.ts",
+          "sha": "ee5ea06cf98e40e32a54eab117a29b93e4746019"
+        },
+        {
+          "name": "play_collection.ts",
+          "source": "supabase/functions/live-collector/play_collection.ts",
+          "sha": "1198cc53c677312c3575759254b1d1964c0fc230"
+        },
+        {
+          "name": "play_selection.ts",
+          "source": "supabase/functions/live-collector/play_selection.ts",
+          "sha": "fb77ab98245533a67030d6111b4a6ab3aeda5cd0"
+        },
+        {
+          "name": "play_intelligence.ts",
+          "source": "supabase/functions/live-collector/play_intelligence.ts",
+          "sha": "45da172eb205ca8aac654eba2a64c5d4f6028384"
+        },
+        {
+          "name": "momentum.ts",
+          "source": "supabase/functions/live-collector/momentum.ts",
+          "sha": "ff81afd19757bda3ed6e01f847f616a4778fdb39"
+        }
+      ]
+    }
+  }
+}
