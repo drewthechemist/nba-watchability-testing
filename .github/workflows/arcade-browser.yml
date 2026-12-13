@@ -134,7 +134,7 @@ jobs:
                           ],live_games:2,next_poll_seconds:15}};
                           renderLive();
                         };
-                        watching=1;candidate=null;streak=0;lastSample=null;advice=null;
+                        watching=1;lastFocusChange=null;candidate=null;streak=0;lastSample=null;advice=null;
                         window.switchTest(0);
                         window.switchTest(0);
                       }""")
@@ -149,6 +149,16 @@ jobs:
                       expect(page.locator("#switch-advice .switch-banner")).to_have_text("CLUTCH SWITCH ALERT")
                       page.evaluate("""() => {chooseGame(2)}""")
                       expect(page.locator("#switch-advice .switch-banner")).to_have_count(0)
+                      # Standard cooldown suppresses ordinary upgrades but permits clutch alerts.
+                      page.evaluate("""() => {
+                        watching=1;lastFocusChange=Date.now();candidate=null;streak=0;lastSample=null;advice=null;
+                        window.switchTest(0);window.switchTest(15000);
+                      }""")
+                      expect(page.locator("#switch-advice .switch-banner")).to_have_count(0)
+                      page.evaluate("""() => {window.switchTest(20000,true,false)}""")
+                      expect(page.locator("#switch-advice .switch-banner")).to_have_text("CLUTCH SWITCH ALERT")
+                      page.evaluate("""() => {lastFocusChange=Date.now()-61000;window.switchTest(25000);window.switchTest(30000)}""")
+                      expect(page.locator("#switch-advice .switch-banner")).to_have_text("SWITCH ALERT")
                       state["stale"]=True
                       page.evaluate("refreshLive()")
                       expect(page.locator("#hot-zone")).to_be_hidden()
