@@ -26,6 +26,7 @@ jobs:
           python3 scripts/injury_notes.py
           python3 scripts/availability_adjustment.py
           python3 scripts/official_injury_match.py
+          python3 scripts/official_availability.py
       - name: Determine player cache season
         id: stats_key
         run: |
@@ -208,8 +209,10 @@ jobs:
           injury_observed=datetime.now(ZoneInfo("America/New_York")).isoformat()
           injury=injury_index(injuries)
           from official_identity_audit import verify as verify_official
+          from official_availability import evaluate as official_evaluate
+          official_records={}; official_published=None; official_source=None
           try:
-              official_report=verify_official(games,roster,datetime.now(ZoneInfo("America/New_York")))
+              official_report,official_records,official_published,official_source=verify_official(games,roster,datetime.now(ZoneInfo("America/New_York")),include_records=True)
               print(json.dumps({"official_identity_audit":official_report}),flush=True)
           except Exception as e:
               print(json.dumps({"official_identity_audit":{"error":type(e).__name__,"detail":str(e) if isinstance(e,RuntimeError) else "identity audit failed"}}),flush=True)
@@ -286,13 +289,14 @@ jobs:
               adjusted_comp=100*(1-2*abs(adjusted_prob-.5))
               # Change only the team competitiveness component, not market or star power.
               challenger=clamp(score+(adjusted_comp-factors["competitive"])*weights["competitive"]/sum(weights.values()))
-              slate.append({"challenger_score":round(challenger,1),"challenger_competitiveness":round(adjusted_comp,2),"home_availability_adjustment":round(team_adjustments[h],2),"away_availability_adjustment":round(team_adjustments[a],2),"injury_notes":star_notes([a,h],stars,active,injury,injury_observed),"injury_observed_at":injury_observed,"game_id":g['id'],"tipoff":tip.isoformat(),"benchmark_score":round(baseline,4),"matchup":g["visitor_team"]["abbreviation"]+" @ "+g["home_team"]["abbreviation"],"score":round(score,1),"coverage_weight":sum(weights.values()),"market_vendors":market[1] if market else 0,"components":{k:round(v,1) for k,v in factors.items()}})
+              official_candidate=official_evaluate(g["id"],tip,now,official_records,official_published,official_source,(h,a),stars,recent_games,appearances,elo,factors,weights)
+              slate.append({"official_candidate":official_candidate,"challenger_score":round(challenger,1),"challenger_competitiveness":round(adjusted_comp,2),"home_availability_adjustment":round(team_adjustments[h],2),"away_availability_adjustment":round(team_adjustments[a],2),"injury_notes":star_notes([a,h],stars,active,injury,injury_observed),"injury_observed_at":injury_observed,"game_id":g['id'],"tipoff":tip.isoformat(),"benchmark_score":round(baseline,4),"matchup":g["visitor_team"]["abbreviation"]+" @ "+g["home_team"]["abbreviation"],"score":round(score,1),"coverage_weight":sum(weights.values()),"market_vendors":market[1] if market else 0,"components":{k:round(v,1) for k,v in factors.items()}})
           report={"season":season,"date":str(today),"season_games":len(games),"completed_games_before_today":sum(map(len,hist.values()))//2,"standings_teams":len(teams),"active_players":len(roster),"injury_records":len(injuries),"player_stat_rows":len(stats),"player_cache":cache_report,"teams_with_pace_proxy":len(pace),"odds_audit":audits,"rankings":sorted(slate,key=lambda x:-x["score"])}
           captured=datetime.now(ZoneInfo("America/New_York"))
           # Freeze predictions at the actual end of computation, not the initial fetch.
           frozen=[x for x in report["rankings"] if timestamp(x["tipoff"])>captured]
           expected={g["id"] for g in games if g["date"][:10]==str(today) and not g.get("postponed") and timestamp(g.get("datetime")) and timestamp(g["datetime"])>captured}
-          snapshot={"schema":1,"model":"v0.4","challenger_model":"v0.5-availability","benchmark":"team-blend-40-25-10-current-season","captured_at":captured.isoformat(),"date":str(today),"run_id":os.environ["GITHUB_RUN_ID"],"run_attempt":os.environ["GITHUB_RUN_ATTEMPT"],"commit":os.environ["GITHUB_SHA"],"complete_remaining_slate":bool(expected) and expected=={x["game_id"] for x in frozen},"expected_remaining_games":len(expected),"predictions":frozen}
+          snapshot={"schema":1,"model":"v0.4","challenger_model":"v0.5-availability","official_candidate_model":"v0.6-official-availability-experimental","benchmark":"team-blend-40-25-10-current-season","captured_at":captured.isoformat(),"date":str(today),"run_id":os.environ["GITHUB_RUN_ID"],"run_attempt":os.environ["GITHUB_RUN_ATTEMPT"],"commit":os.environ["GITHUB_SHA"],"complete_remaining_slate":bool(expected) and expected=={x["game_id"] for x in frozen},"expected_remaining_games":len(expected),"predictions":frozen}
           output=Path("prediction-output"); output.mkdir(exist_ok=True)
           (output/"predictions.json").write_text(json.dumps(snapshot,indent=2))
           # Internal derived game outcomes for later evaluation, with no player records.
