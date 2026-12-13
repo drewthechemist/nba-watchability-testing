@@ -7,8 +7,8 @@ def clock(v,period=None):
     if q:
         if period is not None and int(q[1])!=period:return None
         v=q[2]
-    m=re.fullmatch(r"\s*(\d{1,2}):(\d{2})(?:\.\d+)?\s*",v)
-    if m and int(m[2])<60: return 60*int(m[1])+int(m[2])
+    m=re.fullmatch(r"\s*(\d{0,2}):(\d{2}(?:\.\d+)?)\s*",v)
+    if m and float(m[2])<60: return 60*int(m[1] or 0)+float(m[2])
     m=re.fullmatch(r"PT(?:(\d+)M)?(\d+(?:\.\d+)?)S",v)
     if m and float(m[2])<60: return 60*int(m[1] or 0)+float(m[2])
     return None
@@ -72,6 +72,12 @@ if __name__=="__main__":
                 self.assertIsNone(rating(self.game(**kw)))
         def test_provider_clock(self):
             self.assertEqual(clock("Q4 4:23",4),263)
+            for raw,seconds in [("Q4 :59.0",59),("Q4 :48.2",48.2),("Q4 :29.4",29.4),("Q4 :05.3",5.3),("Q4 :00.0",0)]:
+                self.assertEqual(clock(raw,4),seconds)
+                r=rating(self.game(time=raw))
+                if seconds: self.assertTrue(r["critical"])
+                else: self.assertIsNone(r)
+            self.assertIsNone(clock("Q4 :60.0",4))
             self.assertEqual(clock("Q3 3:20",3),200)
             self.assertIsNone(clock("Q3 3:20",4))
             self.assertIsNone(rating(self.game(time="Q3 3:20")))
