@@ -1,0 +1,94 @@
+name: NBA live watchability validation
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: nba-api-validation
+  cancel-in-progress: false
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Sample live game feed
+        env:
+          BALLDONTLIE_API_KEY: ${{ secrets.BALLDONTLIE_API_KEY }}
+        run: |
+          python3 - <<'PY'
+          import os,json,time,re,urllib.request,urllib.parse,statistics
+          from datetime import datetime,timezone
+          from zoneinfo import ZoneInfo
+          from collections import defaultdict
+          key=os.environ["BALLDONTLIE_API_KEY"]
+          today=datetime.now(ZoneInfo("America/New_York")).date()
+          url="https://api.balldontlie.io/v1/games?"+urllib.parse.urlencode({"dates[]":str(today),"per_page":100})
+          def clock(v):
+              if not isinstance(v,str): return None
+              m=re.fullmatch(r"\s*(\d{1,2}):(\d{2})(?:\.\d+)?\s*",v)
+              if m and int(m[2])<60: return 60*int(m[1])+int(m[2])
+              m=re.fullmatch(r"PT(?:(\d+)M)?(\d+(?:\.\d+)?)S",v)
+              if m: return 60*int(m[1] or 0)+float(m[2])
+              return None
+          def live(g):
+              state=str(g.get("status_state") or "").lower()
+              status=str(g.get("status") or "").lower()
+              if g.get("postponed") or "final" in status or state in ("final","post","completed"): return False
+              return state in ("live","in","in_progress","inprogress") or (isinstance(g.get("period"),int) and g["period"]>0 and (clock(g.get("time")) is not None or "halftime" in status))
+          def score(g):
+              h,a=g.get("home_team_score"),g.get("visitor_team_score")
+              p=g.get("period"); c=clock(g.get("time"))
+              if not live(g) or not isinstance(h,int) or not isinstance(a,int) or not isinstance(p,int) or c is None: return None
+              margin=abs(h-a)
+              if c>(300 if p>4 else 720): return None
+              late=1 if p>4 else max(0,min(1,(p-1+(720-c)/720)/3.9))
+              # Close late games score highest; early games retain modest upside.
+              closeness=max(0,1-margin/(8+18*(1-late)))
+              result=100*(.72*closeness+.23*late+.05*(p>4))
+              if margin>=20 and p>=4: result=min(result,20)
+              if p>=4 and c<=120 and margin<=3: result=max(result,95)
+              return round(max(0,min(100,result)),1)
+          assert score(dict(status_state="live",period=4,time="1:00",home_team_score=100,visitor_team_score=98))>=95
+          assert score(dict(status_state="live",period=4,time="1:00",home_team_score=120,visitor_team_score=90))<=20
+          assert score(dict(status="Final",period=4,time="0:00",home_team_score=100,visitor_team_score=98)) is None
+          changes=defaultdict(list); observed=defaultdict(int); prev={}; gaps=[]; requests=[]; failures=0; last_success=None; latest=[]; states=defaultdict(int); missing_clock=0
+          for i in range(24):
+              start=time.monotonic()
+              try:
+                  req=urllib.request.Request(url,headers={"Authorization":key,"Accept":"application/json"})
+                  with urllib.request.urlopen(req,timeout=10) as res: payload=json.load(res)
+                  games=payload["data"]
+                  if payload.get("meta",{}).get("next_cursor") is not None: raise ValueError("Unexpected pagination")
+                  requests.append(round((time.monotonic()-start)*1000))
+                  now=time.monotonic()
+                  if last_success is not None: gaps.append(now-last_success)
+                  last_success=now
+                  latest=[]
+                  for g in games:
+                      states[str(g.get("status_state"))]+=1
+                      if not live(g):
+                          prev.pop(g["id"],None)
+                          continue
+                      gid=g["id"]; observed[gid]+=1
+                      sig=(g.get("period"),g.get("time"),g.get("home_team_score"),g.get("visitor_team_score"))
+                      if gid in prev and sig!=prev[gid][0]: changes[gid].append(round(now-prev[gid][1],1))
+                      # Timestamp of last observed change, not the underlying event.
+                      if gid not in prev or sig!=prev[gid][0]: prev[gid]=(sig,now)
+                      rating=score(g)
+                      if rating is None: missing_clock+=1; continue
+                      latest.append({"game":g["visitor_team"]["abbreviation"]+" @ "+g["home_team"]["abbreviation"],"score":rating,"period":g["period"],"clock":g["time"],"margin":abs(g["home_team_score"]-g["visitor_team_score"])})
+                  latest.sort(key=lambda x:-x["score"])
+                  print(json.dumps({"sample":i+1,"observed_at":datetime.now(timezone.utc).isoformat(),"live_games":len([g for g in games if live(g)]),"rankings":latest}),flush=True)
+              except Exception as e:
+                  failures+=1
+                  print(json.dumps({"sample":i+1,"error":type(e).__name__}),flush=True)
+              if i<23: time.sleep(max(0,15-(time.monotonic()-start)))
+          report={"samples":24,"successful_requests":len(requests),"failed_requests":failures,"median_http_ms":statistics.median(requests) if requests else None,"median_poll_gap_seconds":round(statistics.median(gaps),1) if gaps else None,"distinct_live_games":len(observed),"live_observations":sum(observed.values()),"unscorable_live_observations":missing_clock,"status_values":dict(states),"observed_change_intervals_seconds":{str(k):v for k,v in changes.items()},"latest_rankings":latest}
+          print(json.dumps(report),flush=True)
+          with open(os.environ["GITHUB_STEP_SUMMARY"],"a") as out:
+              out.write("# Live watchability sample audit\n\n")
+              out.write("Observed feed change intervals are NOT true event latency. Timeouts, breaks and unchanged scores can legitimately produce long gaps. A separate timestamped reference feed is needed to validate event latency. Scores are provisional.\n\n")
+              out.write("~~~json\n"+json.dumps(report,indent=2)+"\n~~~\n")
+          if not requests: raise SystemExit("No successful feed requests")
+          if not observed: print("INCONCLUSIVE: no live games observed",flush=True)
+          PY
