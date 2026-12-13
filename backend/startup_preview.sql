@@ -1,7 +1,8 @@
 -- Inert startup planner. No cron, profile mutation, dispatch, or collector activation.
 create table hoop_private.startup_control(
  id integer primary key check(id=1),enabled boolean not null default false,
- goat_verified boolean not null default false,last_started date
+ goat_verified boolean not null default false,last_started date,
+ managed_active boolean not null default false
 );
 insert into hoop_private.startup_control(id) values(1);
 alter table hoop_private.startup_control enable row level security;
