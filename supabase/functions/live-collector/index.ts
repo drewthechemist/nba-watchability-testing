@@ -35,11 +35,12 @@ function rate(g:Game){
  return {game_id:g.id,matchup:g.visitor_team.abbreviation+" @ "+g.home_team.abbreviation,score:Math.round(clamp(score)*10)/10,period:p,clock:g.time,home_score:h,away_score:a,reasons,critical:p>=4&&c<=120&&margin<=3};
 }
 function day(d:Date){return new Intl.DateTimeFormat("en-CA",{timeZone:"America/New_York",year:"numeric",month:"2-digit",day:"2-digit"}).format(d);}
-function snapshot(games:Game[],now:Date){
+function snapshot(games:Game[],now:Date,profile:unknown="trial"){
+ const activeDelay=profile==="goat"?5:15;
  const live=games.filter(active), rankings=live.map(rate).filter(x=>x!==null).sort((a,b)=>b.score-a.score||a.game_id-b.game_id);
  const upcoming=games.filter(g=>!g.postponed&&!active(g)&&! /final|cancel|suspend|postpon/i.test(g.status||"")).map(g=>Date.parse(g.datetime||"")).filter(t=>t>now.getTime());
  const nearest=upcoming.length?Math.min(...upcoming)-now.getTime():Infinity;
- const delay=live.length?(live.every(g=>/halftime/i.test(g.status||"")||/^half(?:time)?$/i.test(g.time||""))?60:15):nearest<120000?15:nearest<3600000?60:300;
+ const delay=live.length?(live.every(g=>/halftime/i.test(g.status||"")||/^half(?:time)?$/i.test(g.time||""))?60:activeDelay):nearest<120000?15:nearest<3600000?60:300;
  return {delay,payload:{schema:1,model:"live-v0.2",observed_at:now.toISOString(),live_games:live.length,unscorable:live.length-rankings.length,rankings,next_poll_seconds:delay}};
 }
 async function rpc(name:string,body:unknown){
@@ -69,7 +70,7 @@ if(import.meta.main)Deno.serve(async(req)=>{
   if(!r.ok)throw Error("upstream failed");
   const j=await r.json();
   if(!Array.isArray(j.data)||j.meta?.next_cursor!=null||new Set(j.data.map((g:Game)=>g.id)).size!==j.data.length||j.data.some((g:Game)=>!Number.isInteger(g.id)||typeof g.home_team?.abbreviation!=="string"||typeof g.visitor_team?.abbreviation!=="string"))throw Error("invalid slate");
-  const observed=new Date(),s=snapshot(j.data,observed);
+  const observed=new Date(),s=snapshot(j.data,observed,context.profile);
   const m=momentum(s.payload.rankings,context.history as History,observed.getTime()/1000,clock);
   let payload=context.enabled===true?{...s.payload,model:"live-v0.3",rankings:m.rankings}:s.payload;
   // Optional data cannot interrupt the base score feed.
