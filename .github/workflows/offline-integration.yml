@@ -120,3 +120,6 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f backend/goat_scheduler.sql
           psql -v ON_ERROR_STOP=1 -f backend/player_scheduler.sql
           psql -v ON_ERROR_STOP=1 -f backend/test_dual_scheduler.sql
+
+          psql -v ON_ERROR_STOP=1 -f backend/play_budget.sql
+          psql -v ON_ERROR_STOP=1 -f backend/test_play_budget.sql
