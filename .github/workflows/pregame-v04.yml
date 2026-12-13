@@ -55,9 +55,14 @@ jobs:
       - name: Validate data coverage and score slate
         env:
           BALLDONTLIE_API_KEY: ${{ secrets.BALLDONTLIE_API_KEY }}
+          HOOP_ANON_JWT: ${{ secrets.HOOP_ANON_JWT }}
+          HOOP_BUDGET_SECRET: ${{ secrets.HOOP_BUDGET_SECRET }}
         run: |
           python3 - <<'PY'
           import os,json,time,urllib.request,urllib.parse,statistics,math
+          import sys
+          sys.path.insert(0,"scripts")
+          from api_admission import admit
           from datetime import datetime,timedelta
           from zoneinfo import ZoneInfo
           from collections import defaultdict
@@ -70,6 +75,7 @@ jobs:
               rows=[]; cursors=set(); pages=0
               while True:
                   time.sleep(max(0,13-(time.monotonic()-last)))
+                  admit()
                   last=time.monotonic()
                   req=urllib.request.Request("https://api.balldontlie.io"+path+"?"+urllib.parse.urlencode(params,doseq=True),headers={"Authorization":key})
                   with urllib.request.urlopen(req,timeout=25) as res: p=json.load(res)
