@@ -395,6 +395,35 @@ function renderHotZone(rows){
  }
  if(focused)root.querySelector('[data-hot-game="'+Number(focused)+'"]')?.focus({preventScroll:true});
 }
+// Animate real changes only; never interpolate the authoritative numeric rating.
+function updateLiveCards(root,rows){
+ const motion=!window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+ const previous=new Map([...root.children].filter(c=>c.dataset.liveId).map(c=>[c.dataset.liveId,c]));
+ const boxes=new Map([...previous].map(([id,c])=>[id,c.getBoundingClientRect()]));
+ const cards=rows.map((g,i)=>{
+  const id=String(g.game_id),old=previous.get(id),c=liveCard(g,i===0);
+  c.dataset.liveId=id;c.dataset.rating=String(g.score);c.querySelector("button").dataset.game=id;
+  if(old&&old.isEqualNode(c))return old;
+  return c;
+ });
+ // Move existing unchanged elements only when necessary; keep their focus and identity.
+ for(let i=0;i<cards.length;i++)if(root.children[i]!==cards[i])root.insertBefore(cards[i],root.children[i]||null);
+ const keep=new Set(cards);for(const c of [...root.children])if(!keep.has(c))c.remove();
+ if(!motion)return;
+ for(const c of cards){
+  if(typeof c.animate!=="function")continue;
+  const id=c.dataset.liveId,before=boxes.get(id),old=previous.get(id);
+  if(before){const after=c.getBoundingClientRect(),dx=before.left-after.left,dy=before.top-after.top;
+   if(Math.abs(dx)+Math.abs(dy)>4&&Math.abs(dy)<800)c.animate([{transform:"translate("+dx+"px,"+dy+"px)"},{transform:"translate(0,0)"}],{duration:260,easing:"ease-out"});
+   if(old.dataset.rating!==c.dataset.rating){
+    const rating=c.querySelector(".score");
+    rating?.animate?.([{opacity:.65,transform:"scale(.97)"},{opacity:1,transform:"scale(1)"}],{duration:220,easing:"ease-out"});
+    const oldSegments=old.querySelectorAll(".heat-meter span"),segments=c.querySelectorAll(".heat-meter span");
+    segments.forEach((segment,i)=>{const prior=oldSegments[i];if(prior&&(prior.className!==segment.className||prior.style.cssText!==segment.style.cssText))segment.animate?.([{opacity:.4},{opacity:1}],{duration:250,easing:"ease-out"})});
+   }
+  }else if(previous.size)c.animate([{opacity:.65},{opacity:1}],{duration:180,easing:"ease-out"});
+ }
+}
 let previousSwitchAlert=null;
 function renderLive(){
  const root=el("live-list"),a=el("switch-advice"),status=el("live-status"),fresh=el("live-fresh");
@@ -440,7 +469,7 @@ function renderLive(){
  if(decisionFocus)a.querySelector('[data-decision="'+(decisionFocus==="switch"?"switch":"tune")+'"]')?.focus({preventScroll:true});
  // Preserve keyboard focus while refreshing controls.
  const focused=document.activeElement?.dataset?.game;
- root.replaceChildren(...rows.map((g,i)=>{const c=liveCard(g,i===0);c.querySelector("button").dataset.game=String(g.game_id);return c}));
+ updateLiveCards(root,rows);
  if(focused)root.querySelector('[data-game="'+Number(focused)+'"]')?.focus({preventScroll:true});
 }
 async function refreshLive(){
@@ -461,5 +490,5 @@ setInterval(()=>{if(!document.hidden&&selected==="live"&&Date.now()-lastLiveAtte
 setInterval(()=>{if(!document.hidden&&selected==="tonight"&&config?.url)refreshPregame()},60000);
 setInterval(()=>{if(!document.hidden&&selected==="live"&&liveSnapshot){const age=(Date.now()-Date.parse(liveSnapshot.observed_at))/1000;if(!Number.isFinite(age)||age< -5||age>liveFreshnessLimit(liveSnapshot.payload))renderLive();else el("live-fresh").textContent="Updated "+Math.max(0,Math.floor(age))+"s ago"}},1000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden){if(selected==="live")refreshLive();else if(selected==="tonight"&&config?.url)refreshPregame()}});
-const tabs=["tonight","live","replay"];function select(t){selected=t;if(t==="live")refreshLive();if(t==="replay")refreshReplay();if(t==="tonight"&&config?.url)refreshPregame();for(const k of tabs){el(k).classList.toggle("hidden",k!==t);el("tab-"+k).setAttribute("aria-selected",String(k===t));el("tab-"+k).tabIndex=k===t?0:-1}}for(const t of tabs){el("tab-"+t).addEventListener("click",()=>select(t));el("tab-"+t).addEventListener("keydown",e=>{if(!["ArrowLeft","ArrowRight","Home","End"].includes(e.key))return;e.preventDefault();const next=e.key==="Home"?0:e.key==="End"?2:(tabs.indexOf(t)+(e.key==="ArrowRight"?1:2))%3;select(tabs[next]);el("tab-"+tabs[next]).focus()})}select("tonight");load();
+const tabs=["tonight","live","replay"];function select(t){const changed=selected!==t;selected=t;if(t==="live")refreshLive();if(t==="replay")refreshReplay();if(t==="tonight"&&config?.url)refreshPregame();for(const k of tabs){el(k).classList.toggle("hidden",k!==t);el("tab-"+k).setAttribute("aria-selected",String(k===t));el("tab-"+k).tabIndex=k===t?0:-1}if(changed&&!window.matchMedia("(prefers-reduced-motion: reduce)").matches&&typeof el(t).animate==="function")el(t).animate([{opacity:.65,transform:"translateY(4px)"},{opacity:1,transform:"translateY(0)"}],{duration:180,easing:"ease-out"})}for(const t of tabs){el("tab-"+t).addEventListener("click",()=>select(t));el("tab-"+t).addEventListener("keydown",e=>{if(!["ArrowLeft","ArrowRight","Home","End"].includes(e.key))return;e.preventDefault();const next=e.key==="Home"?0:e.key==="End"?2:(tabs.indexOf(t)+(e.key==="ArrowRight"?1:2))%3;select(tabs[next]);el("tab-"+tabs[next]).focus()})}select("tonight");load();
 </script></body></html>
