@@ -113,6 +113,33 @@ def smoke():
     print("PASS: authenticated hosted dry run")
     submit({**pair,"live":{}},400)
     print("PASS: unexpected feed rejected")
+    # A synthetic attributed matchup is never submitted with dry_run=False.
+    from copy import deepcopy
+    from star_attribution import explain
+    tip=min(now+timedelta(minutes=30),datetime.combine(eastern+timedelta(days=1),datetime.min.time(),tzinfo=ZoneInfo("America/New_York"))-timedelta(seconds=1))
+    if tip<=now:raise RuntimeError("Run attributed smoke before end of Eastern service day")
+    roster={i:{"first_name":"Synthetic","last_name":str(i),"team":{"abbreviation":"BOS" if i<=2 else "NYK"}} for i in range(1,5)}
+    a=explain([(30,0,1),(20,1,2),(25,1,3),(15,1,4)],roster,{1:"out"},"BOS @ NYK",100)
+    row={"game_id":1,"matchup":"BOS @ NYK","score":62,"coverage_weight":100,"tipoff":tip.isoformat(),"components":{"competitive":80,"quality":70,"form":50,"close_tendency":50,"star_availability":a["component_score"],"market_competitiveness":70,"pace_proxy":60},"injury_notes":[],"injury_observed_at":at,"star_attribution":a}
+    attributed=deepcopy(pair)
+    attributed["pregame"]["complete_remaining_slate"]=True
+    attributed["pregame"]["predictions"]=[row]
+    validate("pregame",attributed["pregame"],now)
+    assert submit(attributed)=={"status":"validated","pregame":1,"replay":0}
+    print("PASS: hosted attribution dry run")
+    for key,value in [("team","LAL"),("marginal_rating_loss",99),("status","confirmed")]:
+        bad=deepcopy(attributed)
+        bad["pregame"]["predictions"][0]["star_attribution"]["players"][0][key]=value
+        submit(bad,400)
+    print("PASS: hosted invalid team, penalty and availability rejected")
+    legacy=deepcopy(attributed);del legacy["pregame"]["predictions"][0]["star_attribution"]
+    assert submit(legacy)=={"status":"validated","pregame":1,"replay":0}
+    print("PASS: hosted legacy prediction remains accepted")
+    spoiler=deepcopy(attributed)
+    spoiler["replay"]["predictions"]=[{"game_id":2,"matchup":"BOS @ NYK","date":str(eastern-timedelta(days=1)),"score":70,"coverage_weight":100,"star_attribution":a}]
+    submit(spoiler,400)
+    print("PASS: hosted replay attribution rejected")
+
 if __name__=="__main__":
     import sys
     if sys.argv[1:]==["--smoke"]:
