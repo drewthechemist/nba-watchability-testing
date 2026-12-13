@@ -1,6 +1,11 @@
 name: NBA model calibration v03
 on:
   workflow_dispatch:
+    inputs:
+      refresh_history:
+        description: Bypass historical cache and retrieve fresh records
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -11,6 +16,26 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
+      - name: Determine historical cache generation
+        id: cache_key
+        run: |
+          python3 - <<'PY'
+          import os
+          from datetime import datetime
+          from zoneinfo import ZoneInfo
+          d=datetime.now(ZoneInfo('America/New_York')).date()
+          season=d.year if d.month>=10 else d.year-1
+          with open(os.environ['GITHUB_OUTPUT'],'a') as f:
+              print(f'season={season}',file=f)
+              print(f'month={d:%Y-%m}',file=f)
+          PY
+      - name: Restore completed-season game cache
+        if: ${{ !inputs.refresh_history }}
+        uses: actions/cache/restore@v4
+        with:
+          path: .nba-history-cache
+          key: nba-game-fields-v1-${{ steps.cache_key.outputs.season }}-${{ steps.cache_key.outputs.month }}-standard
+          restore-keys: nba-game-fields-v1-${{ steps.cache_key.outputs.season }}-${{ steps.cache_key.outputs.month }}-
       - name: Evaluate chronological predictions
         env:
           BALLDONTLIE_API_KEY: ${{ secrets.BALLDONTLIE_API_KEY }}
@@ -23,9 +48,25 @@ jobs:
           key=os.environ["BALLDONTLIE_API_KEY"]
           today=datetime.now(ZoneInfo("America/New_York")).date()
           season=today.year if today.month>=10 else today.year-1
+          from pathlib import Path
+          cache=Path('.nba-history-cache'); cache.mkdir(exist_ok=True)
+          fields={'id','date','season','status','postponed','postseason','home_team_score','visitor_team_score','home_ot1','visitor_ot1'} | {f'{t}_q{i}' for t in ('home','visitor') for i in range(1,5)}
+          def compact(g):
+              return {**{k:g.get(k) for k in fields}, 'home_team':{'id':g['home_team']['id']}, 'visitor_team':{'id':g['visitor_team']['id']}}
+          def valid(rows,year):
+              return isinstance(rows,list) and len(rows)>=1000 and all(g['season']==year and g.get('id') is not None and g.get('date') and g['home_team']['id'] and g['visitor_team']['id'] for g in rows) and len({g['id'] for g in rows})==len(rows)
           last=0
           def fetch(year):
               global last
+              file=cache/f'{year}.json'
+              if year<season and file.exists():
+                  try:
+                      rows=json.loads(file.read_text())
+                      if valid(rows,year):
+                          print(json.dumps({'season':year,'rows':len(rows),'source':'cache'}),flush=True)
+                          return rows
+                  except (ValueError,TypeError,KeyError,OSError): pass
+                  file.unlink(missing_ok=True)
               rows=[]; seen=set(); params={"seasons[]":year,"per_page":100}
               for page in range(30):
                   time.sleep(max(0,13-(time.monotonic()-last))); last=time.monotonic()
@@ -37,7 +78,10 @@ jobs:
                   seen.add(c); params["cursor"]=c
               else: raise RuntimeError("Pagination limit")
               assert len({g["id"] for g in rows})==len(rows)
-              print(json.dumps({"season":year,"rows":len(rows)}),flush=True)
+              print(json.dumps({"season":year,"rows":len(rows),"source":"api"}),flush=True)
+              rows=[compact(g) for g in rows]
+              if year<season and valid(rows,year):
+                  tmp=file.with_suffix(".tmp"); tmp.write_text(json.dumps(rows,separators=(",",":"))); tmp.replace(file)
               return rows
           games=fetch(season-3)+fetch(season-2)+fetch(season-1)+fetch(season)
           assert len({g["id"] for g in games})==len(games)
@@ -140,3 +184,9 @@ jobs:
                       out.write("| "+" | ".join(str(r[k]) for k in ("model","days","close_pct","baseline_close_pct","mean_margin","baseline_margin","proxy_lift","proxy_lift_ci"))+" |\n")
               out.write("\nPrior and recent seasons are development checks, not untouched tests. Bootstrap assumes independent days; no historical odds, injuries or fan ratings. Fixed margin model parameters are provisional.\n")
           PY
+      - name: Save completed-season game cache
+        if: ${{ success() }}
+        uses: actions/cache/save@v4
+        with:
+          path: .nba-history-cache
+          key: nba-game-fields-v1-${{ steps.cache_key.outputs.season }}-${{ steps.cache_key.outputs.month }}-${{ inputs.refresh_history && github.run_id || 'standard' }}
