@@ -1,0 +1,37 @@
+name: Offline star attribution validation
+on:
+  push:
+    paths:
+      - 'scripts/star_attribution.py'
+      - '.github/workflows/pregame-v04.yml'
+      - '.github/workflows/star-attribution-tests.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  attribution:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Run offline scoring tests
+        run: |
+          python3 scripts/star_attribution.py
+          python3 scripts/injury_notes.py
+          python3 scripts/availability_adjustment.py
+          python3 scripts/official_availability.py
+      - name: Verify embedded prediction script compiles
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import textwrap
+          text=Path(".github/workflows/pregame-v04.yml").read_text()
+          code=text.split("      - name: Validate data coverage and score slate",1)[1].split("python3 - <<'PY'\n",1)[1].split("\n          PY",1)[0]
+          compile(textwrap.dedent(code),"pregame-v04","exec")
+          print("PASS: prediction workflow Python syntax")
+          PY
