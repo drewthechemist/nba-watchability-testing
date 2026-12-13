@@ -1,0 +1,65 @@
+// Dedicated publishing boundary: never accepts live feeds or arbitrary database operations.
+const obj=(x:unknown):x is Record<string,any>=>typeof x==="object"&&x!==null&&!Array.isArray(x);
+const exact=(x:unknown,keys:string[])=>obj(x)&&Object.keys(x).length===keys.length&&keys.every(k=>Object.hasOwn(x,k));
+const number=(x:unknown,min:number,max:number)=>typeof x==="number"&&Number.isFinite(x)&&x>=min&&x<=max;
+const timestamp=(x:unknown)=>typeof x==="string"&&/(?:Z|[+-]\d\d:\d\d)$/.test(x)?Date.parse(x):NaN;
+const day=(n:number)=>new Intl.DateTimeFormat("en-CA",{timeZone:"America/New_York",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(n));
+const dateonly=(x:unknown)=>typeof x==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(x)&&Number.isFinite(Date.parse(x))&&new Date(Date.parse(x)).toISOString().slice(0,10)===x;
+export function validate(kind:string,p:any,now=Date.now()){
+ const pre=kind==="pregame";
+ if(!pre&&kind!=="replay")return false;
+ if(!exact(p,["schema","captured_at","model","predictions",...(pre?["date","complete_remaining_slate"]:[])])||p.schema!==1||p.model!==(pre?"v0.4":"replay-v0.1"))return false;
+ const at=timestamp(p.captured_at),age=now-at;
+ if(!Number.isFinite(age)||age< -5000||age>(pre?86400000:172800000))return false;
+ const eastern=day(at);
+ if(pre&&(p.date!==eastern||eastern!==day(now)||typeof p.complete_remaining_slate!=="boolean"))return false;
+ if(!Array.isArray(p.predictions)||p.predictions.length>200||(pre&&p.predictions.length&&!p.complete_remaining_slate))return false;
+ const ids=new Set();
+ for(const r of p.predictions){
+  if(!exact(r,["game_id","matchup","score","coverage_weight",...(pre?["tipoff","components","injury_notes","injury_observed_at"]:["date"])]))return false;
+  if(!Number.isSafeInteger(r.game_id)||r.game_id<=0||ids.has(r.game_id)||typeof r.matchup!=="string"||! /^[A-Z]{2,4} @ [A-Z]{2,4}$/.test(r.matchup)||!number(r.score,0,100)||!Number.isInteger(r.coverage_weight)||!number(r.coverage_weight,1,100))return false;
+  ids.add(r.game_id);
+  if(!pre){
+   if(!dateonly(r.date)||r.date>=eastern||Date.parse(eastern)-Date.parse(r.date)>7*86400000)return false;
+   continue;
+  }
+  if(!(timestamp(r.tipoff)>at)||day(timestamp(r.tipoff))!==eastern)return false;
+  const required=["competitive","quality","form","close_tendency"],allowed=[...required,"market_competitiveness","star_availability","pace_proxy"];
+  if(!obj(r.components)||!required.every(k=>Object.hasOwn(r.components,k))||Object.entries(r.components).some(([k,v])=>!allowed.includes(k)||!number(v,0,100)))return false;
+  const observed=timestamp(r.injury_observed_at);
+  if(!Number.isFinite(observed)||observed>at||!Array.isArray(r.injury_notes)||r.injury_notes.length>4)return false;
+  for(const n of r.injury_notes){
+   if(!exact(n,["name","team","status","source","observed_at","game_specific"])||n.game_specific!==false||n.source!=="BALLDONTLIE injury feed"||!["out","questionable","doubtful","probable","injured"].includes(n.status)||!r.matchup.split(" @ ").includes(n.team)||typeof n.name!=="string"||!n.name.trim()||n.name.length>100||/[\x00-\x1f]/.test(n.name)||timestamp(n.observed_at)!==observed)return false;
+  }
+ }
+ return new TextEncoder().encode(JSON.stringify(p)).length<250000;
+}
+const env=(k:string)=>Deno.env.get(k)||"";
+async function equalSecret(a:string,b:string){
+ const enc=new TextEncoder();
+ const x=new Uint8Array(await crypto.subtle.digest("SHA-256",enc.encode(a)));
+ const y=new Uint8Array(await crypto.subtle.digest("SHA-256",enc.encode(b)));
+ let diff=0;for(let i=0;i<x.length;i++)diff|=x[i]^y[i];return diff===0;
+}
+const reply=(status:number,body:unknown)=>Response.json(body,{status});
+if(import.meta.main)Deno.serve(async req=>{
+ if(req.method!=="POST")return reply(405,{error:"method"});
+ const secret=env("HOOP_PUBLISH_SECRET"),provided=req.headers.get("x-publish-secret")||"";
+ if(secret.length<32||provided.length>512||!await equalSecret(secret,provided))return reply(401,{error:"unauthorized"});
+ try{
+  // Stream limit avoids loading arbitrary large request bodies.
+  const reader=req.body?.getReader();if(!reader)return reply(400,{error:"body"});
+  const chunks:Uint8Array[]=[];let size=0;
+  while(true){const {done,value}=await reader.read();if(done)break;size+=value.length;if(size>510000){await reader.cancel();return reply(413,{error:"size"});}chunks.push(value);}
+  const bytes=new Uint8Array(size);let offset=0;for(const c of chunks){bytes.set(c,offset);offset+=c.length;}
+  const b=JSON.parse(new TextDecoder().decode(bytes));
+  if(!exact(b,["pregame","replay","dry_run"])||typeof b.dry_run!=="boolean"||!validate("pregame",b.pregame)||!validate("replay",b.replay))return reply(400,{error:"invalid feeds"});
+  if(b.dry_run)return reply(200,{status:"validated",pregame:b.pregame.predictions.length,replay:b.replay.predictions.length});
+  if(env("HOOP_PUBLISH_WRITES")!=="true")return reply(403,{error:"writes disabled"});
+  const key=env("SUPABASE_SERVICE_ROLE_KEY"),base=env("SUPABASE_URL");
+  if(!key||!base)return reply(503,{error:"configuration"});
+  const r=await fetch(base+"/rest/v1/rpc/hoop_publish_pair",{method:"POST",headers:{apikey:key,Authorization:"Bearer "+key,"Content-Type":"application/json"},body:JSON.stringify({p_pregame:b.pregame,p_replay:b.replay}),signal:AbortSignal.timeout(8000)});
+  if(!r.ok)return reply(503,{error:"publication failed"});
+  return reply(200,{status:"published",result:await r.json()});
+ }catch{return reply(400,{error:"request failed"});}
+});
