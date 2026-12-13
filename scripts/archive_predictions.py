@@ -1,4 +1,4 @@
-"""Collect only successful main-branch manual pregame runs; never extract executable files."""
+"""Collect only successful main-branch manual or scheduled pregame runs; never extract executable files."""
 import os,json,subprocess,tempfile,zipfile
 from pathlib import Path
 from datetime import datetime
@@ -11,7 +11,7 @@ def api(path):
 def write(path,data):
     path.write_text(json.dumps(data,indent=2,sort_keys=True)+"\n")
 repo=os.environ["REPO"]
-runs=api(f"repos/{repo}/actions/workflows/pregame-v04.yml/runs?branch=main&status=success&event=workflow_dispatch&per_page=100")["workflow_runs"]
+runs=[r for event in ("workflow_dispatch","schedule") for r in api(f"repos/{repo}/actions/workflows/pregame-v04.yml/runs?branch=main&status=success&event={event}&per_page=100")["workflow_runs"] if r["event"]==event and r["head_branch"]=="main" and r["conclusion"]=="success"]
 outcome_file=internal/"outcomes.json"
 outcomes={g["id"]:g for g in json.loads(outcome_file.read_text())} if outcome_file.exists() else {}
 latest_outcome=internal/"outcome_watermark.json"
