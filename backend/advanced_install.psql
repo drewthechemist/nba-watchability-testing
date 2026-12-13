@@ -1,0 +1,31 @@
+\set ON_ERROR_STOP on
+-- Operator-only: inert installation, no profile switch. Run with psql.
+begin;
+do $guard$ begin
+ perform 1 from hoop_private.scheduler where id=1 and not enabled for update;
+ if not found then raise exception 'scheduler not in standby'; end if;
+ perform 1 from public.hoop_collector where id=1 and not enabled and lease_until<=clock_timestamp() for update;
+ if not found then raise exception 'collector not in standby'; end if;
+ perform 1 from public.hoop_observation_control where id=1 and not enabled for update;
+ if not found then raise exception 'archive not in standby'; end if;
+ if (select count(*) from cron.job where jobname='hoop_live_dispatch' and not active)<>1 then raise exception 'cron not in standby'; end if;
+ perform 1 from public.hoop_api_budget where id=1 and max_requests<=1800 for update;
+ if not found then raise exception 'unexpected budget'; end if;
+ if to_regprocedure('hoop_private.budget_delay(integer,integer,double precision,boolean)') is null then raise exception 'missing pacing function'; end if;
+end $guard$;
+\ir admission_profiles.sql
+\ir goat_cadence.sql
+\ir goat_context.sql
+\ir player_collector.sql
+\ir identity_cache.sql
+\ir player_admission.sql
+\ir player_scheduler.sql
+\ir play_budget.sql
+\ir play_admission.sql
+\ir play_context.sql
+\ir play_history_read.sql
+\ir play_scheduler.sql
+\ir goat_scheduler.sql
+\ir live_shutdown.sql
+\ir goat_dispatch_tick.sql
+commit;
