@@ -1,7 +1,7 @@
 """Publish only derived, fresh pregame and replay feeds; never deploy website.
 Uses the dedicated authenticated feed gateway; no database administrator key.
 """
-import os,json,urllib.request,urllib.parse,re
+import os,json,urllib.request,urllib.parse,re,time
 from datetime import datetime,timezone,date,timedelta
 from zoneinfo import ZoneInfo
 from pathlib import Path
@@ -53,11 +53,24 @@ def submit(pair,expected=200,secret=None):
     secret=os.environ["HOOP_PUBLISH_SECRET"] if secret is None else secret
     if not key or not secret:raise SystemExit("Missing gateway credentials")
     req=urllib.request.Request(GATEWAY,data=json.dumps(pair,allow_nan=False).encode(),headers={"apikey":key,"Authorization":"Bearer "+key,"x-publish-secret":secret,"Content-Type":"application/json"},method="POST")
-    try:
-        with urllib.request.urlopen(req,timeout=25) as r:status=r.status; body=json.load(r)
-    except urllib.error.HTTPError as e:status=e.code;body={}
-    if status!=expected:raise RuntimeError(f"Gateway returned HTTP {status}; expected {expected}")
-    return body
+    # Retrying is safe only for explicitly read-only validation requests.
+    attempts=3 if pair.get("dry_run") is True else 1
+    for attempt in range(attempts):
+        try:
+            with urllib.request.urlopen(req,timeout=25) as r:status=r.status; body=json.load(r)
+        except urllib.error.HTTPError as e:
+            status=e.code;body={}
+        except (TimeoutError,urllib.error.URLError) as exc:
+            if attempt+1==attempts:raise
+            print(f"Dry-run transport failure ({type(exc).__name__}); retry {attempt+2}/{attempts}",flush=True)
+            time.sleep(2**attempt)
+            continue
+        if status==expected:return body
+        if status in (502,503,504) and attempt+1<attempts:
+            print(f"Dry-run gateway HTTP {status}; retry {attempt+2}/{attempts}",flush=True)
+            time.sleep(2**attempt)
+            continue
+        raise RuntimeError(f"Gateway returned HTTP {status}; expected {expected}")
 def smoke():
     now=datetime.now(timezone.utc)
     at=now.isoformat()
