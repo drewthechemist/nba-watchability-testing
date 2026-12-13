@@ -1,0 +1,113 @@
+name: NBA scoring validation
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: nba-api-validation
+  cancel-in-progress: false
+jobs:
+  scoring:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Validate data coverage and score slate
+        env:
+          BALLDONTLIE_API_KEY: ${{ secrets.BALLDONTLIE_API_KEY }}
+        run: |
+          python3 - <<'PY'
+          import os,json,time,urllib.request,urllib.parse,statistics,math
+          from datetime import datetime,timedelta
+          from zoneinfo import ZoneInfo
+          from collections import defaultdict
+          key=os.environ["BALLDONTLIE_API_KEY"]
+          today=datetime.now(ZoneInfo("America/New_York")).date()
+          season=today.year if today.month>=10 else today.year-1
+          last=0
+          def fetch(path,params,limit=100):
+              global last
+              rows=[]; cursors=set(); pages=0
+              while True:
+                  time.sleep(max(0,13-(time.monotonic()-last)))
+                  last=time.monotonic()
+                  req=urllib.request.Request("https://api.balldontlie.io"+path+"?"+urllib.parse.urlencode(params,doseq=True),headers={"Authorization":key})
+                  with urllib.request.urlopen(req,timeout=25) as res: p=json.load(res)
+                  assert isinstance(p["data"],list)
+                  rows.extend(p["data"]); pages+=1
+                  c=p.get("meta",{}).get("next_cursor")
+                  if c is None: break
+                  if c in cursors or pages>=limit: raise RuntimeError("Pagination incomplete: "+path)
+                  cursors.add(c); params={**params,"cursor":c}
+              print(json.dumps({"endpoint":path,"rows":len(rows),"pages":pages}),flush=True)
+              return rows
+          games=fetch("/v1/games",{"seasons[]":season,"per_page":100})
+          standings=fetch("/v1/standings",{"season":season})
+          roster=fetch("/v1/players/active",{"per_page":100})
+          injuries=fetch("/v1/player_injuries",{"per_page":100})
+          stats=fetch("/v1/stats",{"start_date":str(today-timedelta(days=14)),"end_date":str(today-timedelta(days=1)),"per_page":100},limit=75)
+          teams={x["team"]["id"]:x for x in standings}
+          assert len(teams)==30,"Expected 30 standings teams"
+          assert len({g["id"] for g in games})==len(games),"Duplicate games"
+          assert len({p["id"] for p in roster})==len(roster),"Duplicate active players"
+          hist=defaultdict(list); elo=defaultdict(lambda:1500.)
+          for g in sorted(games,key=lambda x:(x["date"],x.get("datetime") or "",x["id"])):
+              if g["date"][:10]>=str(today) or g.get("postponed") or g.get("status")!="Final": continue
+              h,a=g["home_team"]["id"],g["visitor_team"]["id"]
+              hs,as_=g["home_team_score"],g["visitor_team_score"]
+              if not hs or not as_: continue
+              hist[h].append(hs-as_); hist[a].append(as_-hs)
+              e=1/(1+10**((elo[a]-elo[h]-55)/400))
+              d=20*((1 if hs>as_ else 0)-e)
+              elo[h]+=d; elo[a]-=d
+          active={p["id"]:p for p in roster}
+          injury={x["player"]["id"]:str(x.get("status","")).lower() for x in injuries}
+          player=defaultdict(list); possessions=defaultdict(lambda:[0,0,0,0,0])
+          for s in stats:
+              pid=s["player"]["id"]; tid=s["team"]["id"]; gid=s["game"]["id"]
+              if s["game"]["date"][:10]>=str(today): continue
+              vals=[s.get(k) for k in ("pts","reb","ast","stl","blk","turnover")]
+              if pid in active and all(isinstance(v,(int,float)) for v in vals) and s.get("min") not in (None,"0","00:00","0:00"):
+                  p,r,a,st,b,t=vals
+                  player[pid].append(p+.7*r+1.2*a+1.5*st+1.5*b-t)
+              vals=[s.get(k) for k in ("fga","fta","oreb","turnover","pts")]
+              if all(isinstance(v,(int,float)) for v in vals):
+                  for i,v in enumerate(vals): possessions[(tid,gid)][i]+=v
+          pace=defaultdict(list)
+          for (tid,gid),(fga,fta,oreb,tov,pts) in possessions.items():
+              n=fga+.44*fta-oreb+tov
+              if 70<=n<=140: pace[tid].append(n)
+          stars=defaultdict(list)
+          for pid,values in player.items():
+              if len(values)<3: continue
+              tid=active[pid]["team"]["id"]
+              status=injury.get(pid,"")
+              factor=0 if status in ("out","injured") else .5 if status=="questionable" else .75 if status=="doubtful" else 1
+              stars[tid].append(statistics.mean(values)*factor)
+          def clamp(x): return max(0,min(100,x))
+          slate=[]
+          for g in games:
+              if g["date"][:10]!=str(today) or g.get("postponed"): continue
+              h,a=g["home_team"]["id"],g["visitor_team"]["id"]
+              if h not in teams or a not in teams or not hist[h] or not hist[a]: continue
+              prob=1/(1+10**((elo[a]-elo[h]-55)/400))
+              factors={"competitive":100*(1-2*abs(prob-.5)),"quality":clamp(50+(elo[h]+elo[a]-3000)/8),"form":clamp(50+(statistics.mean(hist[h][-10:])+statistics.mean(hist[a][-10:]))*2)}
+              weights={"competitive":40,"quality":25,"form":10}
+              if len(stars[h])>=2 and len(stars[a])>=2:
+                  factors["star_availability"]=clamp(sum(sorted(stars[h],reverse=True)[:2]+sorted(stars[a],reverse=True)[:2])/1.5)
+                  weights["star_availability"]=20
+              if pace[h] and pace[a]:
+                  factors["pace_proxy"]=clamp(50+(statistics.mean(pace[h])+statistics.mean(pace[a])-200)*2)
+                  weights["pace_proxy"]=5
+              score=sum(factors[k]*w for k,w in weights.items())/sum(weights.values())
+              slate.append({"matchup":g["visitor_team"]["abbreviation"]+" @ "+g["home_team"]["abbreviation"],"score":round(score,1),"coverage_weight":sum(weights.values()),"components":{k:round(v,1) for k,v in factors.items()}})
+          report={"season":season,"date":str(today),"season_games":len(games),"completed_games_before_today":sum(map(len,hist.values()))//2,"standings_teams":len(teams),"active_players":len(roster),"injury_records":len(injuries),"player_stat_rows":len(stats),"teams_with_pace_proxy":len(pace),"rankings":sorted(slate,key=lambda x:-x["score"])}
+          print(json.dumps(report),flush=True)
+          with open(os.environ["GITHUB_STEP_SUMMARY"],"a") as out:
+              out.write("# Preliminary watchability scoring (unvalidated)\n\n")
+              out.write("Date: "+str(today)+"\n\n")
+              for k,v in report.items():
+                  if k!="rankings": out.write(f"- {k}: {v}\n")
+              out.write("\n| Game | Score | Input coverage |\n|---|---:|---:|\n")
+              for x in report["rankings"]: out.write(f"| {x['matchup']} | {x['score']} | {x['coverage_weight']}% |\n")
+              out.write("\nExploratory scores only. Current injuries and rosters are not historical snapshots. Pace is a possession proxy, not overtime-adjusted. Missing optional inputs are reweighted. No rivalry or playoff-stakes model yet.\n")
+          PY
