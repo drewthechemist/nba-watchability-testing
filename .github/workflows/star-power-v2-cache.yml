@@ -15,6 +15,7 @@ jobs:
           persist-credentials: false
       - run: python3 scripts/test_star_history.py
       - run: python3 scripts/star_injury_sensitivity.py --test
+      - run: python3 scripts/star_power_hybrid.py --test
       - name: Determine season
         id: season
         run: |
@@ -40,6 +41,7 @@ jobs:
           if [ -f ".nba-player-cache/$SEASON.json" ]; then
             python3 scripts/reconstruct_star_history.py ".nba-player-cache/$SEASON.json" | tee star-power-history.json
             python3 scripts/star_injury_sensitivity.py ".nba-player-cache/$SEASON.json" | tee star-power-injury-sensitivity.json
+            python3 scripts/star_power_hybrid.py ".nba-player-cache/$SEASON.json" | tee star-power-hybrid.json
           else
             echo '{"status":"cache_unavailable","games":0}' | tee star-power-history.json
           fi
@@ -49,4 +51,5 @@ jobs:
           path: |
             star-power-history.json
             star-power-injury-sensitivity.json
+            star-power-hybrid.json
           retention-days: 7
