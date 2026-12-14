@@ -24,9 +24,9 @@ function achievement(reason){
  return {name,events};
 }
 
-export function candidates({pregame,live,replay,now=Date.now(),sent=[]}={}){
+export function candidates({pregame,live,replay,now=Date.now(),sent=[],linkPolicy="none"}={}){
  const out=[],seen=new Set(sent),today=day(now),yesterday=new Date(Date.parse(today+"T12:00:00Z")-86400000).toISOString().slice(0,10);
- const add=(id,kind,body,graphic)=>{const text=body+"\n\n"+URL;if(!seen.has(id)&&[...text].length<=280){seen.add(id);out.push({id,kind,text,graphic,mode:"dry-run"})}};
+ const add=(id,kind,body,graphic)=>{const text=body+((linkPolicy==="guide-only"&&kind==="watch-guide")||linkPolicy==="all"?"\n\n"+URL:"");if(!seen.has(id)&&[...text].length<=280){seen.add(id);out.push({id,kind,text,graphic,mode:"dry-run"})}};
  const p=pregame?.payload;
  if(p?.date===today&&p.complete_remaining_slate===true&&fresh(p.captured_at,now,86400000)&&Array.isArray(p.predictions)){
   const rows=sort(p.predictions.filter(g=>valid(g)&&Date.parse(g.tipoff)>now)).slice(0,3);
