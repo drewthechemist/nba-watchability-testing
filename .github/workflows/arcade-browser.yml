@@ -27,7 +27,8 @@ jobs:
           from playwright.sync_api import sync_playwright, expect
           from datetime import datetime, timedelta, timezone
           from zoneinfo import ZoneInfo
-          import json, struct
+          import json, struct, os
+          os.makedirs('live-review',exist_ok=True)
           now = datetime.now(timezone.utc)
           today = now.astimezone(ZoneInfo("America/New_York")).date()
           iso = lambda x: x.isoformat()
@@ -307,6 +308,32 @@ jobs:
                       expect(page.locator("#hot-zone")).to_be_hidden()
                       expect(page.locator("#live-list article")).to_have_count(0)
                       expect(page.locator("#live-list .empty-state")).to_contain_text("Waiting for fresh live data")
+
+                      # Crowded slate: actual DOM, three distinct observations, long team names.
+                      page.evaluate("""() => {
+                        resetHeat();
+                        const t=Date.now()-30000;
+                        const pairs=["BOS @ NYK","LAL @ GSW","OKC @ DEN","MIN @ POR","MIA @ CLE","PHI @ MIL","SAS @ HOU","LAC @ SAC"];
+                        for(let phase=0;phase<3;phase++){
+                          const rows=pairs.map((matchup,i)=>({game_id:100+i,matchup,score:phase===2&&i===7?99:94-i*4+phase,critical:i===7&&phase===2,period:4,clock:"1:10",home_score:101,away_score:100,reasons:["Competitive game","Multiple lead changes","Close game","Late game"]}));
+                          liveSnapshot={observed_at:new Date(t+phase*15000).toISOString(),payload:{rankings:rows,live_games:8,next_poll_seconds:15}};
+                          renderLive();
+                        }
+                      }""")
+                      expect(page.locator("#live-list article")).to_have_count(8)
+                      expect(page.locator("#live-list article").first).to_have_attribute("data-live-id","107")
+                      expect(page.locator("#live-list .intensity-history")).to_have_count(8)
+                      expect(page.locator("#live-list .biggest-mover")).to_have_count(1)
+                      expect(page.locator("#live-list .leader-change")).to_have_count(1)
+                      assert page.evaluate("Array.from(el('live-list').querySelectorAll('article')).every((c,i)=>c.querySelector('.live-rank').textContent==='#'+(i+1))"), "Incorrect crowded slate ranks"
+                      assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), ("overflow",width,"eight-game slate")
+                      page.wait_for_timeout(450)
+                      page.evaluate("window.scrollTo(0,0)")
+                      page.screenshot(path=f"live-review/{engine.name}-{width}.png",full_page=True,animations="disabled")
+                      page.evaluate("""() => {liveSnapshot={...liveSnapshot,observed_at:new Date(Date.now()-90000).toISOString()};renderLive()}""")
+                      expect(page.locator("#live-list .intensity-history")).to_have_count(0)
+                      expect(page.locator("#live-fresh.live-active")).to_have_count(0)
+
                       page.locator("#tab-replay").click()
                       expect(page.locator("#replay-list article")).to_have_count(1)
                       expect(page.locator("#replay-list")).to_contain_text("96.3")
@@ -325,3 +352,10 @@ jobs:
                       context.close()
                   browser.close()
           PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: live-layout-review
+          path: live-review/
+          retention-days: 7
+          if-no-files-found: warn
