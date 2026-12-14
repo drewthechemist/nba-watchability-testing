@@ -2,7 +2,7 @@ name: Adaptive injury offline validation
 on:
   push:
     branches: [adaptive-injury-v1]
-    paths: ['scripts/adaptive_injuries.py','scripts/test_adaptive_injuries.py','.github/workflows/adaptive-injury-test.yml']
+    paths: ['scripts/adaptive_injuries.py','scripts/test_adaptive_injuries.py','supabase/adaptive-injury/**','.github/workflows/adaptive-injury-test.yml']
 permissions:
   contents: read
 jobs:
@@ -14,3 +14,7 @@ jobs:
       - run: python3 scripts/test_adaptive_injuries.py
       - run: python3 scripts/star_attribution.py
       - run: python3 scripts/injury_notes.py
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - run: deno test supabase/adaptive-injury/feed-publisher.test.ts
