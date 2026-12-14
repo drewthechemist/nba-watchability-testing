@@ -7,8 +7,9 @@ begin
  select * into cfg from hoop_private.startup_control where id=1 for update;
  if cfg.managed_active then
  r:=hoop_private.maintain_scheduled_live();
- if r not in ('operating','collector backoff') then return r;end if;
+ if r not in ('operating','collector backoff') then perform hoop_private.finalize_transport_drain();return r;end if;
  else
+ perform hoop_private.finalize_transport_drain();
  if not cfg.enabled then return 'disabled';end if;
  r:=hoop_private.start_scheduled_live();
  if r<>'armed' then return r;end if;

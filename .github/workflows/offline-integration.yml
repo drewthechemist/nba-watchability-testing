@@ -195,6 +195,8 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f backend/maintain_scheduled_live.sql
           psql -v ON_ERROR_STOP=1 -f backend/test_maintain_scheduled_live.sql
 
+          psql -v ON_ERROR_STOP=1 -f backend/finalize_transport_drain.sql
+          psql -v ON_ERROR_STOP=1 -f backend/test_finalize_transport_drain.sql
           psql -v ON_ERROR_STOP=1 -f backend/automatic_tick.sql
           psql -v ON_ERROR_STOP=1 -f backend/test_automatic_tick.sql
           psql -v ON_ERROR_STOP=1 -f backend/test_automatic_lifecycle.sql
