@@ -27,7 +27,8 @@ jobs:
           from playwright.sync_api import sync_playwright, expect
           from datetime import datetime, timedelta, timezone
           from zoneinfo import ZoneInfo
-          import json, struct
+          import json, struct, os
+          os.makedirs('live-review',exist_ok=True)
           now = datetime.now(timezone.utc)
           today = now.astimezone(ZoneInfo("America/New_York")).date()
           iso = lambda x: x.isoformat()
@@ -120,6 +121,34 @@ jobs:
                       expect(page.locator('#live-list [data-live-id="2"] .heat-signal')).to_contain_text("Heating up")
                       expect(page.locator('#live-list [data-live-id="1"] .heat-signal')).to_contain_text("Cooling down")
                       expect(page.locator('#live-list [data-live-id="2"] .rank-move')).to_contain_text("1 rank")
+                      expect(page.locator('#live-list [data-live-id="2"] .rank-move.up')).to_have_count(1)
+                      expect(page.locator('#live-list [data-live-id="1"] .rank-move.down')).to_have_count(1)
+                      expect(page.locator('#live-list [data-live-id="2"] .live-rank')).to_have_text("#1")
+                      expect(page.locator('#live-list [data-live-id="1"] .live-rank')).to_have_text("#2")
+                      expect(page.locator('#live-list [data-live-id="2"] .leader-change')).to_have_text("NEW #1")
+                      expect(page.locator("#live-fresh")).to_have_class("small live-active")
+                      expect(page.locator('#live-list [data-live-id="2"] .biggest-mover')).to_have_count(1)
+                      page.evaluate("""() => {
+                        const t=Date.now()-35000;
+                        resetHeat();
+                        const g={game_id:900,matchup:"BOS @ NYK",score:70,critical:false,period:3,clock:"4:10",home_score:75,away_score:70,reasons:["Competitive game"]};
+                        observeHeat([g],new Date(t).toISOString());
+                        observeHeat([{...g,score:80}],new Date(t+15000).toISOString());
+                        observeHeat([{...g,score:90}],new Date(t+30000).toISOString());
+                        const history= intensityHistory({...g,score:90});
+                        if(!history || history.querySelector("polyline").getAttribute("points").split(" ").length!==3)throw Error("Missing history points");
+                        observeHeat([{...g,score:99}],new Date(t+30000).toISOString());
+                        if(heatHistory.get(900).length!==3)throw Error("Duplicate history sample");
+                        observeHeat([g],new Date(t+80000).toISOString());
+                        if(intensityHistory(g)!==null)throw Error("History spans stale gap");
+                        resetHeat();
+                      }""")
+
+                      expect(page.locator('#live-list [data-live-id="1"] .leader-change')).to_have_count(0)
+                      assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), ("overflow",width,"live reorder")
+                      if width != 430:
+                          assert page.evaluate("el('live-list').getAnimations({subtree:true}).length === 0"), "Unexpected reduced-motion animation"
+
                       expect(page.locator("#switch-advice .switch-banner")).to_have_text("CLUTCH SWITCH ALERT")
                       page.locator("#switch-advice .switch-cta").click()
                       expect(page.locator('#live-list [data-game="2"]')).to_have_attribute("aria-pressed","true")
@@ -279,6 +308,32 @@ jobs:
                       expect(page.locator("#hot-zone")).to_be_hidden()
                       expect(page.locator("#live-list article")).to_have_count(0)
                       expect(page.locator("#live-list .empty-state")).to_contain_text("Waiting for fresh live data")
+
+                      # Crowded slate: actual DOM, three distinct observations, long team names.
+                      page.evaluate("""() => {
+                        resetHeat();
+                        const t=Date.now()-30000;
+                        const pairs=["BOS @ NYK","LAL @ GSW","OKC @ DEN","MIN @ POR","MIA @ CLE","PHI @ MIL","SAS @ HOU","LAC @ SAC"];
+                        for(let phase=0;phase<3;phase++){
+                          const rows=pairs.map((matchup,i)=>({game_id:100+i,matchup,score:phase===2&&i===7?99:94-i*4+phase,critical:i===7&&phase===2,period:4,clock:"1:10",home_score:101,away_score:100,reasons:["Competitive game","Multiple lead changes","Close game","Late game"]}));
+                          liveSnapshot={observed_at:new Date(t+phase*15000).toISOString(),payload:{rankings:rows,live_games:8,next_poll_seconds:15}};
+                          renderLive();
+                        }
+                      }""")
+                      expect(page.locator("#live-list article")).to_have_count(8)
+                      expect(page.locator("#live-list article").first).to_have_attribute("data-live-id","107")
+                      expect(page.locator("#live-list .intensity-history")).to_have_count(8)
+                      expect(page.locator("#live-list .biggest-mover")).to_have_count(1)
+                      expect(page.locator("#live-list .leader-change")).to_have_count(1)
+                      assert page.evaluate("Array.from(el('live-list').querySelectorAll('article')).every((c,i)=>c.querySelector('.live-rank').textContent==='#'+(i+1))"), "Incorrect crowded slate ranks"
+                      assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), ("overflow",width,"eight-game slate")
+                      page.wait_for_timeout(450)
+                      page.evaluate("window.scrollTo(0,0)")
+                      page.screenshot(path=f"live-review/{engine.name}-{width}.png",full_page=True,animations="disabled")
+                      page.evaluate("""() => {liveSnapshot={...liveSnapshot,observed_at:new Date(Date.now()-90000).toISOString()};renderLive()}""")
+                      expect(page.locator("#live-list .intensity-history")).to_have_count(0)
+                      expect(page.locator("#live-fresh.live-active")).to_have_count(0)
+
                       page.locator("#tab-replay").click()
                       expect(page.locator("#replay-list article")).to_have_count(1)
                       expect(page.locator("#replay-list")).to_contain_text("96.3")
@@ -293,7 +348,36 @@ jobs:
                       assert struct.unpack(">II",header[16:24])==(1080,1080), ("PNG dimensions",engine.name,width,header.hex())
                       assert not errors, errors
                       expect(page.locator("#replay-list .loading-state")).to_have_count(0)
+
+                      # Crowded slate: eight games, three real sample points, distinct ranks.
+                      page.evaluate("""() => {
+                        resetHeat();
+                        const t=Date.now()-30000;
+                        const pairs=["BOS @ NYK","LAL @ GSW","OKC @ DEN","CLE @ MIL","PHX @ DAL","MIA @ ORL","CHI @ IND","SAC @ POR"];
+                        const make=k=>pairs.map((matchup,i)=>({game_id:1000+i,matchup,score:Math.min(99,60+i*4+k*(i===0?10:1)),critical:i===0,period:4,clock:"1:42",home_score:108,away_score:107,reasons:["Competitive game","Multiple lead changes","Close finish"]})).sort((a,b)=>b.score-a.score||a.game_id-b.game_id);
+                        selected="live";for(const tab of ["tonight","live","replay"])el(tab).classList.toggle("hidden",tab!=="live");
+                        for(let k=0;k<3;k++){
+                          const rows=make(k),observed_at=new Date(t+k*15000).toISOString();
+                          liveSnapshot={observed_at,payload:{rankings:rows,live_games:8,next_poll_seconds:15}};
+                          renderLive();
+                        }
+                      }""")
+                      expect(page.locator("#live-list article")).to_have_count(8)
+                      expect(page.locator("#live-list .intensity-history")).to_have_count(8)
+                      assert page.locator("#live-list .live-rank").all_text_contents()==["#"+str(i) for i in range(1,9)]
+                      assert page.locator("#live-list .biggest-mover").count()<=1
+                      assert page.locator("#live-list .leader-change").count()<=1
+                      assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), ("overflow",width,"eight-game slate")
+                      assert page.evaluate("Array.from(el('live-list').querySelectorAll('article')).every(c=>c.scrollWidth<=c.clientWidth+1)"), ("card overflow",width)
+                      assert not errors, errors
                       print("PASS",engine.name,width)
                       context.close()
                   browser.close()
           PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: live-layout-review
+          path: live-review/
+          retention-days: 7
+          if-no-files-found: warn
