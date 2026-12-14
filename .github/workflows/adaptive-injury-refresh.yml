@@ -1,0 +1,36 @@
+name: Adaptive injury refresh
+on:
+  schedule:
+    # Fifteen-minute scheduling checks; provider requests only when due.
+    - cron: '7,22,37,52 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: hoop-adaptive-injury
+  cancel-in-progress: false
+jobs:
+  refresh:
+    if: github.ref == 'refs/heads/main' && vars.HOOP_INJURY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Locate matching baseline only if due
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HOOP_ANON_JWT: ${{ secrets.HOOP_ANON_JWT }}
+        run: python3 scripts/load_injury_baseline.py
+      - name: Execute bounded injury refresh
+        if: ${{ hashFiles('prediction-output/injury-baseline.json') != '' }}
+        env:
+          HOOP_INJURY_ENABLED: ${{ vars.HOOP_INJURY_ENABLED }}
+          HOOP_INJURY_WRITES: ${{ vars.HOOP_INJURY_WRITES }}
+          HOOP_ANON_JWT: ${{ secrets.HOOP_ANON_JWT }}
+          HOOP_BUDGET_SECRET: ${{ secrets.HOOP_BUDGET_SECRET }}
+          HOOP_PUBLISH_SECRET: ${{ secrets.HOOP_PUBLISH_SECRET }}
+          BALLDONTLIE_API_KEY: ${{ secrets.BALLDONTLIE_API_KEY }}
+        run: python3 scripts/run_adaptive_injuries.py
