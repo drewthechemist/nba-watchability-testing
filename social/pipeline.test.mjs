@@ -1,0 +1,11 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {dryRun} from "./pipeline.mjs";
+import {initialState} from "./queue.mjs";
+const now=Date.parse("2026-12-14T19:00:00Z");
+const live=(t,score=96.4)=>({observed_at:new Date(t).toISOString(),payload:{rankings:[{game_id:1,matchup:"BOS @ CLE",score,period:4,clock:"1:42",away_score:108,home_score:107}]}});
+test("complete dry run generates PNG and audit",async()=>{const r=await dryRun(initialState(),{now,feeds:{live:live(now)},enabled:true});assert.equal(r.audit.selected.id,"live:1");assert.equal(r.png.readUInt32BE(16),1200);assert.equal(r.audit.selected.sha256.length,64);assert.equal(r.state.items[0].status,"simulated")});
+test("kill switch prevents rendering",async()=>{const r=await dryRun(initialState(),{now,feeds:{live:live(now)},renderer:()=>{throw Error("unexpected render")}});assert.equal(r.reason,"kill-switch");assert.equal(r.png,null)});
+test("stale or cooling games cannot be released from queue",async()=>{const a=await dryRun(initialState(),{now,feeds:{live:live(now)}});const b=await dryRun(a.state,{now:now+1000,feeds:{live:live(now+1000,80)},enabled:true});assert.equal(b.selected,null);assert.equal(b.state.items[0].status,"expired")});
+test("render failure does not consume quota and can retry",async()=>{const a=await dryRun(initialState(),{now,feeds:{live:live(now)},enabled:true,renderer:()=>{throw Error("fixture failure")}});assert.equal(a.reason,"render-failed");assert.equal(a.state.items[0].status,"queued");const b=await dryRun(a.state,{now:now+1000,feeds:{live:live(now+1000)},enabled:true});assert.ok(b.audit.selected)});
+test("simulated publication survives state roundtrip without duplication",async()=>{const a=await dryRun(initialState(),{now,feeds:{live:live(now)},enabled:true});const b=await dryRun(JSON.parse(JSON.stringify(a.state)),{now:now+300000,feeds:{live:live(now+300000)},enabled:true});assert.equal(b.selected,null)});
