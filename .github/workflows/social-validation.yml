@@ -1,0 +1,25 @@
+name: Social graphics validation
+on:
+  push:
+    branches: [social-publishing-v1]
+    paths: ['social/**', 'site/brand-header.svg', '.github/workflows/social-validation.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  dry-run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: sudo apt-get update && sudo apt-get install -y librsvg2-bin fonts-dejavu-core
+      - run: node --test social/*.test.mjs
+      - run: node social/preview.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hooptensity-social-fixtures
+          path: social-preview/
+          retention-days: 7
