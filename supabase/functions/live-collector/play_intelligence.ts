@@ -11,24 +11,33 @@ function elapsed(period:number,clock:unknown){
  return (period<=4?(period-1)*720:2880+(period-5)*300)+length-seconds;
 }
 export function analyzePlays(raw:unknown,row:Row,observed:number,now:number){
- const empty={valid:false,lead_changes:0,run:null as null|{side:string;points:number},bonus:0,reasons:[] as string[]};
- if(!Number.isFinite(observed)||!Number.isFinite(now)||now<observed||now-observed>30||!raw||typeof raw!=="object")return empty;
+ const reject=(rejection:string)=>({rejection,valid:false,lead_changes:0,run:null as null|{side:string;points:number},bonus:0,reasons:[] as string[]});
+ if(!Number.isFinite(observed)||!Number.isFinite(now)||now<observed||now-observed>30 )return reject("observation_time");
+ if(!raw||typeof raw!=="object")return reject("response_shape");
  const data=(raw as {data?:unknown}).data;
- if(!Array.isArray(data)||!data.length||data.length>5000)return empty;
+ if(!Array.isArray(data))return reject("response_shape");
+ if(!data.length)return reject("empty_plays");
+ if(data.length>5000)return reject("oversized_plays");
  const current=elapsed(row.period,row.clock.replace(/^Q[1-4]\s+/,"").replace(/^:/,"0:"));
- if(current===null)return empty;
+ if(current===null)return reject("scoreboard_clock");
  const points:Point[]=[];let lastOrder=-1;
  for(const p of data){
-  if(!p||p.game_id!==row.game_id||!integer(p.order)||p.order<=lastOrder||!integer(p.home_score)||!integer(p.away_score))return empty;
+  if(!p||p.game_id!==row.game_id)return reject("game_identity");
+  if(!integer(p.order)||p.order<=lastOrder)return reject("play_order");
+  if(!integer(p.home_score)||!integer(p.away_score))return reject("play_score_type");
   lastOrder=p.order;
   const t=elapsed(p.period,p.clock);
   if(t===null)continue;
   const last=points.at(-1);
-  if(last&&(t<last.t||p.home_score<last.home||p.away_score<last.away))return empty;
+  if(last&&t<last.t)return reject("play_clock_reversal");
+  if(last&&(p.home_score<last.home||p.away_score<last.away))return reject("score_correction");
   points.push({order:p.order,t,home:p.home_score,away:p.away_score});
  }
  const end=points.at(-1);
- if(!end||end.home!==row.home_score||end.away!==row.away_score||end.t>current||current-end.t>60)return empty;
+ if(!end)return reject("no_valid_play_clock");
+ if(end.home!==row.home_score||end.away!==row.away_score)return reject("score_mismatch");
+ if(end.t>current)return reject("plays_ahead");
+ if(current-end.t>60)return reject("plays_behind");
  let lead=0,changes=0,side="",run=0;
  for(let i=1;i<points.length;i++){
   const a=points[i-1],b=points[i];
@@ -45,5 +54,5 @@ export function analyzePlays(raw:unknown,row:Row,observed:number,now:number){
  const [away,home]=row.matchup.split(" @ ");
  if(run>=8&&Math.abs(row.home_score-row.away_score)<=15){bonus=8;reasons.push((side==="home"?home:away)+": "+run+" unanswered points in recent plays");}
  if(changes>=3&&Math.abs(row.home_score-row.away_score)<=6){bonus=Math.max(bonus,6);reasons.push(changes+" lead changes in the last three game-clock minutes");}
- return {valid:true,lead_changes:changes,run:run?{side,points:run}:null,bonus,reasons};
+ return {rejection:null,valid:true,lead_changes:changes,run:run?{side,points:run}:null,bonus,reasons};
 }

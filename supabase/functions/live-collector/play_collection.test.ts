@@ -19,3 +19,5 @@ test("reject pagination and expire mismatched signals",async()=>{
  const r=await collectPlays([{...row,home_score:109}],{"1":old},30000,0,deps);
  assert.equal(r.history["1"].bonus,0);assert.deepEqual(r.history["1"].reasons,[]);
 });
+
+test("unmatched response exposes bounded reason without retaining raw data",async()=>{const r=await collectPlays([row],{},60,1,{now:()=>100,admit:async()=>true,fetchPlays:async()=>({data:[]})});assert.equal(r.status,"unmatched");assert.equal("rejection" in r?r.rejection:null,"empty_plays");assert.equal(r.history["1"].bonus,0);assert.equal("data" in r.history["1"],false);});
