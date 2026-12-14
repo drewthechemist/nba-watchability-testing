@@ -1,0 +1,20 @@
+name: Superstar premium hosted validation
+on:
+  push:
+    branches: [star-power-v2]
+    paths: ['.github/workflows/star-premium-hosted.yml']
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Validate deployed gateway
+        env:
+          HOOP_ANON_JWT: ${{ secrets.HOOP_ANON_JWT }}
+          HOOP_PUBLISH_SECRET: ${{ secrets.HOOP_PUBLISH_SECRET }}
+        run: python3 scripts/smoke_star_premium_gateway.py
