@@ -74,6 +74,8 @@ jobs:
         run: node --experimental-strip-types --test supabase/functions/live-collector/play_intelligence.test.ts
       - name: Test shadow multi-field play reconstruction
         run: node --experimental-strip-types --test supabase/functions/live-collector/play_reconstruction.test.ts
+      - name: Test hybrid play reconstruction
+        run: node --experimental-strip-types --test supabase/functions/live-collector/play_hybrid.test.ts
       - name: Test comparative historical play benchmark
         run: node --experimental-strip-types --test supabase/functions/live-collector/play_benchmark.test.ts
       - name: Test play collection worker logic
