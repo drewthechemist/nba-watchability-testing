@@ -55,6 +55,7 @@ jobs:
         run: command -v pdftotext || (sudo apt-get update -qq && sudo apt-get install -y poppler-utils)
       - name: Validate data coverage and score slate
         env:
+          HOOP_STAR_PREMIUM_ENABLED: ${{ vars.HOOP_STAR_PREMIUM_ENABLED }}
           BALLDONTLIE_API_KEY: ${{ secrets.BALLDONTLIE_API_KEY }}
           HOOP_ANON_JWT: ${{ secrets.HOOP_ANON_JWT }}
           HOOP_BUDGET_SECRET: ${{ secrets.HOOP_BUDGET_SECRET }}
@@ -225,6 +226,8 @@ jobs:
           from availability_adjustment import adjustment, probability
           from star_attribution import explain as explain_stars
           from adaptive_injuries import make_baseline
+          from star_power_formula import LEGACY, PREMIUM, score as star_score
+          scoring_model=PREMIUM if os.environ.get('HOOP_STAR_PREMIUM_ENABLED')=='true' else LEGACY
           injuries=fetch("/v1/player_injuries",{"per_page":100})
           injury_observed=datetime.now(ZoneInfo("America/New_York")).isoformat()
           injury=injury_index(injuries)
@@ -300,14 +303,14 @@ jobs:
               top=[]
               if len(stars[h])>=2 and len(stars[a])>=2:
                   top=sorted(stars[h],reverse=True)[:2]+sorted(stars[a],reverse=True)[:2]
-                  factors["star_availability"]=clamp(sum(v*f for v,f,pid in top)/1.5)
+                  factors["star_availability"]=star_score(top,scoring_model)
                   weights["star_availability"]=20
               if pace[h] and pace[a]:
                   factors["pace_proxy"]=clamp(50+(statistics.mean(pace[h])+statistics.mean(pace[a])-200)*2)
                   weights["pace_proxy"]=5
               score=sum(factors[k]*w for k,w in weights.items())/sum(weights.values())
               matchup=g['visitor_team']['abbreviation']+' @ '+g['home_team']['abbreviation']
-              attribution=explain_stars(top,active,injury,matchup,sum(weights.values())) if top else None
+              attribution=explain_stars(top,active,injury,matchup,sum(weights.values()),scoring_model) if top else None
               if attribution is not None and attribution['component_score']!=round(factors['star_availability'],1):
                   raise ValueError('Star attribution does not reconcile to scoring component')
               baseline=(40*factors['competitive']+25*factors['quality']+10*factors['form'])/75
@@ -315,16 +318,16 @@ jobs:
               adjusted_comp=100*(1-2*abs(adjusted_prob-.5))
               # Change only the team competitiveness component, not market or star power.
               challenger=clamp(score+(adjusted_comp-factors["competitive"])*weights["competitive"]/sum(weights.values()))
-              official_candidate=official_evaluate(g["id"],tip,now,official_records,official_published,official_source,(h,a),stars,recent_games,appearances,elo,factors,weights)
+              official_candidate=official_evaluate(g["id"],tip,now,official_records,official_published,official_source,(h,a),stars,recent_games,appearances,elo,factors,weights,scoring_model)
               slate.append({"star_attribution":attribution,"official_candidate":official_candidate,"challenger_score":round(challenger,1),"challenger_competitiveness":round(adjusted_comp,2),"home_availability_adjustment":round(team_adjustments[h],2),"away_availability_adjustment":round(team_adjustments[a],2),"injury_notes":star_notes([a,h],stars,active,injury,injury_observed),"injury_observed_at":injury_observed,"game_id":g['id'],"tipoff":tip.isoformat(),"benchmark_score":round(baseline,4),"matchup":g["visitor_team"]["abbreviation"]+" @ "+g["home_team"]["abbreviation"],"score":round(score,1),"coverage_weight":sum(weights.values()),"market_vendors":market[1] if market else 0,"components":{k:round(v,1) for k,v in factors.items()}})
               if attribution is not None:
-                  injury_baselines[g['id']]=make_baseline(slate[-1],factors,top)
+                  injury_baselines[g['id']]=make_baseline(slate[-1],factors,top,scoring_model)
           report={"season":season,"date":str(today),"season_games":len(games),"completed_games_before_today":sum(map(len,hist.values()))//2,"standings_teams":len(teams),"active_players":len(roster),"injury_records":len(injuries),"player_stat_rows":len(stats),"player_cache":cache_report,"teams_with_pace_proxy":len(pace),"odds_audit":audits,"rankings":sorted(slate,key=lambda x:-x["score"])}
           captured=datetime.now(ZoneInfo("America/New_York"))
           # Freeze predictions at the actual end of computation, not the initial fetch.
           frozen=[x for x in report["rankings"] if timestamp(x["tipoff"])>captured]
           expected={g["id"] for g in games if g["date"][:10]==str(today) and not g.get("postponed") and timestamp(g.get("datetime")) and timestamp(g["datetime"])>captured}
-          snapshot={"schema":1,"model":"v0.4","challenger_model":"v0.5-availability","official_candidate_model":"v0.6-official-availability-experimental","benchmark":"team-blend-40-25-10-current-season","captured_at":captured.isoformat(),"date":str(today),"run_id":os.environ["GITHUB_RUN_ID"],"run_attempt":os.environ["GITHUB_RUN_ATTEMPT"],"commit":os.environ["GITHUB_SHA"],"complete_remaining_slate":bool(expected) and expected=={x["game_id"] for x in frozen},"expected_remaining_games":len(expected),"predictions":frozen}
+          snapshot={"schema":1,"model":scoring_model,"challenger_model":"v0.5-availability","official_candidate_model":"v0.6-official-availability-experimental","benchmark":"team-blend-40-25-10-current-season","captured_at":captured.isoformat(),"date":str(today),"run_id":os.environ["GITHUB_RUN_ID"],"run_attempt":os.environ["GITHUB_RUN_ATTEMPT"],"commit":os.environ["GITHUB_SHA"],"complete_remaining_slate":bool(expected) and expected=={x["game_id"] for x in frozen},"expected_remaining_games":len(expected),"predictions":frozen}
           output=Path("prediction-output"); output.mkdir(exist_ok=True)
           (output/"predictions.json").write_text(json.dumps(snapshot,indent=2))
           if operating_plan is not None:
@@ -342,7 +345,7 @@ jobs:
           public={"schema":1,"date":snapshot["date"],"captured_at":snapshot["captured_at"],"model":snapshot["model"],"complete_remaining_slate":snapshot["complete_remaining_slate"],"predictions":[{k:r[k] for k in ("game_id","tipoff","matchup","score","coverage_weight","components","injury_notes","injury_observed_at","star_attribution")} for r in frozen]}
           (output/"feed.json").write_text(json.dumps(public,indent=2))
           # Private derived baseline only: immutable, full-precision inputs for injury-only rescoring.
-          baseline={"schema":1,"model":"v0.4","date":snapshot["date"],"captured_at":snapshot["captured_at"],"games":[injury_baselines[r["game_id"]] for r in frozen if r["game_id"] in injury_baselines]}
+          baseline={"schema":1,"model":scoring_model,"date":snapshot["date"],"captured_at":snapshot["captured_at"],"games":[injury_baselines[r["game_id"]] for r in frozen if r["game_id"] in injury_baselines]}
           (output/"injury-baseline.json").write_text(json.dumps(baseline,allow_nan=False,separators=(",",":")))
           print(json.dumps({"prospective_snapshot":snapshot}),flush=True)
           print(json.dumps(report),flush=True)
