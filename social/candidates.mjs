@@ -1,13 +1,13 @@
 // Pure candidate generator. No network, credentials, or publishing side effects.
 const URL = "https://hooptensity.com";
-const day = t => new Intl.DateTimeFormat("en-CA",{timeZone:"America/New_York",year:"numeric",month:"2-digit",day:"2-digit"}).format(t);
+const day = t => {const p=Object.fromEntries(new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(t).map(x=>[x.type,x.value]));return p.year+"-"+p.month+"-"+p.day};
 const valid = g => g && Number.isSafeInteger(g.game_id) && g.game_id>0 && /^[A-Z]{2,4} @ [A-Z]{2,4}$/.test(g.matchup) && Number.isFinite(g.score) && g.score>=0 && g.score<=100;
 const fresh = (stamp,now,max) => {const a=now-Date.parse(stamp);return Number.isFinite(a)&&a>=-5000&&a<=max};
 const sort = rows => [...rows].sort((a,b)=>b.score-a.score||a.game_id-b.game_id);
 const fmt = g => g.score.toFixed(1);
 const time = t => new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",hour:"numeric",minute:"2-digit"}).format(t);
 export function candidates({pregame,live,replay,now=Date.now(),sent=[]}={}){
- const out=[],seen=new Set(sent),today=day(now),yesterday=day(now-86400000);
+ const out=[],seen=new Set(sent),today=day(now),yesterday=new Date(Date.parse(today+"T12:00:00Z")-86400000).toISOString().slice(0,10);
  const add=(id,kind,body,graphic)=>{const text=body+"\n\n"+URL;if(!seen.has(id)&&[...text].length<=280){seen.add(id);out.push({id,kind,text,graphic,mode:"dry-run"})}};
  const p=pregame?.payload;
  if(p?.date===today&&p.complete_remaining_slate===true&&fresh(p.captured_at,now,86400000)&&Array.isArray(p.predictions)){
