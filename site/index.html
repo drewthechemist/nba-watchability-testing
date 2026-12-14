@@ -206,7 +206,7 @@ function starPanel(g,a){
  if(!a)return null;
  const older=availabilityFreshness(g)==="older";
  const panel=node("div","star-context"),available=a.players.filter(p=>p.availability_factor===1&&p.weighted_production>0).sort((a,b)=>b.weighted_production-a.weighted_production),affected=a.players.filter(p=>p.availability_factor<1).sort((a,b)=>b.marginal_rating_loss-a.marginal_rating_loss);
- if(older){panel.append(node("strong","star-heading","Projected Star Contributors"),node("p","star-names",a.players.map(p=>p.name).join(" · ")),node("p","availability-warning","Availability data over 2 hours old · current status unknown."));}
+ if(older){if(available.length)panel.append(node("strong","star-heading","Projected Star Contributors"),node("p","star-names",available.map(p=>p.name).join(" · ")));panel.append(node("p","availability-warning","Availability data over 2 hours old · current status unknown."));}
  else if(available.length){panel.append(node("strong","star-heading","Star Power"),node("p","star-names",available.slice(0,3).map(p=>p.name).join(" · ")))}
  if(affected.length){
   panel.append(node("strong","star-heading",older?"Earlier Availability Report":affected.some(p=>p.status==="out")?"Missing Star Power":"Availability Concerns"));
