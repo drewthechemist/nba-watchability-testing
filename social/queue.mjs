@@ -1,6 +1,7 @@
 // Single-worker dry-run queue. No X calls. Persist state on a durable volume.
 import {readFile,rename,open,unlink} from "node:fs/promises";
 import {randomUUID} from "node:crypto";
+import {budgetDecision,DEFAULT_BUDGET} from "./budget.mjs";
 const day=t=>new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",year:"numeric",month:"2-digit",day:"2-digit"}).format(t);
 const limits={ "watch-guide":1,"instant-classic":1 };
 const liveKinds=new Set(["must-tune-in","player-spotlight"]);
@@ -8,7 +9,7 @@ const kinds=new Set([...Object.keys(limits),...liveKinds]);
 const ttl={"watch-guide":600000,"instant-classic":3600000,"must-tune-in":45000,"player-spotlight":45000};
 const priority=c=>c.kind==="player-spotlight"&&(/^(?:[6-9]\d|1\d\d) POINTS$|^FOUR DOUBLE-DIGIT CATEGORIES$/.test(c.graphic?.achievement||""))?100:c.kind==="must-tune-in"?80:c.kind==="player-spotlight"?70:c.kind==="watch-guide"?60:20;
 export function initialState(){return {version:1,items:[],lastTick:0}}
-export function tick(state,{candidates=[],now=Date.now(),enabled=false}={}){
+export function tick(state,{candidates=[],now=Date.now(),enabled=false,monthlyBudget=DEFAULT_BUDGET}={}){
  if(!Number.isSafeInteger(now)||now<state.lastTick)throw Error("Non-monotonic clock");
  if(state.version!==1||!Array.isArray(state.items))throw Error("Invalid queue state");
  const items=structuredClone(state.items),ids=new Set(items.map(x=>x.id));
@@ -31,8 +32,10 @@ export function tick(state,{candidates=[],now=Date.now(),enabled=false}={}){
  const eligible=items.filter(x=>x.status==="queued"&&now<x.expiresAt&&(!limits[x.candidate.kind]||today.filter(s=>s.candidate.kind===x.candidate.kind).length<limits[x.candidate.kind])&&(!liveKinds.has(x.candidate.kind)||now-lastLive>=300000||(priority(x.candidate)===100&&now-lastLive>=60000))&&now-lastAny>=60000);
  eligible.sort((a,b)=>priority(b.candidate)-priority(a.candidate)||a.createdAt-b.createdAt||a.id.localeCompare(b.id));
  const chosen=eligible[0];if(!chosen)return {state:next,selected:null,reason:"no-eligible-post"};
- chosen.status="simulated";chosen.sentAt=now;
- return {state:next,selected:structuredClone(chosen.candidate),reason:"dry-run"};
+ const budget=budgetDecision(items,chosen.candidate.text,now,monthlyBudget);
+ if(!budget.allowed)return {state:next,selected:null,reason:"monthly-budget",budget};
+ chosen.status="simulated";chosen.sentAt=now;chosen.estimatedCost=budget.next;
+ return {state:next,selected:structuredClone(chosen.candidate),reason:"dry-run",budget};
 }
 // Fail closed on corruption or concurrent worker. A crashed worker leaves a lock
 // requiring operator inspection; never auto-remove a potentially active lock.
