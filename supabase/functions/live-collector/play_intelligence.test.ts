@@ -39,3 +39,8 @@ test("correction never bypasses exact scoreboard reconciliation",()=>{
  const d=[play(1,"6:00",110,100),play(2,"4:00",108,100)];
  assert.equal(analyzePlays({data:d},{...row,home_score:109},100,101).rejection,"score_mismatch");
 });
+
+test("a scoring delta crossing the three-minute boundary is not counted",()=>{
+ const d=[play(1,"8:00",98,100),play(2,"6:00",100,100),play(3,"5:30",103,100),play(4,"5:00",106,100),play(5,"4:00",108,100)];
+ const x=analyzePlays({data:d},row,100,101);assert.equal(x.valid,true);assert.equal(x.run?.points,8);
+});

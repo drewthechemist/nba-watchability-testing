@@ -44,7 +44,8 @@ export function analyzePlays(raw:unknown,row:Row,observed:number,now:number){
  for(let i=1;i<points.length;i++){
   const a=points[i-1],b=points[i];
   const h=b.home-a.home,v=b.away-a.away;
-  if(b.t<current-180){lead=Math.sign(b.home-b.away);side="";run=0;continue;}
+  // Do not attribute a score delta spanning the window boundary to the recent window.
+  if(a.t<current-180){lead=Math.sign(b.home-b.away);side="";run=0;continue;}
   if(!lead)lead=Math.sign(a.home-a.away);
   const next=Math.sign(b.home-b.away);
   if(next&&lead&&next!==lead)changes++;
