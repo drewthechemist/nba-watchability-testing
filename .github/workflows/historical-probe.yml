@@ -3,13 +3,13 @@ on:
   workflow_dispatch:
     inputs:
       confirm:
-        description: Type CLOCK5 to authorize five shared NBA API admissions
+        description: Type BENCH5 to authorize five shared NBA API admissions
         required: true
 permissions:
   contents: read
 jobs:
   probe:
-    if: inputs.confirm == 'CLOCK5'
+    if: inputs.confirm == 'BENCH5'
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
@@ -20,6 +20,7 @@ jobs:
         with:
           node-version: '22'
       - run: python3 scripts/test_historical_clock_audit.py
+      - run: node --experimental-strip-types --test supabase/functions/live-collector/play_benchmark.test.ts
       - run: python3 scripts/historical_clock_audit.py
         env:
           BALLDONTLIE_API_KEY: ${{ secrets.BALLDONTLIE_API_KEY }}

@@ -1,5 +1,5 @@
 """Five fixed games, one admitted request each. No raw payload retention."""
-import json,re,os,urllib.request,urllib.parse
+import json,re,os,urllib.request,urllib.parse,subprocess
 from collections import Counter
 from api_admission import admit
 GAMES=[21718258,21718259,21718260,21718261,21718262]
@@ -43,4 +43,7 @@ def main():
         req=urllib.request.Request("https://api.balldontlie.io/v1/plays?"+urllib.parse.urlencode({"game_id":gid}),headers={"Authorization":key})
         with urllib.request.urlopen(req,timeout=20) as r:raw=json.load(r)
         print(json.dumps(summarize(raw,gid),sort_keys=True),flush=True)
+        result=subprocess.run(['node','--experimental-strip-types','supabase/functions/live-collector/play_benchmark.ts'],input=json.dumps(raw),text=True,capture_output=True,timeout=60)
+        if result.returncode:raise RuntimeError('benchmark failed')
+        print(result.stdout.strip(),flush=True)
 if __name__=="__main__":main()

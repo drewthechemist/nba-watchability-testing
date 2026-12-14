@@ -1,0 +1,2 @@
+import {test} from "node:test";import assert from "node:assert/strict";import {benchmark} from "./play_benchmark.ts";
+test("same prefix windows and explicit proxy limitation",()=>{const d=[{game_id:1,period:4,clock:"6:00",home_score:100,away_score:100,order:1},{game_id:1,period:4,clock:"5:00",home_score:103,away_score:100,order:2,scoring_play:true}];const r=benchmark(d);assert.equal(r.windows,2);for(const s of Object.values(r.engines))assert.equal(s.accepted+s.rejected,2);assert.equal(r.independent_accuracy_verified,false);});
