@@ -30,7 +30,9 @@ export function analyzePlays(raw:unknown,row:Row,observed:number,now:number){
   if(t===null)continue;
   const last=points.at(-1);
   if(last&&t<last.t)return reject("play_clock_reversal");
-  if(last&&(p.home_score<last.home||p.away_score<last.away))return reject("score_correction");
+  // A correction invalidates earlier transitions, not subsequent verified plays.
+  // Never count a run or lead change across a correction boundary.
+  if(last&&(p.home_score<last.home||p.away_score<last.away))points.length=0;
   points.push({order:p.order,t,home:p.home_score,away:p.away_score});
  }
  const end=points.at(-1);

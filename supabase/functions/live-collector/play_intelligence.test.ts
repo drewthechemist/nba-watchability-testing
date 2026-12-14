@@ -14,11 +14,28 @@ test("rejection diagnostics preserve zero bonus",()=>{
  [{data:[]},row,"empty_plays"],
  [{data:[{...data[0],game_id:2}]},row,"game_identity"],
  [{data:[data[1],data[0]]},row,"play_order"],
- [{data:[data[0],{...data[1],home_score:99}]},row,"score_correction"],
+ [{data:[data[0],{...data[1],home_score:99}]},row,"score_mismatch"],
  [{data:[data[0],{...data[1],clock:"6:01"}]},row,"play_clock_reversal"],
  [{data}, {...row,home_score:109},"score_mismatch"],
  [{data}, {...row,clock:"Q4 4:01"},"plays_ahead"],
  [{data}, {...row,clock:"Q4 2:59"},"plays_behind"]
  ] as const;
  for(const [raw,r,code] of cases){const x=analyzePlays(raw,r,100,101);assert.equal(x.rejection,code);assert.equal(x.valid,false);assert.equal(x.bonus,0);assert.deepEqual(x.reasons,[]);}
+});
+
+test("old corrections do not invalidate independently verified recent runs",()=>{
+ const d=[play(1,"8:00",99,100),play(2,"7:50",98,100),...data.map(p=>({...p,order:p.order+2}))];
+ const x=analyzePlays({data:d},row,100,101);assert.equal(x.valid,true);assert.equal(x.bonus,8);assert.equal(x.run?.points,8);
+});
+test("correction resets accumulated scoring run",()=>{
+ const d=[play(1,"6:00",100,100),play(2,"5:30",109,100),play(3,"5:00",107,100),play(4,"4:00",108,100)];
+ const x=analyzePlays({data:d},row,100,101);assert.equal(x.valid,true);assert.equal(x.run?.points,1);assert.equal(x.bonus,0);assert.equal(x.lead_changes,0);
+});
+test("last correction alone cannot produce a momentum alert",()=>{
+ const d=[play(1,"6:00",100,100),play(2,"5:00",110,100),play(3,"4:00",108,100)];
+ const x=analyzePlays({data:d},row,100,101);assert.equal(x.valid,true);assert.equal(x.run,null);assert.equal(x.bonus,0);
+});
+test("correction never bypasses exact scoreboard reconciliation",()=>{
+ const d=[play(1,"6:00",110,100),play(2,"4:00",108,100)];
+ assert.equal(analyzePlays({data:d},{...row,home_score:109},100,101).rejection,"score_mismatch");
 });
