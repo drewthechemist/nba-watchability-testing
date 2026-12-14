@@ -20,8 +20,14 @@ async function run(engine){
   const replayCount=await page.locator("#replay-list article").count();
   assert.ok(replayCount>0);
   assert.equal(await page.locator("#replay-list .live-score").count(),0);
+  // Register before clicking: the loading label changes before the HTTP response arrives.
+  const liveResponse=page.waitForResponse(r=>r.url().startsWith(config.url+"/rest/v1/hoop_feed")&&new URL(r.url()).searchParams.get("kind")==="eq.live"&&r.request().method()==="GET",{timeout:15000});
   await page.locator("#tab-live").click();
-  await page.waitForFunction(()=>document.querySelector("#live-status").textContent!=="Live feed not connected.");
+  const response=await liveResponse;
+  assert.equal(response.status(),200,"Hosted live GET status");
+  const rows=await response.json();
+  assert.ok(Array.isArray(rows)&&rows.length===1&&rows[0].payload,"Hosted live feed row missing");
+  await page.waitForFunction(()=>!document.querySelector("#live-list .loading-state")&&!busy,{},{timeout:15000});
   for(const kind of ["pregame","replay","live"])assert.ok(reads.some(r=>new URL(r.url).searchParams.get("kind")==="eq."+kind&&r.status===200),"Hosted read failed: "+kind);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
   assert.deepEqual(errors,[]);
