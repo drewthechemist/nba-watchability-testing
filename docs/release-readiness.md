@@ -27,3 +27,11 @@ Stale actionable live feed, excessive request usage, overlapping leases, incorre
 
 ## Operational policy
 No experimental threshold promotion, no GOAT profile activation, no main merge or Netlify deployment without operator approval. Use mocked tests and archived data while waiting on paid entitlement.
+
+## Hosted operational verification update
+- Recovery UI browser and integration suites passed (49178577992, 49178578003).
+- Hosted database table and RPC permission audit passed; anon role can read intended feed. Direct HTTP read and write-denial probes remain separate.
+- Startup control and automatic scheduling functions installed in standby; cron job wired to automatic_tick every five seconds, inactive; master disabled; paid entitlement unverified. Trial budget 218/1800 at last verified read.
+- Isolated automatic lifecycle and transport backoff tests passed (49181311071).
+- Hosted publication gateway synthetic dry-run suite passed (49181953717). This is not a real daily schedule publication or full-slate test.
+- Remaining: verify deployment configuration and daily workflow flags, confirm paid entitlement, run bounded live trials and autonomous slate validation, physical phone review, provider terms review, operator approval for promotion. No feedback feature required.
