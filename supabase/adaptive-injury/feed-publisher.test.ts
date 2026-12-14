@@ -50,3 +50,26 @@ Deno.test("dry run and disabled writes never call database; authorized write cal
  const send=async(input:RequestInfo|URL,init?:RequestInit)=>{calls++;assert(String(input).endsWith("/rest/v1/rpc/hoop_publish_injury_refresh"));assert(init?.method==="POST");return Response.json("conflict");};
  assert((await handle(req(false),enabled,send,now)).status===409);assert(calls===1);
 });
+
+Deno.test("premium attribution accepted and legacy interpretation rejected",()=>{
+ const {before,after}=pair();
+ const normalize=(raw:number)=>{const x=raw/1.5673282791386365;return x<=90?x:90-10*Math.expm1(-(x-90)/10);};
+ for(const feed of [before,after]){
+  feed.model="v0.4-star-v2";
+  const r=feed.predictions[0],a=r.star_attribution;
+  a.players[0].production=45;
+  const v=30*Math.pow(1.5,1.7);
+  const raw=90+v*a.players[0].availability_factor;
+  const current=normalize(raw);
+  a.players[0].weighted_production=Math.round(v*a.players[0].availability_factor*10000)/10000;
+  a.players[0].marginal_rating_loss=Math.round((normalize(90+v)-current)*20)/100;
+  a.combined_rating_loss=a.players[0].marginal_rating_loss;
+  a.component_score=r.components.star_availability=Math.round(current*10)/10;
+  r.score=Math.round((48+current*.2)*10)/10;
+ }
+ assert(validate("pregame",before,now));
+ assert(validateRefresh(before,after,now));
+ const wrong=structuredClone(before);wrong.model="v0.4";assert(!validate("pregame",wrong,now));
+ const corrupt=structuredClone(after);corrupt.predictions[0].star_attribution.players[0].weighted_production=45;assert(!validateRefresh(before,corrupt,now));
+ const changed=structuredClone(after);changed.model="v0.4";assert(!validateRefresh(before,changed,now));
+});
