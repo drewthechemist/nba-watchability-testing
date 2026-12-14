@@ -21,3 +21,9 @@ test("reject pagination and expire mismatched signals",async()=>{
 });
 
 test("unmatched response exposes bounded reason without retaining raw data",async()=>{const r=await collectPlays([row],{},30000,1,{now:()=>100,admit:async()=>true,fetchPlays:async()=>({data:[]})});assert.equal(r.status,"unmatched");assert.equal("rejection" in r?r.rejection:null,"empty_plays");assert.equal(r.history["1"].bonus,0);assert.equal("data" in r.history["1"],false);});
+
+test("clock diagnostic metadata is returned separately from stored derived history",async()=>{
+ const d=[{...data[0],clock:"6:00"},{...data[1],clock:"6:10"},...data.slice(2)];
+ const r=await collectPlays([row],{},30000,1,{now:()=>100,admit:async()=>true,fetchPlays:async()=>({data:d})});
+ assert.equal(r.status,"unmatched");assert.equal("diagnostics" in r?r.diagnostics?.clock_reversal_count:null,1);assert.equal("diagnostics" in r.history["1"],false);assert.equal(r.history["1"].bonus,0);
+});

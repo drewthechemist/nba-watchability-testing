@@ -10,6 +10,27 @@ function elapsed(period:number,clock:unknown){
  if(!Number.isFinite(seconds)||seconds<0||seconds>length)return null;
  return (period<=4?(period-1)*720:2880+(period-5)*300)+length-seconds;
 }
+// Bounded internal metadata, never raw event text or player data.
+export function clockDiagnostics(raw:unknown,row:Row){
+ const data=(raw as {data?:unknown}|null)?.data;
+ if(!Array.isArray(data)||data.length>5000)return null;
+ const reversals:{previous_order:number;order:number;previous_period:number;period:number;previous_clock:string;clock:string;backward_seconds:number}[]=[];
+ let count=0,invalid_clocks=0,score_decreases=0,order_errors=0,identity_errors=0;
+ let prev:{order:number;period:number;clock:string;t:number;home:number;away:number}|null=null;
+ for(const p of data){
+  if(!p||p.game_id!==row.game_id){identity_errors++;prev=null;continue;}
+  if(!integer(p.order)||!integer(p.home_score)||!integer(p.away_score)){prev=null;continue;}
+  const t=elapsed(p.period,p.clock);
+  if(t===null){invalid_clocks++;continue;}
+  if(prev){
+   if(p.order<=prev.order)order_errors++;
+   if(p.home_score<prev.home||p.away_score<prev.away)score_decreases++;
+   if(t<prev.t){count++;if(reversals.length<8)reversals.push({previous_order:prev.order,order:p.order,previous_period:prev.period,period:p.period,previous_clock:prev.clock,clock:p.clock,backward_seconds:Math.round((prev.t-t)*1000)/1000});}
+  }
+  prev={order:p.order,period:p.period,clock:p.clock.slice(0,20),t,home:p.home_score,away:p.away_score};
+ }
+ return {game_id:row.game_id,event_count:data.length,clock_reversal_count:count,invalid_clocks,score_decreases,order_errors,identity_errors,reversals:reversals.map(r=>({...r,clock:r.clock.slice(0,20)}))};
+}
 export function analyzePlays(raw:unknown,row:Row,observed:number,now:number){
  const reject=(rejection:string)=>({rejection,valid:false,lead_changes:0,run:null as null|{side:string;points:number},bonus:0,reasons:[] as string[]});
  if(!Number.isFinite(observed)||!Number.isFinite(now)||now<observed||now-observed>30 )return reject("observation_time");
@@ -18,7 +39,7 @@ export function analyzePlays(raw:unknown,row:Row,observed:number,now:number){
  if(!Array.isArray(data))return reject("response_shape");
  if(!data.length)return reject("empty_plays");
  if(data.length>5000)return reject("oversized_plays");
- const current=elapsed(row.period,row.clock.replace(/^(?:Q[1-4]|(?:\d+)?OT)\s+/,"").replace(/^:/,"0:"));
+ const current=elapsed(row.period,row.clock.replace(/^Q[1-4]\s+/,"").replace(/^:/,"0:"));
  if(current===null)return reject("scoreboard_clock");
  const points:Point[]=[];let lastOrder=-1;
  for(const p of data){
@@ -29,9 +50,7 @@ export function analyzePlays(raw:unknown,row:Row,observed:number,now:number){
   const t=elapsed(p.period,p.clock);
   if(t===null)continue;
   const last=points.at(-1);
-  // Chronological order is still mandatory. A clock reversal invalidates the prefix;
-  // never infer a scoring transition across it, even if the score increased.
-  if(last&&t<last.t)points.length=0;
+  if(last&&t<last.t)return reject("play_clock_reversal");
   // A correction invalidates earlier transitions, not subsequent verified plays.
   // Never count a run or lead change across a correction boundary.
   if(last&&(p.home_score<last.home||p.away_score<last.away))points.length=0;

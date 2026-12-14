@@ -1,5 +1,5 @@
 import {selectPlays} from "./play_selection.ts";
-import {analyzePlays} from "./play_intelligence.ts";
+import {analyzePlays,clockDiagnostics} from "./play_intelligence.ts";
 import type {Row} from "./momentum.ts";
 type Signal={observed_at:number;attempted_at:number;home_score:number;away_score:number;period:number;bonus:number;reasons:string[]};
 export type PlayHistory=Record<string,Signal>;
@@ -16,5 +16,5 @@ export async function collectPlays(rows:Row[],history:PlayHistory,remaining:numb
  if(observed<attempted||observed-attempted>10||!raw||typeof raw!=="object"||(raw as any).meta?.next_cursor!=null)throw Error("incomplete or late plays");
  const signal=analyzePlays(raw,row,observed,observed);
  next[String(id)]={attempted_at:attempted,observed_at:observed,home_score:row.home_score,away_score:row.away_score,period:row.period,bonus:signal.valid?signal.bonus:0,reasons:signal.valid?signal.reasons:[]};
- return {status:signal.valid?"ok":"unmatched",history:next,rejection:signal.rejection};
+ return {status:signal.valid?"ok":"unmatched",history:next,rejection:signal.rejection,diagnostics:clockDiagnostics(raw,row)};
 }
