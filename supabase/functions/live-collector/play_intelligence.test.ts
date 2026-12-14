@@ -15,7 +15,7 @@ test("rejection diagnostics preserve zero bonus",()=>{
  [{data:[{...data[0],game_id:2}]},row,"game_identity"],
  [{data:[data[1],data[0]]},row,"play_order"],
  [{data:[data[0],{...data[1],home_score:99}]},row,"score_mismatch"],
- [{data:[data[0],{...data[1],clock:"6:01"}]},row,"play_clock_reversal"],
+ [{data:[data[0],{...data[1],clock:"6:01"}]},row,"score_mismatch"],
  [{data}, {...row,home_score:109},"score_mismatch"],
  [{data}, {...row,clock:"Q4 4:01"},"plays_ahead"],
  [{data}, {...row,clock:"Q4 2:59"},"plays_behind"]
@@ -45,14 +45,34 @@ test("a scoring delta crossing the three-minute boundary is not counted",()=>{
  const x=analyzePlays({data:d},row,100,101);assert.equal(x.valid,true);assert.equal(x.run?.points,8);
 });
 
-test("diagnostics identify repeated reversal by game and order without relaxing strict matching",()=>{
+test("diagnostics identify repeated reversal by game and order while clean suffix reconciles",()=>{
  const d=[play(1,"8:00",99,100),play(2,"8:10",99,100),...data.map(p=>({...p,order:p.order+2}))];
  const result=clockDiagnostics({data:d},row)!;
  assert.equal(result.clock_reversal_count,1);assert.deepEqual(result.reversals,[{previous_order:1,order:2,previous_period:4,period:4,previous_clock:"8:00",clock:"8:10",backward_seconds:10}]);
- assert.equal(result.game_id,1);assert.equal(analyzePlays({data:d},row,100,101).rejection,"play_clock_reversal");
+ assert.equal(result.game_id,1);assert.equal(analyzePlays({data:d},row,100,101).valid,true);
 });
 test("diagnostic samples bounded and invalid clock text not retained",()=>{
  const d=Array.from({length:40},(_,i)=>({...play(i,i%2?"8:10":"8:00",100,100),description:"private event text"}));
  const result=clockDiagnostics({data:[...d,play(40,"invalid raw text",100,100)]},row)!;
  assert.equal(result.clock_reversal_count,20);assert.equal(result.reversals.length,8);assert.equal(result.invalid_clocks,1);assert.equal(JSON.stringify(result).includes("private event text"),false);assert.equal(JSON.stringify(result).includes("invalid raw text"),false);
+});
+
+test("backdated previous quarter is quarantined until high water is reached",()=>{
+ const d=[play(1,"8:00",98,100),{...play(2,"4:30",80,90),period:3},...data.map(p=>({...p,order:p.order+2}))];
+ const x=analyzePlays({data:d},row,100,101);assert.equal(x.valid,true);assert.equal(x.run?.points,8);
+});
+test("backdated tail cannot authorize stale or fabricated momentum",()=>{
+ const d=[...data,play(5,"7:12",108,100)];
+ const x=analyzePlays({data:d},row,100,101);assert.equal(x.valid,false);assert.equal(x.bonus,0);
+});
+test("no scoring transitions bridge quarantined events",()=>{
+ const d=[play(1,"6:00",100,100),play(2,"5:30",103,100),play(3,"9:00",99,100),play(4,"5:00",107,100),play(5,"4:00",108,100)];
+ const x=analyzePlays({data:d},row,100,101);assert.equal(x.valid,true);assert.equal(x.run?.points,1);assert.equal(x.bonus,0);
+});
+test("unparseable tail is not silently accepted",()=>{
+ const x=analyzePlays({data:[...data,play(5,"invalid",108,100)]},row,100,101);assert.equal(x.valid,false);assert.equal(x.bonus,0);
+});
+test("overtime and short clock formats reconcile",()=>{
+ const d=[{...play(1,":09.5",108,100),period:5}];
+ assert.equal(analyzePlays({data:d},{...row,period:5,clock:"OT 9.5"},100,101).valid,true);
 });

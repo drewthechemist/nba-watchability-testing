@@ -4,8 +4,8 @@ type Point={order:number;t:number;home:number;away:number};
 const integer=(v:unknown):v is number=>typeof v==="number"&&Number.isSafeInteger(v)&&v>=0;
 function elapsed(period:number,clock:unknown){
  if(!integer(period)||period<1||typeof clock!=="string")return null;
- const m=clock.match(/^(\d{1,2}):(\d{2}(?:\.\d+)?)$/);
- const seconds=m&&Number(m[2])<60?Number(m[1])*60+Number(m[2]):/^\d+\.\d+$/.test(clock)?Number(clock):NaN;
+ const m=clock.match(/^(\d{0,2}):(\d{2}(?:\.\d+)?)$/);
+ const seconds=m&&Number(m[2])<60?Number(m[1])*60+Number(m[2]):/^\d+(?:\.\d+)?$/.test(clock)?Number(clock):NaN;
  const length=period>4?300:720;
  if(!Number.isFinite(seconds)||seconds<0||seconds>length)return null;
  return (period<=4?(period-1)*720:2880+(period-5)*300)+length-seconds;
@@ -39,28 +39,32 @@ export function analyzePlays(raw:unknown,row:Row,observed:number,now:number){
  if(!Array.isArray(data))return reject("response_shape");
  if(!data.length)return reject("empty_plays");
  if(data.length>5000)return reject("oversized_plays");
- const current=elapsed(row.period,row.clock.replace(/^Q[1-4]\s+/,"").replace(/^:/,"0:"));
+ const current=elapsed(row.period,row.clock.replace(/^(?:Q[1-4]|(?:\d+)?OT)\s+/,"").replace(/^:/,"0:"));
  if(current===null)return reject("scoreboard_clock");
- const points:Point[]=[];let lastOrder=-1;
+ const points:Point[]=[];let lastOrder=-1,highWater=-Infinity;
  for(const p of data){
   if(!p||p.game_id!==row.game_id)return reject("game_identity");
   if(!integer(p.order)||p.order<=lastOrder)return reject("play_order");
   if(!integer(p.home_score)||!integer(p.away_score))return reject("play_score_type");
   lastOrder=p.order;
   const t=elapsed(p.period,p.clock);
-  if(t===null)continue;
+  if(t===null){points.length=0;continue;}
+  // Quarantine late/backdated events until the timeline catches up. Never reorder or bridge the gap.
+  if(t<highWater){points.length=0;continue;}
+  highWater=t;
   const last=points.at(-1);
-  if(last&&t<last.t)return reject("play_clock_reversal");
   // A correction invalidates earlier transitions, not subsequent verified plays.
   // Never count a run or lead change across a correction boundary.
   if(last&&(p.home_score<last.home||p.away_score<last.away))points.length=0;
   points.push({order:p.order,t,home:p.home_score,away:p.away_score});
  }
  const end=points.at(-1);
- if(!end)return reject("no_valid_play_clock");
+ if(!end)return reject("no_reconciled_suffix");
  if(end.home!==row.home_score||end.away!==row.away_score)return reject("score_mismatch");
  if(end.t>current)return reject("plays_ahead");
  if(current-end.t>60)return reject("plays_behind");
+ // The final event must itself reconcile; a skipped trailing anomaly cannot supply a signal.
+ if(end.order!==lastOrder)return reject("unreconciled_tail");
  let lead=0,changes=0,side="",run=0;
  for(let i=1;i<points.length;i++){
   const a=points[i-1],b=points[i];
