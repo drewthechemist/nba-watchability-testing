@@ -18,6 +18,7 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install -y librsvg2-bin fonts-dejavu-core
       - run: node --test social/*.test.mjs
       - run: node social/preview.mjs
+      - run: node social/simulation.mjs
       - uses: actions/upload-artifact@v4
         with:
           name: hooptensity-social-fixtures
