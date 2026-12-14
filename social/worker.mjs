@@ -6,7 +6,7 @@ import {randomUUID} from "node:crypto";
 import {initialState} from "./queue.mjs";
 import {dryRun} from "./pipeline.mjs";
 import {readFeeds} from "./feed.mjs";
-export async function workerCycle({directory,read=readFeeds,config,enabled=false,clock=Date.now,renderer}={}){
+export async function workerCycle({directory,read=readFeeds,config,enabled=false,clock=Date.now,renderer,linkPolicy="none",monthlyBudget}={}){
  if(typeof directory!=="string"||!directory)throw Error("Missing state directory");
  await mkdir(directory,{recursive:true,mode:0o700});
  const path=join(directory,"worker.json"),lock=path+".lock",temp=path+"."+randomUUID()+".tmp";
@@ -18,7 +18,7 @@ export async function workerCycle({directory,read=readFeeds,config,enabled=false
   let snapshot,feedError=false;
   try{snapshot=await read(config)}catch{feedError=true;snapshot={feeds:{},missing:["pregame","live","replay"],invalid:[]}}
   const now=clock();
-  const result=await dryRun(saved.state,{feeds:snapshot.feeds,now,enabled:enabled===true&&!feedError,renderer});
+  const result=await dryRun(saved.state,{feeds:snapshot.feeds,now,enabled:enabled===true&&!feedError,renderer,linkPolicy,monthlyBudget});
   const audit={...result.audit,reason:feedError?"feed-unavailable":result.audit.reason,missing:snapshot.missing,invalid:snapshot.invalid};
   const next={version:1,state:result.state,audits:[...saved.audits,audit],posts:[...saved.posts]};
   if(result.png&&audit.selected)next.posts.push({id:audit.selected.id,at:audit.at,png:result.png.toString("base64"),sha256:audit.selected.sha256});
