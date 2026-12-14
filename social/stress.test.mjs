@@ -1,0 +1,13 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {dryRun} from "./pipeline.mjs";
+import {initialState} from "./queue.mjs";
+const start=Date.parse("2026-12-14T23:00:00Z");
+const renderer=async()=>Buffer.from("fixture");
+const row=(id,score=95,reasons=[])=>({game_id:id,matchup:"BOS @ CLE",score,period:4,clock:"0:42",away_score:108,home_score:107,reasons});
+const run=(state,seconds,rankings)=>{const now=start+seconds*1000;return dryRun(state,{now,enabled:true,renderer,feeds:{live:{observed_at:new Date(now).toISOString(),payload:{rankings}}}})};
+test("simultaneous short-lived opportunities prioritize highest intensity",async()=>{const a=await run(initialState(),0,[row(1,93),row(2,98),row(3,95)]);assert.equal(a.selected.id,"live:2");const b=await run(a.state,15,[row(1,93),row(3,95)]);assert.equal(b.selected,null);const c=await run(b.state,300,[]);assert.equal(c.selected,null)});
+test("exceptional performance outranks simultaneous high intensity",async()=>{const a=await run(initialState(),0,[row(1,99),row(2,85,["Example Player: 60 points"])]);assert.equal(a.selected.kind,"player-spotlight");assert.equal(a.selected.graphic.achievement,"60 POINTS")});
+test("brief hot game cannot publish after it has cooled",async()=>{const a=await run(initialState(),0,[row(1)]);const b=await run(a.state,30,[row(2,99)]);assert.equal(b.selected,null);const c=await run(b.state,300,[row(2,65)]);assert.equal(c.selected,null)});
+test("sparse quiet night produces no unnecessary alerts",async()=>{let state=initialState();for(let sec=0;sec<=600;sec+=15){const r=await run(state,sec,[row(1,65),row(2,72)]);assert.equal(r.selected,null);state=r.state}});
+test("exceptional override respects one minute global cooldown",async()=>{const a=await run(initialState(),0,[row(1)]);const b=await run(a.state,45,[row(2,85,["Example Player: 60 points"])]);assert.equal(b.selected,null);const c=await run(b.state,60,[row(2,85,["Example Player: 60 points"])]);assert.equal(c.selected.kind,"player-spotlight")});
