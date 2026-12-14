@@ -1,0 +1,20 @@
+name: Hosted adaptive injury dry run
+on:
+  push:
+    branches: [adaptive-injury-v1]
+    paths: ['.github/workflows/adaptive-injury-hosted.yml']
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Validate deployed gateway with synthetic input
+        env:
+          HOOP_ANON_JWT: ${{ secrets.HOOP_ANON_JWT }}
+          HOOP_PUBLISH_SECRET: ${{ secrets.HOOP_PUBLISH_SECRET }}
+        run: python3 scripts/smoke_injury_gateway.py

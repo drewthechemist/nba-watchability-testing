@@ -38,7 +38,7 @@ def validate_attribution(r):
     for p in players:
         expected=max(0,clamp(raw+p["production"]*(1-p["availability_factor"])/1.5)-current)*scale
         if abs(p["marginal_rating_loss"]-expected)>.011:fail()
-def validate(kind,payload,now):
+def validate(kind,payload,now,injury_refresh=False):
     if kind not in ("pregame","replay"):raise ValueError("Invalid feed kind")
     common={"schema","captured_at","model","predictions"}
     expected=common|({"date","complete_remaining_slate"} if kind=="pregame" else set())
@@ -69,7 +69,7 @@ def validate(kind,payload,now):
             if not isinstance(components,dict) or not {"competitive","quality","form","close_tendency"}<=set(components) or set(components)-fields or any(type(v) not in (int,float) or not isfinite(v) or not 0<=v<=100 for v in components.values()):raise ValueError("Invalid components")
             validate_attribution(r)
             observed=stamp(r["injury_observed_at"])
-            if observed>at:raise ValueError("Future injury observation")
+            if observed>(min(now+timedelta(seconds=5),stamp(r["tipoff"])-timedelta(microseconds=1)) if injury_refresh else at):raise ValueError("Future injury observation")
             notes=r["injury_notes"]
             if not isinstance(notes,list) or len(notes)>4:raise ValueError("Invalid injury notes")
             for n in notes:

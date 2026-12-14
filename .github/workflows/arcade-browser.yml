@@ -59,7 +59,7 @@ jobs:
                               r.fulfill(json={"url":"https://mock.invalid","key":"test"})
                           elif url.startswith("https://mock.invalid/"):
                               kind=r.request.url.split("kind=eq.")[-1].split("&")[0]
-                              row=live(state["stale"],state["phase"]) if kind=="live" else dict(observed_at=iso(now),payload=replay if kind=="replay" else pre)
+                              row=live(state["stale"],state["phase"]) if kind=="live" else dict(observed_at=iso(now),payload=replay if kind=="replay" else state.get("pregame",pre))
                               r.fulfill(json=[row],headers={"access-control-allow-origin":"*","access-control-allow-headers":"apikey"})
                           elif url.startswith("http://127.0.0.1:8765/"):
                               r.continue_()
@@ -124,6 +124,38 @@ jobs:
                       expect(page.locator("#featured .star-context")).to_have_count(0)
                       page.evaluate("""() => el("featured").replaceChildren(card(lastPregame[0],true,1))""")
                       expect(page.locator("#featured .star-context")).to_have_count(0)
+
+                      # Injury-only refresh retains original full-model capture timestamp.
+                      import copy
+                      refreshed=copy.deepcopy(pre)
+                      star=page.evaluate("window.testStarGame")
+                      star["injury_observed_at"]=iso(datetime.now(timezone.utc)-timedelta(seconds=30))
+                      refreshed["predictions"]=[star]
+                      state["pregame"]=refreshed
+                      page.evaluate("refreshPregame()")
+                      expect(page.locator("#featured .star-context")).to_contain_text("Listed OUT")
+                      revised=copy.deepcopy(refreshed)
+                      g=revised["predictions"][0]
+                      g["injury_observed_at"]=iso(datetime.now(timezone.utc))
+                      g["score"]=95.2
+                      out=next(p for p in g["star_attribution"]["players"] if p["player_id"]==2)
+                      out.update(status="available",availability_factor=1,weighted_production=35,marginal_rating_loss=0)
+                      state["pregame"]=revised
+                      page.evaluate("refreshPregame()")
+                      expect(page.locator("#featured .score")).to_contain_text("95.2")
+                      expect(page.locator("#featured .star-context")).not_to_contain_text("Listed OUT")
+                      expect(page.locator("#featured .star-names")).to_contain_text("Example Boston Out")
+                      assert revised["captured_at"]==refreshed["captured_at"]
+                      # Same rating and same freshness bucket: new timestamp alone triggers rendering.
+                      revised2=copy.deepcopy(revised)
+                      revised2["predictions"][0]["injury_observed_at"]=iso(datetime.now(timezone.utc)+timedelta(seconds=1))
+                      revised2["predictions"][0]["star_attribution"]["players"][2]["name"]="Example Updated Name"
+                      state["pregame"]=revised2
+                      page.evaluate("refreshPregame()")
+                      expect(page.locator("#featured .star-names")).to_contain_text("Example Updated Name")
+                      state.pop("pregame")
+                      page.evaluate("refreshPregame()")
+                      expect(page.locator("#featured .score")).to_contain_text("94.2")
 
                       page.locator("#tab-live").click()
                       expect(page.locator("#hot-zone")).to_be_visible()

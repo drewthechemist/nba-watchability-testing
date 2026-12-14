@@ -1,0 +1,21 @@
+name: Adaptive injury offline validation
+on:
+  push:
+    branches: [adaptive-injury-v1]
+    paths: ['scripts/*injur*.py','scripts/publish_feeds.py','.github/workflows/pregame-v04.yml','.github/workflows/adaptive-injury-refresh.yml','supabase/adaptive-injury/**','.github/workflows/adaptive-injury-test.yml']
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/test_adaptive_injuries.py
+      - run: python3 scripts/test_injury_runner.py
+      - run: python3 scripts/star_attribution.py
+      - run: python3 scripts/injury_notes.py
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - run: deno test supabase/adaptive-injury/feed-publisher.test.ts

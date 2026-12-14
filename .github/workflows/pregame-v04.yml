@@ -224,6 +224,7 @@ jobs:
           from injury_notes import index as injury_index, notes as star_notes
           from availability_adjustment import adjustment, probability
           from star_attribution import explain as explain_stars
+          from adaptive_injuries import make_baseline
           injuries=fetch("/v1/player_injuries",{"per_page":100})
           injury_observed=datetime.now(ZoneInfo("America/New_York")).isoformat()
           injury=injury_index(injuries)
@@ -278,6 +279,7 @@ jobs:
           def clamp(x): return max(0,min(100,x))
           now=datetime.now(ZoneInfo("America/New_York"))
           slate=[]
+          injury_baselines={}
           for g in games:
               if g["date"][:10]!=str(today) or g.get("postponed"): continue
               tip=timestamp(g.get("datetime"))
@@ -315,6 +317,8 @@ jobs:
               challenger=clamp(score+(adjusted_comp-factors["competitive"])*weights["competitive"]/sum(weights.values()))
               official_candidate=official_evaluate(g["id"],tip,now,official_records,official_published,official_source,(h,a),stars,recent_games,appearances,elo,factors,weights)
               slate.append({"star_attribution":attribution,"official_candidate":official_candidate,"challenger_score":round(challenger,1),"challenger_competitiveness":round(adjusted_comp,2),"home_availability_adjustment":round(team_adjustments[h],2),"away_availability_adjustment":round(team_adjustments[a],2),"injury_notes":star_notes([a,h],stars,active,injury,injury_observed),"injury_observed_at":injury_observed,"game_id":g['id'],"tipoff":tip.isoformat(),"benchmark_score":round(baseline,4),"matchup":g["visitor_team"]["abbreviation"]+" @ "+g["home_team"]["abbreviation"],"score":round(score,1),"coverage_weight":sum(weights.values()),"market_vendors":market[1] if market else 0,"components":{k:round(v,1) for k,v in factors.items()}})
+              if attribution is not None:
+                  injury_baselines[g['id']]=make_baseline(slate[-1],factors,top)
           report={"season":season,"date":str(today),"season_games":len(games),"completed_games_before_today":sum(map(len,hist.values()))//2,"standings_teams":len(teams),"active_players":len(roster),"injury_records":len(injuries),"player_stat_rows":len(stats),"player_cache":cache_report,"teams_with_pace_proxy":len(pace),"odds_audit":audits,"rankings":sorted(slate,key=lambda x:-x["score"])}
           captured=datetime.now(ZoneInfo("America/New_York"))
           # Freeze predictions at the actual end of computation, not the initial fetch.
@@ -337,6 +341,9 @@ jobs:
           # Publishable feed deliberately excludes market vendor counts and benchmark internals.
           public={"schema":1,"date":snapshot["date"],"captured_at":snapshot["captured_at"],"model":snapshot["model"],"complete_remaining_slate":snapshot["complete_remaining_slate"],"predictions":[{k:r[k] for k in ("game_id","tipoff","matchup","score","coverage_weight","components","injury_notes","injury_observed_at","star_attribution")} for r in frozen]}
           (output/"feed.json").write_text(json.dumps(public,indent=2))
+          # Private derived baseline only: immutable, full-precision inputs for injury-only rescoring.
+          baseline={"schema":1,"model":"v0.4","date":snapshot["date"],"captured_at":snapshot["captured_at"],"games":[injury_baselines[r["game_id"]] for r in frozen if r["game_id"] in injury_baselines]}
+          (output/"injury-baseline.json").write_text(json.dumps(baseline,allow_nan=False,separators=(",",":")))
           print(json.dumps({"prospective_snapshot":snapshot}),flush=True)
           print(json.dumps(report),flush=True)
           with open(os.environ["GITHUB_STEP_SUMMARY"],"a") as out:
