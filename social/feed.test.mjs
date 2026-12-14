@@ -1,0 +1,11 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {readFeeds} from "./feed.mjs";
+const url="https://example.supabase.co",key="fixture-read-only-key",stamp="2026-12-14T19:00:00Z";
+const row=kind=>({kind,observed_at:stamp,payload:{rankings:[]}});
+const reply=rows=>async()=>({ok:true,json:async()=>rows});
+test("one read-only request retrieves three snapshots",async()=>{let calls=0;const r=await readFeeds({url,key,fetcher:async(u,o)=>{calls++;assert.equal(u.origin,url);assert.equal(u.pathname,"/rest/v1/hoop_feed");assert.equal(u.searchParams.get("kind"),"in.(pregame,live,replay)");assert.equal(o.method,"GET");assert.equal(o.redirect,"error");assert.equal(o.headers.apikey,key);return {ok:true,json:async()=>["pregame","live","replay"].map(row)}}});assert.equal(calls,1);assert.equal(Object.keys(r.feeds).length,3);assert.deepEqual(r.missing,[])});
+test("missing and duplicate kinds are isolated",async()=>{const r=await readFeeds({url,key,fetcher:reply([row("live"),row("live"),row("replay")])});assert.deepEqual(r.invalid,["live"]);assert.deepEqual(r.missing,["pregame"]);assert.ok(r.feeds.replay)});
+test("invalid timestamp or payload rejected",async()=>{const r=await readFeeds({url,key,fetcher:reply([{...row("live"),observed_at:"bad"},{...row("replay"),payload:[]}])});assert.deepEqual(r.invalid,["live","replay"])});
+test("invalid origin and missing key reject before networking",async()=>{const fetcher=()=>assert.fail("Unexpected request");await assert.rejects(readFeeds({url:"http://example.com",key,fetcher}));await assert.rejects(readFeeds({url,key:"",fetcher}))});
+test("server errors and malformed responses fail closed",async()=>{await assert.rejects(readFeeds({url,key,fetcher:async()=>({ok:false,status:503})}));await assert.rejects(readFeeds({url,key,fetcher:reply({})}))});
