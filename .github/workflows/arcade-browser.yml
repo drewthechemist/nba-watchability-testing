@@ -153,6 +153,15 @@ jobs:
                       state["pregame"]=revised2
                       page.evaluate("refreshPregame()")
                       expect(page.locator("#featured .star-names")).to_contain_text("Example Updated Name")
+                      # Nonlinear contribution can exceed raw production; display remains model agnostic.
+                      premium=copy.deepcopy(revised2)
+                      premium["model"]="v0.4-star-v2"
+                      premium["predictions"][0]["score"]=96.4
+                      premium["predictions"][0]["star_attribution"]["players"][0]["weighted_production"]=70.1234
+                      state["pregame"]=premium
+                      page.evaluate("refreshPregame()")
+                      expect(page.locator("#featured .score")).to_contain_text("96.4")
+                      expect(page.locator("#featured .star-names")).to_contain_text("Example Boston Star")
                       state.pop("pregame")
                       page.evaluate("refreshPregame()")
                       expect(page.locator("#featured .score")).to_contain_text("94.2")
