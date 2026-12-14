@@ -3,6 +3,8 @@ import {analyzeStrictPlays} from "./play_strict_baseline.ts";
 import {analyzePlays} from "./play_intelligence.ts";
 import {reconstructPlays} from "./play_reconstruction.ts";
 import {reconstructHybrid} from "./play_hybrid.ts";
+import {crossValidate} from "./play_anchor_validation.ts";
+import {readFileSync} from "node:fs";
 import type {Row} from "./momentum.ts";
 type Event={game_id:number;period:number;clock:string;home_score:number;away_score:number;order:number};
 export function benchmark(data:Event[],anchors:Row[]=[]){
@@ -25,4 +27,4 @@ export function benchmark(data:Event[],anchors:Row[]=[]){
  // in a later timestamp-aligned validation; never select a favorable match using future events.
  return {windows,engines,events,normalized,wallclock,flags,ambiguous,discarded,anchor_mode:"provider_prefix_proxy",independent_accuracy_verified:false,independent_anchors_available:anchors.length};
 }
-if(import.meta.main){const chunks=[];for await(const chunk of process.stdin)chunks.push(chunk);const raw=JSON.parse(Buffer.concat(chunks).toString());if(!Array.isArray(raw.data)||!raw.data.length||raw.data.length>5000||raw.meta?.next_cursor!=null)throw Error("incomplete plays");console.log(JSON.stringify({game_id:raw.data[0].game_id,...benchmark(raw.data)}));}
+if(import.meta.main){const chunks=[];for await(const chunk of process.stdin)chunks.push(chunk);const raw=JSON.parse(Buffer.concat(chunks).toString());if(!Array.isArray(raw.data)||!raw.data.length||raw.data.length>5000||raw.meta?.next_cursor!=null)throw Error("incomplete plays");const gid=raw.data[0].game_id;const fixture=JSON.parse(readFileSync("scripts/fixtures/scoreboard_anchors_20261213.json","utf8"));const anchors=fixture.find((x:{gid:string})=>Number(x.gid)===gid)?.anchors??[];console.log(JSON.stringify({game_id:gid,...benchmark(raw.data),cross_validation:crossValidate(raw.data,gid,anchors)}));}

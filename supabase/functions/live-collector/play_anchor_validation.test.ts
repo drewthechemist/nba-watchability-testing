@@ -1,0 +1,6 @@
+import {test} from "node:test";import assert from "node:assert/strict";import {align,crossValidate} from "./play_anchor_validation.ts";
+const p=(order:number,at:number,home:number)=>({game_id:1,order,period:4,clock:"4:00",home_score:home,away_score:100,wallclock:new Date(at*1000).toISOString(),scoring_play:true});
+test("no future or late backdated event leakage",()=>{const data=[p(1,100,100),p(2,120,103),p(3,105,106)];assert.equal(align(data,110).length,1);});
+test("never select prefix by scoreboard score",()=>{const data=[p(1,100,100),p(2,105,103),p(3,120,106)];const r=crossValidate(data,1,[[110,"4","Q4 4:00","100","100"]]);assert.equal(r.eligible,1);assert.equal(r.terminal_score_agreement,0);for(const s of Object.values(r.engines))assert.equal(s.accepted,0);});
+test("matching archived score can validate clean prefix",()=>{const r=crossValidate([p(1,100,100),p(2,105,103)],1,[[110,"4","Q4 4:00","103","100"]]);assert.equal(r.terminal_score_agreement,1);assert.equal(r.engines.hybrid.accepted,1);assert.equal(r.delivery_time_verified,false);});
+test("missing timestamps fail closed and empty windows counted",()=>{const r=crossValidate([{...p(1,100,100),wallclock:undefined},p(2,105,103)],1,[[110,"4","Q4 4:00","103","100"]]);assert.equal(r.empty,1);assert.equal(r.eligible,0);});
