@@ -3,13 +3,13 @@ on:
   workflow_dispatch:
     inputs:
       confirm:
-        description: Type PROBE to authorize up to 2 shared NBA API admissions
+        description: Type CLOCK5 to authorize five shared NBA API admissions
         required: true
 permissions:
   contents: read
 jobs:
   probe:
-    if: inputs.confirm == 'PROBE'
+    if: inputs.confirm == 'CLOCK5'
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
@@ -19,7 +19,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: python3 scripts/historical_probe.py
+      - run: python3 scripts/test_historical_clock_audit.py
+      - run: python3 scripts/historical_clock_audit.py
         env:
           BALLDONTLIE_API_KEY: ${{ secrets.BALLDONTLIE_API_KEY }}
           HOOP_ANON_JWT: ${{ secrets.HOOP_ANON_JWT }}
