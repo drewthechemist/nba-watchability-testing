@@ -78,6 +78,15 @@ jobs:
                       expect(page.locator("#featured > article > details")).not_to_have_attribute("open","")
                       page.locator("#featured > article > details > summary").click()
                       expect(page.locator("#featured").get_by_role("button",name="Save Graphic")).to_be_visible()
+                      page.locator("#featured").get_by_role("button",name="Save Graphic").click()
+                      expect(page.get_by_role("dialog",name="Recommendation graphic")).to_be_visible()
+                      expect(page.locator(".graphic-preview")).to_be_visible()
+                      page.wait_for_function("document.querySelector('.graphic-preview')?.naturalWidth === 1080")
+                      expect(page.get_by_role("link",name="Download PNG")).to_have_attribute("download","hooptensity-pregame-bos-nyk.png")
+                      assert page.locator(".graphic-preview").evaluate("(img) => img.naturalHeight === 1080")
+                      page.get_by_role("dialog").get_by_role("button",name="Close").click()
+                      expect(page.locator(".graphic-dialog")).to_have_count(0)
+
                       page.locator("#featured > article > details > summary").click()
                       assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), ("overflow",width,"tonight")
                       # Exercise named attribution, missing stars, legacy fallback and expiry without external requests.
