@@ -61,7 +61,7 @@ jobs:
                               kind=r.request.url.split("kind=eq.")[-1].split("&")[0]
                               row=live(state["stale"],state["phase"]) if kind=="live" else dict(observed_at=iso(now),payload=replay if kind=="replay" else state.get("pregame",pre))
                               r.fulfill(json=[row],headers={"access-control-allow-origin":"*","access-control-allow-headers":"apikey"})
-                          elif url.startswith("http://127.0.0.1:8765/"):
+                          elif url.startswith(("http://127.0.0.1:8765/","blob:http://127.0.0.1:8765/","data:image/png;")):
                               r.continue_()
                           else:
                               r.abort()
@@ -78,6 +78,15 @@ jobs:
                       expect(page.locator("#featured > article > details")).not_to_have_attribute("open","")
                       page.locator("#featured > article > details > summary").click()
                       expect(page.locator("#featured").get_by_role("button",name="Save Graphic")).to_be_visible()
+                      page.locator("#featured").get_by_role("button",name="Save Graphic").click()
+                      expect(page.get_by_role("dialog",name="Recommendation graphic")).to_be_visible()
+                      expect(page.locator(".graphic-preview")).to_be_visible()
+                      page.wait_for_function("document.querySelector('.graphic-preview')?.naturalWidth === 1080")
+                      expect(page.get_by_role("link",name="Download PNG")).to_have_attribute("download","hooptensity-pregame-bos-nyk.png")
+                      assert page.locator(".graphic-preview").evaluate("(img) => img.naturalHeight === 1080")
+                      page.get_by_role("dialog").get_by_role("button",name="Close").click()
+                      expect(page.locator(".graphic-dialog")).to_have_count(0)
+
                       page.locator("#featured > article > details > summary").click()
                       assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), ("overflow",width,"tonight")
                       # Exercise named attribution, missing stars, legacy fallback and expiry without external requests.
@@ -402,9 +411,13 @@ jobs:
                       expect(page.locator("#replay-list")).to_contain_text("96.3")
                       expect(page.locator("#replay-list")).not_to_contain_text("99.9")
                       assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), ("overflow",width,"replay")
+                      page.locator("#replay-list").get_by_role("button",name="Save Graphic").click()
+                      expect(page.get_by_role("dialog",name="Recommendation graphic")).to_be_visible()
+                      page.wait_for_function("document.querySelector('.graphic-preview')?.naturalWidth === 1080")
                       with page.expect_download() as info:
-                          page.locator("#replay-list").get_by_role("button",name="Save Graphic").click()
+                          page.get_by_role("link",name="Download PNG").click()
                       path=info.value.path()
+                      page.get_by_role("dialog").get_by_role("button",name="Close").click()
                       with open(path,"rb") as png:
                           header=png.read(24)
                       assert header[:8]==bytes.fromhex("89504e470d0a1a0a"), ("PNG signature",engine.name,width,header.hex())
