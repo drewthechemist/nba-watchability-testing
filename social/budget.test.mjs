@@ -1,0 +1,14 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {estimatedPostCost,budgetDecision} from "./budget.mjs";
+import {candidates} from "./candidates.mjs";
+import {dryRun} from "./pipeline.mjs";
+import {initialState} from "./queue.mjs";
+const now=Date.parse("2026-12-14T19:00:00Z");
+const stamp=new Date(now).toISOString();
+const feeds={pregame:{payload:{date:"2026-12-14",captured_at:stamp,complete_remaining_slate:true,predictions:[{game_id:1,matchup:"BOS @ CLE",score:95,tipoff:"2026-12-15T00:00:00Z"}]}},live:{observed_at:stamp,payload:{rankings:[{game_id:2,matchup:"OKC @ DEN",score:98,period:4,clock:"1:42",away_score:100,home_score:101}]}}};
+test("default no links; guide-only and all policies are explicit",()=>{const a=candidates({...feeds,now});assert.equal(a.length,2);assert.ok(a.every(c=>!c.text.includes("hooptensity.com")));const b=candidates({...feeds,now,linkPolicy:"guide-only"});assert.equal(b.filter(c=>c.text.includes("hooptensity.com")).length,1);assert.ok(b.find(c=>c.kind==="watch-guide").text.includes("hooptensity.com"));assert.ok(candidates({...feeds,now,linkPolicy:"all"}).every(c=>c.text.includes("hooptensity.com")))});
+test("integer estimated cost and conservative URL detection",()=>{assert.equal(estimatedPostCost("Live intensity: 95.0/100"),15000);for(const s of ["https://hooptensity.com","hooptensity.com","www.example.org"])assert.equal(estimatedPostCost(s),200000)});
+test("budget exact boundary and monthly reset",()=>{const items=[{status:"simulated",sentAt:now,estimatedCost:15000}];assert.equal(budgetDecision(items,"Live alert",now,30000).allowed,true);assert.equal(budgetDecision(items,"Live alert",now,29999).allowed,false);assert.equal(budgetDecision(items,"Live alert",Date.parse("2027-01-01T04:59:00Z"),15000).allowed,false);assert.equal(budgetDecision(items,"Live alert",Date.parse("2027-01-01T05:00:00Z"),15000).allowed,true)});
+test("pipeline rejects budget overflow without rendering",async()=>{const r=await dryRun(initialState(),{feeds,now,enabled:true,monthlyBudget:0,renderer:()=>assert.fail("Unexpected render")});assert.equal(r.reason,"monthly-budget");assert.equal(r.selected,null);assert.equal(r.audit.budget.next,15000)});
+test("linked publication costs more and can be blocked",async()=>{const r=await dryRun(initialState(),{feeds,now,enabled:true,linkPolicy:"all",monthlyBudget:15000,renderer:()=>assert.fail("Unexpected render")});assert.equal(r.reason,"monthly-budget");assert.equal(r.audit.budget.next,200000)});
