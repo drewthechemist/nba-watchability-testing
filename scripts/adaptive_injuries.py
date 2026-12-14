@@ -20,7 +20,7 @@ def interval(seconds):
     return 7200
 
 def due(feed,now):
-    validate("pregame",feed,now)
+    validate("pregame",feed,now,injury_refresh=True)
     if not feed["complete_remaining_slate"]:return []
     return [r for r in feed["predictions"] if (seconds:=(stamp(r["tipoff"])-now).total_seconds())>0 and (now-stamp(r["injury_observed_at"])).total_seconds()>=interval(seconds)]
 
