@@ -1,0 +1,54 @@
+# Manually launched only; no public publishing.
+name: Social live shadow test
+on:
+  workflow_dispatch:
+    inputs:
+      minutes:
+        description: "Session duration"
+        required: true
+        default: "30"
+        type: choice
+        options: ["15", "30", "60", "120"]
+permissions:
+  contents: read
+concurrency:
+  group: hooptensity-live-social-shadow
+  cancel-in-progress: false
+jobs:
+  shadow:
+    if: github.ref == 'refs/heads/social-publishing-v1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 130
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: sudo apt-get update && sudo apt-get install -y librsvg2-bin fonts-dejavu-core
+      - name: Validate shadow configuration
+        env:
+          HOOP_FEED_URL: ${{ secrets.HOOP_FEED_URL }}
+          HOOP_FEED_READ_KEY: ${{ secrets.HOOP_FEED_READ_KEY }}
+        run: |
+          test -n "$HOOP_FEED_URL" && test -n "$HOOP_FEED_READ_KEY"
+      - name: Run bounded read-only shadow session
+        env:
+          HOOP_FEED_URL: ${{ secrets.HOOP_FEED_URL }}
+          HOOP_FEED_READ_KEY: ${{ secrets.HOOP_FEED_READ_KEY }}
+          HOOP_SHADOW_ENABLED: "yes"
+          HOOP_SHADOW_DIR: social-shadow-output
+          MINUTES: ${{ inputs.minutes }}
+        run: |
+          case "$MINUTES" in 15|30|60|120) ;; *) exit 1 ;; esac
+          export HOOP_SHADOW_DURATION_MS=$((MINUTES * 60000))
+          node social/shadow.mjs
+      - name: Export shadow review files
+        if: always()
+        run: node social/shadow-report.mjs social-shadow-output
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hooptensity-shadow-review
+          path: social-shadow-review/
+          retention-days: 7
+          if-no-files-found: warn
