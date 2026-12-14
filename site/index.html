@@ -309,7 +309,7 @@ function shareRecommendation(g,mode,archive=false){
    if(!dialog.open)return;
    const filename="hooptensity-"+mode+"-"+String(g.matchup).replace(/[^a-z0-9]+/gi,"-").toLowerCase()+".png";
    objectUrl=URL.createObjectURL(blob);
-   const preview=node("img","graphic-preview");preview.alt="Hooptensity recommendation for "+g.matchup;preview.src=objectUrl;body.append(preview);
+   const preview=node("img","graphic-preview");preview.alt="Hooptensity recommendation for "+g.matchup;preview.src=canvas.toDataURL("image/png");body.append(preview);
    const download=node("a","share-pick","Download PNG");download.href=objectUrl;download.download=filename;actions.append(download);
    const file=new File([blob],filename,{type:"image/png"});
    if(typeof navigator.share==="function"&&typeof navigator.canShare==="function"&&navigator.canShare({files:[file]})){
