@@ -1,0 +1,11 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {renderGraphic} from "./graphics.mjs";
+const live={kind:"must-tune-in",graphic:{matchup:"BOS @ CLE",rating:96.4,awayScore:108,homeScore:107,period:"Q4",clock:"1:42"}};
+const replay={kind:"instant-classic",graphic:{matchup:"NOP @ BKN",rating:87,date:"2026-12-10"}};
+const guide={kind:"watch-guide",graphic:{rows:[{matchup:"BOS @ CLE",rating:91,tipoff:"2026-12-15T00:00:00Z"}]}};
+test("all three produce branded 1200x675 SVG",()=>{for(const c of [live,replay,guide]){const svg=renderGraphic(c);assert.match(svg,/width="1200" height="675"/);assert.match(svg,/HOOPTENSITY.COM/);assert.match(svg,/<path/);assert.ok(svg.endsWith("</svg>"));}});
+test("live includes authoritative score and clock",()=>{const svg=renderGraphic(live);for(const v of ["108","107","96.4","Q4 · 1:42"])assert.ok(svg.includes(">"+v+"<"));});
+test("replay ignores injected outcome fields",()=>{const a=renderGraphic(replay);const b=renderGraphic({...replay,graphic:{...replay.graphic,homeScore:999,awayScore:998,winner:"BKN"}});assert.equal(a,b);assert.match(a,/SPOILER-FREE RECOMMENDATION/);assert.match(a,/#ffad42/);});
+test("rejects malformed or out-of-range data",()=>{assert.throws(()=>renderGraphic({...live,graphic:{...live.graphic,rating:101}}));assert.throws(()=>renderGraphic({...live,graphic:{...live.graphic,matchup:"<script> @ CLE"}}));assert.throws(()=>renderGraphic({...live,graphic:{...live.graphic,clock:"bad"}}));});
+test("guide displays Eastern tipoff",()=>assert.match(renderGraphic(guide),/7:00 PM ET/));
