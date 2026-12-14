@@ -99,7 +99,26 @@ jobs:
                       expect(page.locator("#featured .star-context")).to_contain_text("Questionable")
                       expect(page.locator("#featured .star-impact")).to_contain_text("3.00")
                       assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), ("overflow",width,"named stars")
-                      page.evaluate("""() => {const g=structuredClone(window.testStarGame);g.injury_observed_at=new Date(Date.now()-7200001).toISOString();el("featured").replaceChildren(card(g,true,1))}""")
+                      page.evaluate("""() => {
+                        const g=structuredClone(window.testStarGame);
+                        g.injury_observed_at=new Date(Date.now()-7200001).toISOString();
+                        g.injury_notes=[
+                          {name:"Example Boston Out",team:"BOS",status:"out",source:"BALLDONTLIE injury feed",observed_at:g.injury_observed_at},
+                          {name:"Example Boston Reserve",team:"BOS",status:"questionable",source:"BALLDONTLIE injury feed",observed_at:g.injury_observed_at}
+                        ];
+                        el("featured").replaceChildren(card(g,true,1))
+                      }""")
+                      expect(page.locator("#featured .star-context")).to_contain_text("Projected Star Contributors")
+                      expect(page.locator("#featured .star-context")).to_contain_text("current status unknown")
+                      expect(page.locator("#featured .star-context")).to_contain_text("Previously Listed OUT")
+                      expect(page.locator("#featured .star-names")).to_contain_text("Example Boston Star")
+                      expect(page.locator("#featured .injury-notes")).to_contain_text("Example Boston Reserve")
+                      expect(page.locator("#featured .injury-notes")).not_to_contain_text("Example Boston Out")
+                      expect(page.locator("#featured .injury-notes")).to_contain_text("Previously Questionable")
+                      assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), ("overflow",width,"older injury report")
+                      page.evaluate("""() => {const g=structuredClone(window.testStarGame);g.injury_observed_at=new Date(Date.now()-86400001).toISOString();el("featured").replaceChildren(card(g,true,1))}""")
+                      expect(page.locator("#featured .star-context")).to_have_count(0)
+                      page.evaluate("""() => {const g=structuredClone(window.testStarGame);g.injury_observed_at=new Date(Date.now()+60000).toISOString();el("featured").replaceChildren(card(g,true,1))}""")
                       expect(page.locator("#featured .star-context")).to_have_count(0)
                       page.evaluate("""() => {const g=structuredClone(window.testStarGame);g.star_attribution.players[0].team="LAL";el("featured").replaceChildren(card(g,true,1))}""")
                       expect(page.locator("#featured .star-context")).to_have_count(0)
