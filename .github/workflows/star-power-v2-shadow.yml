@@ -2,7 +2,7 @@ name: Star Power v2 prospective shadow
 on:
   push:
     branches: [star-power-v2]
-    paths: ['scripts/star_power_shadow.py','.github/workflows/star-power-v2-shadow.yml','research/star-power-v2-candidate.json']
+    paths: ['scripts/star_power_shadow.py','scripts/star_power_refresh_shadow.py','.github/workflows/star-power-v2-shadow.yml','research/star-power-v2-candidate.json']
   workflow_dispatch:
 permissions:
   contents: read
@@ -16,6 +16,8 @@ jobs:
         with:
           persist-credentials: false
       - run: python3 scripts/star_power_shadow.py --test
+      - run: python3 scripts/star_power_refresh_shadow.py
+      - run: python3 scripts/test_adaptive_injuries.py
       - uses: actions/checkout@v4
         with:
           ref: hooptensity-data
