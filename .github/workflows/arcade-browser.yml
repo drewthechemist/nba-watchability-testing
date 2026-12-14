@@ -348,6 +348,28 @@ jobs:
                       assert struct.unpack(">II",header[16:24])==(1080,1080), ("PNG dimensions",engine.name,width,header.hex())
                       assert not errors, errors
                       expect(page.locator("#replay-list .loading-state")).to_have_count(0)
+
+                      # Crowded slate: eight games, three real sample points, distinct ranks.
+                      page.evaluate("""() => {
+                        resetHeat();
+                        const t=Date.now()-30000;
+                        const pairs=["BOS @ NYK","LAL @ GSW","OKC @ DEN","CLE @ MIL","PHX @ DAL","MIA @ ORL","CHI @ IND","SAC @ POR"];
+                        const make=k=>pairs.map((matchup,i)=>({game_id:1000+i,matchup,score:Math.min(99,60+i*4+k*(i===0?10:1)),critical:i===0,period:4,clock:"1:42",home_score:108,away_score:107,reasons:["Competitive game","Multiple lead changes","Close finish"]})).sort((a,b)=>b.score-a.score||a.game_id-b.game_id);
+                        selected="live";for(const tab of ["tonight","live","replay"])el(tab).classList.toggle("hidden",tab!=="live");
+                        for(let k=0;k<3;k++){
+                          const rows=make(k),observed_at=new Date(t+k*15000).toISOString();
+                          liveSnapshot={observed_at,payload:{rankings:rows,live_games:8,next_poll_seconds:15}};
+                          renderLive();
+                        }
+                      }""")
+                      expect(page.locator("#live-list article")).to_have_count(8)
+                      expect(page.locator("#live-list .intensity-history")).to_have_count(8)
+                      assert page.locator("#live-list .live-rank").all_text_contents()==["#"+str(i) for i in range(1,9)]
+                      assert page.locator("#live-list .biggest-mover").count()<=1
+                      assert page.locator("#live-list .leader-change").count()<=1
+                      assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), ("overflow",width,"eight-game slate")
+                      assert page.evaluate("Array.from(el('live-list').querySelectorAll('article')).every(c=>c.scrollWidth<=c.clientWidth+1)"), ("card overflow",width)
+                      assert not errors, errors
                       print("PASS",engine.name,width)
                       context.close()
                   browser.close()
