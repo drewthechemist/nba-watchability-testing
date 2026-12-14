@@ -1,11 +1,16 @@
 name: Hooptensity real ranking publisher dry run
 on:
   workflow_dispatch:
+    inputs:
+      confirm:
+        description: Type BETA14 to publish the verified December 14 beta feeds and schedule
+        required: true
 permissions:
   contents: read
   actions: read
 jobs:
   dry-run:
+    if: github.ref == 'refs/heads/development' && inputs.confirm == 'BETA14'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -18,13 +23,13 @@ jobs:
           REPO: ${{ github.repository }}
         run: |
           set -eu
-          rid=49072268144
+          rid=49275638785
           gh api "repos/$REPO/actions/runs/$rid" > /tmp/scoring-run.json
           python3 - <<'PY'
           import json
           r=json.load(open("/tmp/scoring-run.json"))
-          assert r["conclusion"]=="success" and r["head_branch"]=="main" and r["event"]=="workflow_dispatch"
-          assert r["head_sha"]=="70e309173fffeecca88c55de243d6e7c12454889" and r["run_attempt"]==1
+          assert r["conclusion"]=="success" and r["head_branch"]=="development" and r["event"]=="workflow_dispatch"
+          assert r["head_sha"]=="6b495bed7d21a4f7dbb56067f1c9a8c89a365d4c" and r["run_attempt"]==1
           PY
           gh run download "$rid" --repo "$REPO" --name "predictions-$rid-1" --dir /tmp/rankings
           mkdir -p archive
@@ -41,16 +46,33 @@ jobs:
           assert str(s["run_id"])==str(run["id"]) and str(s["run_attempt"])==str(run["run_attempt"]) and s["commit"]==run["head_sha"]
           assert stamp(run["created_at"])<=stamp(s["captured_at"])<=stamp(run["updated_at"])
           assert p["captured_at"]==s["captured_at"]==r["captured_at"]
-          assert p["complete_remaining_slate"] and len(p["predictions"])==s["expected_remaining_games"]==6
-          assert len(r["predictions"])==35
+          assert p["complete_remaining_slate"] and len(p["predictions"])==s["expected_remaining_games"]==11
+          assert p["date"]=="2026-12-14"
+          plan=json.loads((root/"operating-plan.json").read_text())
+          assert plan["service_date"]==p["date"] and plan["game_count"]==11
+          assert min(stamp(x["tipoff"]) for x in p["predictions"])==stamp(plan["first_tip"])
+          assert max(stamp(x["tipoff"]) for x in p["predictions"])==stamp(plan["last_tip"])
+          Path("prediction-output").mkdir(exist_ok=True)
+          Path("prediction-output/operating-plan.json").write_text(json.dumps(plan))
           assert {x["game_id"] for x in p["predictions"]}=={x["game_id"] for x in s["predictions"]}
           Path("archive/latest.json").write_text(json.dumps(p))
           Path("archive/replays.json").write_text(json.dumps(r))
-          print("PASS: verified artifact provenance; 6 pregame and 35 replay rows")
+          print("PASS: verified artifact provenance; 11 pregame rows and matching operating plan")
           PY
       - name: Validate real ranking pair through hosted gateway
         env:
           HOOP_ANON_JWT: ${{ secrets.HOOP_ANON_JWT }}
           HOOP_PUBLISH_SECRET: ${{ secrets.HOOP_PUBLISH_SECRET }}
           HOOP_PUBLISH_WRITES: 'false'
-        run: python3 scripts/publish_feeds.py
+        run: |
+          python3 scripts/publish_feeds.py
+          python3 scripts/publish_operating_plan.py
+      - name: Publish verified beta feeds and plan
+        env:
+          HOOP_ANON_JWT: ${{ secrets.HOOP_ANON_JWT }}
+          HOOP_PUBLISH_SECRET: ${{ secrets.HOOP_PUBLISH_SECRET }}
+          HOOP_PUBLISH_WRITES: 'true'
+          HOOP_PLAN_WRITES: 'true'
+        run: |
+          python3 scripts/publish_feeds.py
+          python3 scripts/publish_operating_plan.py
