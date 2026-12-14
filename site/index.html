@@ -456,7 +456,7 @@ async function refreshPregame(){
   if(s.date!==eastern()||!Number.isFinite(age)||age< -5000||age>24*3600000)throw Error("Stale");
   if(!Array.isArray(s.predictions))throw Error("Invalid snapshot");
   // Re-render when the source changes, a game tips off, or availability notes expire.
-  const key=JSON.stringify([s.captured_at,s.predictions.filter(g=>Date.parse(g.tipoff)>Date.now()).map(g=>[g.game_id,availabilityFreshness(g)])]);
+  const key=JSON.stringify([s.captured_at,s.predictions.filter(g=>Date.parse(g.tipoff)>Date.now()).map(g=>[g.game_id,g.injury_observed_at,g.score,availabilityFreshness(g)])]);
   if(key!==pregameRenderKey){showPregame(s);pregameRenderKey=key;}
  }catch{pregameRenderKey=null;lastPregame=[];renderPlan();el("featured").replaceChildren();el("list").replaceChildren();el("slate-count").textContent="";renderOthers();el("date").textContent="";el("notice").textContent="Pregame feed unavailable";el("featured").append(emptyState("Recommendations not ready","Today’s rankings are temporarily unavailable. Try again or explore spoiler-free replays.","Explore replays","replay",refreshPregame))}
  finally{pregameBusy=false;}
