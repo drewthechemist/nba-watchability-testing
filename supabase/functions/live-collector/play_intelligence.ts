@@ -18,7 +18,7 @@ export function analyzePlays(raw:unknown,row:Row,observed:number,now:number){
  if(!Array.isArray(data))return reject("response_shape");
  if(!data.length)return reject("empty_plays");
  if(data.length>5000)return reject("oversized_plays");
- const current=elapsed(row.period,row.clock.replace(/^Q[1-4]\s+/,"").replace(/^:/,"0:"));
+ const current=elapsed(row.period,row.clock.replace(/^(?:Q[1-4]|(?:\d+)?OT)\s+/,"").replace(/^:/,"0:"));
  if(current===null)return reject("scoreboard_clock");
  const points:Point[]=[];let lastOrder=-1;
  for(const p of data){
@@ -29,7 +29,9 @@ export function analyzePlays(raw:unknown,row:Row,observed:number,now:number){
   const t=elapsed(p.period,p.clock);
   if(t===null)continue;
   const last=points.at(-1);
-  if(last&&t<last.t)return reject("play_clock_reversal");
+  // Chronological order is still mandatory. A clock reversal invalidates the prefix;
+  // never infer a scoring transition across it, even if the score increased.
+  if(last&&t<last.t)points.length=0;
   // A correction invalidates earlier transitions, not subsequent verified plays.
   // Never count a run or lead change across a correction boundary.
   if(last&&(p.home_score<last.home||p.away_score<last.away))points.length=0;

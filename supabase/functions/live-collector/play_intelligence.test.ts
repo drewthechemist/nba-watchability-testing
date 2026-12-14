@@ -15,7 +15,7 @@ test("rejection diagnostics preserve zero bonus",()=>{
  [{data:[{...data[0],game_id:2}]},row,"game_identity"],
  [{data:[data[1],data[0]]},row,"play_order"],
  [{data:[data[0],{...data[1],home_score:99}]},row,"score_mismatch"],
- [{data:[data[0],{...data[1],clock:"6:01"}]},row,"play_clock_reversal"],
+ [{data:[data[0],{...data[1],clock:"6:01"}]},row,"score_mismatch"],
  [{data}, {...row,home_score:109},"score_mismatch"],
  [{data}, {...row,clock:"Q4 4:01"},"plays_ahead"],
  [{data}, {...row,clock:"Q4 2:59"},"plays_behind"]
@@ -43,4 +43,21 @@ test("correction never bypasses exact scoreboard reconciliation",()=>{
 test("a scoring delta crossing the three-minute boundary is not counted",()=>{
  const d=[play(1,"8:00",98,100),play(2,"6:00",100,100),play(3,"5:30",103,100),play(4,"5:00",106,100),play(5,"4:00",108,100)];
  const x=analyzePlays({data:d},row,100,101);assert.equal(x.valid,true);assert.equal(x.run?.points,8);
+});
+
+test("historical clock reversal resets the prefix and preserves subsequent verified run",()=>{
+ const d=[play(1,"8:00",98,100),play(2,"8:10",99,100),...data.map(p=>({...p,order:p.order+2}))];
+ const x=analyzePlays({data:d},row,100,101);assert.equal(x.valid,true);assert.equal(x.run?.points,8);
+});
+test("clock reversal with scoring change cannot create a momentum alert",()=>{
+ const d=[play(1,"5:00",100,100),play(2,"5:10",107,100),play(3,"4:00",108,100)];
+ const x=analyzePlays({data:d},row,100,101);assert.equal(x.valid,true);assert.equal(x.run?.points,1);assert.equal(x.bonus,0);assert.equal(x.lead_changes,0);
+});
+test("clock reversal still requires scoreboard time reconciliation",()=>{
+ const d=[play(1,"3:00",108,100),play(2,"3:10",108,100)];
+ assert.equal(analyzePlays({data:d},row,100,101).rejection,"plays_ahead");
+});
+test("overtime scoreboard clock is normalized",()=>{
+ const d=[{...play(1,"2:00",108,100),period:5}];
+ assert.equal(analyzePlays({data:d},{...row,period:5,clock:"OT 2:00"},100,101).valid,true);
 });
