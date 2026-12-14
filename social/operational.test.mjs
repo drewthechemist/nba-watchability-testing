@@ -1,0 +1,20 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {mkdtemp,rm} from "node:fs/promises";
+import {tmpdir} from "node:os";
+import {join} from "node:path";
+import {operationalCycle} from "./operational.mjs";
+import {controlStore} from "./controls.mjs";
+import {durableJournal} from "./ledger.mjs";
+const now=Date.parse("2026-12-14T19:00:00Z");
+async function fixture(fn){const directory=await mkdtemp(join(tmpdir(),"hoop-operational-"));try{await fn(directory)}finally{await rm(directory,{recursive:true,force:true})}}
+const read=(t,id=1)=>async()=>({feeds:{live:{observed_at:new Date(t).toISOString(),payload:{rankings:[{game_id:id,matchup:"BOS @ CLE",score:97,period:4,clock:"1:42",away_score:108,home_score:107}]}}},missing:["pregame","replay"],invalid:[]});
+const seed=directory=>controlStore(directory).transaction(s=>Object.assign(s,{accessToken:"fixture",refreshToken:"fixture-refresh",expiresAt:now+7200000}));
+const response=(status,id,headers={})=>({status,headers:new Headers(headers),json:async()=>({data:{id}})});
+const good=async url=>url.endsWith("/media/upload")?response(200,"123"):response(201,"456");
+const opts=(directory,extra={})=>({directory,read:read(now),fetcher:good,clientId:"fixture",clock:()=>now,mediaCost:1000,enabled:true,...extra});
+test("integrated cycle generates real PNG, reserves costs and records mock publication",()=>fixture(async directory=>{await seed(directory);const r=await operationalCycle(opts(directory));assert.equal(r.status,"simulated-published");const ledger=await durableJournal({directory}).inspect(now);assert.equal(ledger.spent,16000);assert.equal(ledger.entries[0].postId,"456");assert.equal((await operationalCycle(opts(directory,{clock:()=>now+300000,read:read(now+300000)}))).status,"idle")}));
+test("uncertain publication halts subsequent cycles before feed read",()=>fixture(async directory=>{await seed(directory);const r=await operationalCycle(opts(directory,{fetcher:async url=>{if(url.endsWith("/media/upload"))return response(200,"123");throw Error("fixture timeout")}}));assert.equal(r.status,"uncertain");assert.equal((await operationalCycle(opts(directory,{read:()=>assert.fail("Unexpected feed read")}))).reason,"unresolved-publication")}));
+test("rate limit survives worker restart and stops before feed read",()=>fixture(async directory=>{await seed(directory);const r=await operationalCycle(opts(directory,{fetcher:async()=>response(429,null,{"retry-after":"120"})}));assert.equal(r.status,"rate-limited");assert.equal((await operationalCycle(opts(directory,{read:()=>assert.fail("Unexpected feed read")}))).reason,"rate-limit")}));
+test("disabled cycle and exhausted budget do not touch feed",()=>fixture(async directory=>{assert.equal((await operationalCycle()).status,"disabled");assert.equal((await operationalCycle(opts(directory,{monthlyBudget:0,read:()=>assert.fail("Unexpected feed read")}))).reason,"budget")}));
+test("authentication hold and feed outage never reach transport",()=>fixture(async directory=>{const store=controlStore(directory);await seed(directory);await store.transaction(s=>{s.authHold=true});assert.equal((await operationalCycle(opts(directory,{read:()=>assert.fail("Unexpected feed read")}))).reason,"authentication");await store.transaction(s=>{s.authHold=false});const r=await operationalCycle(opts(directory,{read:async()=>{throw Error("fixture outage")},fetcher:()=>assert.fail("Unexpected transport")}));assert.equal(r.reason,"feed-unavailable")}));
