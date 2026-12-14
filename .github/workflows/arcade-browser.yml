@@ -120,6 +120,16 @@ jobs:
                       expect(page.locator('#live-list [data-live-id="2"] .heat-signal')).to_contain_text("Heating up")
                       expect(page.locator('#live-list [data-live-id="1"] .heat-signal')).to_contain_text("Cooling down")
                       expect(page.locator('#live-list [data-live-id="2"] .rank-move')).to_contain_text("1 rank")
+                      expect(page.locator('#live-list [data-live-id="2"] .rank-move.up')).to_have_count(1)
+                      expect(page.locator('#live-list [data-live-id="1"] .rank-move.down')).to_have_count(1)
+                      expect(page.locator('#live-list [data-live-id="2"] .live-rank')).to_have_text("#1")
+                      expect(page.locator('#live-list [data-live-id="1"] .live-rank')).to_have_text("#2")
+                      expect(page.locator('#live-list [data-live-id="2"] .leader-change')).to_have_text("NEW #1")
+                      expect(page.locator('#live-list [data-live-id="1"] .leader-change')).to_have_count(0)
+                      assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), ("overflow",width,"live reorder")
+                      if width != 430:
+                          assert page.evaluate("el('live-list').getAnimations({subtree:true}).length === 0"), "Unexpected reduced-motion animation"
+
                       expect(page.locator("#switch-advice .switch-banner")).to_have_text("CLUTCH SWITCH ALERT")
                       page.locator("#switch-advice .switch-cta").click()
                       expect(page.locator('#live-list [data-game="2"]')).to_have_attribute("aria-pressed","true")
