@@ -125,6 +125,24 @@ jobs:
                       expect(page.locator('#live-list [data-live-id="2"] .live-rank')).to_have_text("#1")
                       expect(page.locator('#live-list [data-live-id="1"] .live-rank')).to_have_text("#2")
                       expect(page.locator('#live-list [data-live-id="2"] .leader-change')).to_have_text("NEW #1")
+                      expect(page.locator("#live-fresh")).to_have_class("small live-active")
+                      expect(page.locator('#live-list [data-live-id="2"] .biggest-mover')).to_have_count(1)
+                      page.evaluate("""() => {
+                        const t=Date.now()-35000;
+                        resetHeat();
+                        const g={game_id:900,matchup:"BOS @ NYK",score:70,critical:false,period:3,clock:"4:10",home_score:75,away_score:70,reasons:["Competitive game"]};
+                        observeHeat([g],new Date(t).toISOString());
+                        observeHeat([{...g,score:80}],new Date(t+15000).toISOString());
+                        observeHeat([{...g,score:90}],new Date(t+30000).toISOString());
+                        const history= intensityHistory({...g,score:90});
+                        if(!history || history.querySelector("polyline").getAttribute("points").split(" ").length!==3)throw Error("Missing history points");
+                        observeHeat([{...g,score:99}],new Date(t+30000).toISOString());
+                        if(heatHistory.get(900).length!==3)throw Error("Duplicate history sample");
+                        observeHeat([g],new Date(t+80000).toISOString());
+                        if(intensityHistory(g)!==null)throw Error("History spans stale gap");
+                        resetHeat();
+                      }""")
+
                       expect(page.locator('#live-list [data-live-id="1"] .leader-change')).to_have_count(0)
                       assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), ("overflow",width,"live reorder")
                       if width != 430:
