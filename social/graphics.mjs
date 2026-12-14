@@ -20,6 +20,15 @@ export function renderGraphic(candidate){
    const time=new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",hour:"numeric",minute:"2-digit"}).format(t);
    body+=rect(64,y,1072,100,"#191b23",12)+txt("#"+(i+1),90,y+41,25,"#ff682d")+txt(matchup(r.matchup),160,y+41,36)+txt(time+" ET",160,y+75,23,"#a9adba")+txt(rating(r.rating),1100,y+54,48,color(r.rating),900,"end",true)+meter(r.rating,685,y+72,415);
   });
+ }else if(kind==="player-spotlight"){
+  title="PLAYER SPOTLIGHT";
+  if(!/^[\p{L}\p{M}][\p{L}\p{M} .’'\-]{1,63}$/u.test(g.player)||!/^(?:\d+ POINTS|\d+ MADE THREES|(?:\d+-POINT )?TRIPLE-DOUBLE|FOUR DOUBLE-DIGIT CATEGORIES)$/.test(g.achievement))throw Error("Invalid achievement");
+  if(!/^(Q[1-4]|OT [1-9]\d*)$/.test(g.period)||!/^\d{1,2}:\d{2}(?:\.\d+)?$/.test(g.clock))throw Error("Invalid clock");
+  body+=rect(64,238,1072,347,"#191b23",18);
+  body+=txt(matchup(g.matchup)+" · "+g.period+" "+g.clock,600,285,26,"#a9adba",800,"middle");
+  body+=txt(g.player,600,355,Math.min(56,Math.floor(950/(g.player.length*.67))),"#f5f5f5",900,"middle",true);
+  body+=txt(g.achievement,600,432,Math.min(65,Math.floor(950/(g.achievement.length*.7))),"#ff682d",900,"middle",true);
+  body+=txt("LIVE INTENSITY "+rating(g.rating)+"/100",600,505,26,color(g.rating),800,"middle")+meter(g.rating,120,540,960);
  }else if(kind==="must-tune-in"||kind==="instant-classic"){
   const live=kind==="must-tune-in";title=live?"MUST TUNE IN":"WORTH THE WATCH";
   const [away,home]=matchup(g.matchup).split(" @ ");
