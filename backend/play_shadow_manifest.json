@@ -1,0 +1,44 @@
+{
+  "activation": false,
+  "entrypoint": "index.ts",
+  "verify_jwt": true,
+  "baseline": "906087043ce4e5f3740df1e205bf927f737b6b45",
+  "files": [
+    {
+      "name": "play_collection.ts",
+      "source": "supabase/functions/live-collector/play_collection.ts"
+    },
+    {
+      "name": "play_selection.ts",
+      "source": "supabase/functions/live-collector/play_selection.ts"
+    },
+    {
+      "name": "play_hosted_baseline.ts",
+      "source": "supabase/functions/live-collector/play_hosted_baseline.ts"
+    },
+    {
+      "name": "play_shadow.ts",
+      "source": "supabase/functions/live-collector/play_shadow.ts"
+    },
+    {
+      "name": "play_synchronization.ts",
+      "source": "supabase/functions/live-collector/play_synchronization.ts"
+    },
+    {
+      "name": "play_hybrid.ts",
+      "source": "supabase/functions/live-collector/play_hybrid.ts"
+    },
+    {
+      "name": "play_intelligence.ts",
+      "source": "supabase/functions/live-collector/play_intelligence.ts"
+    },
+    {
+      "name": "momentum.ts",
+      "source": "supabase/functions/live-collector/momentum.ts"
+    },
+    {
+      "name": "index.ts",
+      "source": "supabase/functions/play-collector/index.ts"
+    }
+  ]
+}
