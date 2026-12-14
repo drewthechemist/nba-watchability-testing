@@ -1,0 +1,16 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {candidates} from "./candidates.mjs";
+const now=Date.parse("2026-12-14T19:00:00Z");
+const stamp=new Date(now).toISOString();
+const g={game_id:1,matchup:"BOS @ CLE",score:96.4};
+const live={observed_at:stamp,payload:{rankings:[{...g,period:4,clock:"1:42",away_score:108,home_score:107}]}};
+const pregame={payload:{date:"2026-12-14",captured_at:stamp,complete_remaining_slate:true,predictions:[{...g,tipoff:"2026-12-15T00:00:00Z"}]}};
+const replay={payload:{captured_at:stamp,predictions:[{...g,date:"2026-12-13",coverage_weight:95}]}};
+test("three candidate types; no publishing side effects",()=>{const out=candidates({now,live,pregame,replay});assert.equal(out.length,3);assert.ok(out.every(x=>x.mode==="dry-run"&&x.text.length<=280));});
+test("duplicate IDs suppressed",()=>{assert.equal(candidates({now,live,pregame,replay,sent:["live:1","guide:2026-12-14","classic:2026-12-13"]}).length,0)});
+test("stale live snapshots suppressed",()=>{assert.equal(candidates({now:now+46000,live}).length,0)});
+test("partial slate suppressed",()=>{assert.equal(candidates({now,pregame:{payload:{...pregame.payload,complete_remaining_slate:false}}}).length,0)});
+test("replay rejects outcome-bearing rows",()=>{assert.equal(candidates({now,replay:{payload:{...replay.payload,predictions:[{...replay.payload.predictions[0],home_score:120}]}}}).length,0)});
+test("invalid inputs rejected",()=>{assert.equal(candidates({now,live:{...live,payload:{rankings:[{...live.payload.rankings[0],score:101}]}}}).length,0)});
+test("no feeds no posts",()=>assert.deepEqual(candidates({now}),[]));
