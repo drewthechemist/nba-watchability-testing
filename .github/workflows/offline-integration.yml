@@ -72,6 +72,8 @@ jobs:
         run: node --experimental-strip-types --test supabase/functions/live-collector/merge_achievements.test.ts
       - name: Test play-by-play intelligence
         run: node --experimental-strip-types --test supabase/functions/live-collector/play_intelligence.test.ts
+      - name: Test shadow multi-field play reconstruction
+        run: node --experimental-strip-types --test supabase/functions/live-collector/play_reconstruction.test.ts
       - name: Test play collection worker logic
         run: node --experimental-strip-types --test supabase/functions/live-collector/play_collection.test.ts
       - name: Test unified live rankings
