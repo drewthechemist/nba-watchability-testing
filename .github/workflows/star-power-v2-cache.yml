@@ -1,0 +1,48 @@
+name: Star Power v2 cached season calibration
+on:
+  push:
+    branches: [star-power-v2]
+    paths: ['scripts/reconstruct_star_history.py','scripts/test_star_history.py','.github/workflows/star-power-v2-cache.yml']
+permissions:
+  contents: read
+jobs:
+  calibrate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 scripts/test_star_history.py
+      - name: Determine season
+        id: season
+        run: |
+          python3 - <<'PY'
+          from datetime import datetime
+          from zoneinfo import ZoneInfo
+          import os
+          d=datetime.now(ZoneInfo("America/New_York")).date()
+          with open(os.environ["GITHUB_OUTPUT"],"a") as f:
+              print(f"year={d.year if d.month>=10 else d.year-1}",file=f)
+          PY
+      - uses: actions/cache/restore@v4
+        id: stats
+        with:
+          path: .nba-player-cache
+          key: nba-player-v1-${{ steps.season.outputs.year }}-star-research-${{ github.run_id }}
+          restore-keys: nba-player-v1-${{ steps.season.outputs.year }}-
+      - name: Evaluate cached season data
+        env:
+          SEASON: ${{ steps.season.outputs.year }}
+        run: |
+          set -eu
+          if [ -f ".nba-player-cache/$SEASON.json" ]; then
+            python3 scripts/reconstruct_star_history.py ".nba-player-cache/$SEASON.json" | tee star-power-history.json
+          else
+            echo '{"status":"cache_unavailable","games":0}' | tee star-power-history.json
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: star-power-history-diagnostics
+          path: star-power-history.json
+          retention-days: 7
