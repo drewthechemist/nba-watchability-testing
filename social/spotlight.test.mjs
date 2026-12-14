@@ -1,0 +1,14 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {candidates} from "./candidates.mjs";
+import {renderGraphic} from "./graphics.mjs";
+import {renderPng} from "./png.mjs";
+const now=Date.parse("2026-12-14T19:00:00Z");
+const base={game_id:10,matchup:"OKC @ DEN",score:87.6,period:4,clock:"5:21",away_score:100,home_score:99};
+const feed=(reasons,patch={})=>({observed_at:new Date(now).toISOString(),payload:{rankings:[{...base,reasons,...patch}]}});
+test("spotlight uses verified achievement without needing 90 intensity",()=>{const out=candidates({now,live:feed(["Shai Gilgeous-Alexander: 50 points"])});assert.equal(out.length,1);assert.equal(out[0].kind,"player-spotlight");assert.equal(out[0].graphic.achievement,"50 POINTS");assert.match(renderGraphic(out[0]),/50 POINTS/);});
+test("near triple-double and ordinary scoring do not alert",()=>{assert.equal(candidates({now,live:feed(["Example Player: within two of a third double-digit category","Other Player: 40 points"])}).length,0)});
+test("stale or malformed achievements do not alert",()=>{assert.equal(candidates({now:now+46000,live:feed(["Example Player: 50 points"])}).length,0);assert.equal(candidates({now,live:feed(["Example Player: 50 points · invented claim"])}).length,0)});
+test("milestone duplicates suppressed",()=>{const live=feed(["Example Player: 50 points"]);const [c]=candidates({now,live});assert.equal(candidates({now,live,sent:[c.id]}).length,0)});
+test("highest priority wins",()=>{const [c]=candidates({now,live:feed(["Example Player: 50 points","Other Player: four double-digit categories"])});assert.equal(c.graphic.player,"Other Player")});
+test("spotlight PNG has expected dimensions",async()=>{const [c]=candidates({now,live:feed(["Shai Gilgeous-Alexander: 50 points"])});const png=await renderPng(c);assert.equal(png.readUInt32BE(16),1200);assert.equal(png.readUInt32BE(20),675)});
