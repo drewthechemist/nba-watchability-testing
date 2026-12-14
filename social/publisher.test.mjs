@@ -1,0 +1,13 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {publishMock,mockJournal} from "./publisher.mjs";
+const candidate={id:"live:1",mode:"dry-run",text:"MUST TUNE IN"};
+const png=Buffer.alloc(24);Buffer.from("89504e470d0a1a0a","hex").copy(png);png.writeUInt32BE(1200,16);png.writeUInt32BE(675,20);
+const good={mode:"mock",upload:async()=>({status:200,id:"123"}),create:async()=>({status:201,id:"456"})};
+const run=(options={})=>publishMock({candidate,png,journal:mockJournal(),transport:good,enabled:true,mediaCost:1000,...options});
+test("successful mock publication reserves combined cost before upload",async()=>{const journal=mockJournal();const r=await run({journal,transport:{...good,upload:async()=>{assert.equal(journal.spent,16000);return {status:200,id:"123"}}}});assert.equal(r.status,"simulated-published");assert.equal(journal.entries.get(candidate.id).postId,"456")});
+test("budget and duplicate block before transport",async()=>{const transport={mode:"mock",upload:()=>assert.fail("Unexpected upload")};assert.equal((await run({journal:mockJournal({limit:15999}),transport})).reason,"budget");const journal=mockJournal();await run({journal});assert.equal((await run({journal,transport})).reason,"duplicate-or-unresolved")});
+test("rate limit held without retry",async()=>{let calls=0;const r=await run({transport:{...good,upload:async()=>{calls++;return {status:429,retryAfter:60}}}});assert.equal(r.status,"rate-limited");assert.equal(calls,1);assert.equal(r.retryAfter,60)});
+test("uncertain response preserves reservation and blocks retries",async()=>{const journal=mockJournal();const r=await run({journal,transport:{...good,create:async()=>{throw Error("network")}}});assert.equal(r.status,"uncertain");assert.equal(journal.spent,16000);assert.equal((await run({journal})).status,"blocked")});
+test("disabled by default and nonmock rejected",async()=>{assert.equal((await publishMock()).status,"disabled");await assert.rejects(run({transport:{...good,mode:"live"}}))});
+test("invalid media and unknown media cost rejected",async()=>{await assert.rejects(run({png:Buffer.alloc(24)}));await assert.rejects(run({mediaCost:undefined}))});
