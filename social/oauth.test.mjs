@@ -1,0 +1,17 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {mkdtemp,rm} from "node:fs/promises";
+import {tmpdir} from "node:os";
+import {join} from "node:path";
+import {tokenManager} from "./oauth.mjs";
+import {controlStore,persistentCooldown} from "./controls.mjs";
+import {testXTransport} from "./x-transport.mjs";
+const now=Date.parse("2026-12-14T19:00:00Z");
+async function fixture(fn){const dir=await mkdtemp(join(tmpdir(),"hoop-control-"));try{await fn(dir)}finally{await rm(dir,{recursive:true,force:true})}}
+const seed=store=>store.transaction(s=>Object.assign(s,{accessToken:"old",refreshToken:"fixture-refresh",expiresAt:now}));
+const response={ok:true,json:async()=>({access_token:"new",refresh_token:"rotated",expires_in:7200,token_type:"bearer"})};
+test("renewal commits rotated token before returning; concurrent calls share request",()=>fixture(async dir=>{const store=controlStore(dir);await seed(store);let calls=0;const m=tokenManager({store,clientId:"fixture",clock:()=>now,fetcher:async(url,o)=>{calls++;assert.equal(url,"https://api.x.com/2/oauth2/token");assert.equal(new URLSearchParams(o.body).get("refresh_token"),"fixture-refresh");assert.equal(await store.transaction(s=>s.refreshPending),true);return response}});assert.deepEqual(await Promise.all([m.getToken(),m.getToken()]),["new","new"]);assert.equal(calls,1);const b=tokenManager({store:controlStore(dir),clientId:"fixture",clock:()=>now,fetcher:()=>assert.fail("Unexpected refresh")});assert.equal(await b.getToken(),"new");assert.equal(await store.transaction(s=>s.refreshToken),"rotated")}));
+test("ambiguous refresh requires reauthorization and never retries",()=>fixture(async dir=>{const store=controlStore(dir);await seed(store);let calls=0;const m=tokenManager({store,clientId:"fixture",clock:()=>now,fetcher:async()=>{calls++;throw Error("fixture secret")}});await assert.rejects(m.getToken(),/reauthorization required/i);await assert.rejects(m.getToken(),/reauthorization required/i);assert.equal(calls,1);assert.equal(await store.transaction(s=>s.authHold),true)}));
+test("interrupted rotation remains blocked after restart",()=>fixture(async dir=>{const store=controlStore(dir);await seed(store);await store.transaction(s=>{s.refreshPending=true});const m=tokenManager({store,clientId:"fixture",clock:()=>now,fetcher:()=>assert.fail("Unexpected refresh")});await assert.rejects(m.getToken(),/reauthorization required/i)}));
+test("rate limit persists across transport instances and never shortens",()=>fixture(async dir=>{const cooldown=persistentCooldown(controlStore(dir));const x=testXTransport({token:"fixture",clock:()=>now,cooldown,fetcher:async()=>({status:429,headers:new Headers({"retry-after":"120"})})});assert.equal((await x.create({text:"Alert",mediaId:"123"})).status,429);const fresh=persistentCooldown(controlStore(dir));await fresh.hold(now+1000);assert.equal(await fresh.get(),now+120000);const y=testXTransport({token:"fixture",clock:()=>now,cooldown:fresh,fetcher:()=>assert.fail("Unexpected request")});assert.equal((await y.create({text:"Alert",mediaId:"123"})).retryAfter,120)}));
+test("transport uses renewed token rather than stale static token",async()=>{const x=testXTransport({getToken:async()=>"renewed",fetcher:async(url,o)=>{assert.equal(o.headers.Authorization,"Bearer renewed");return {status:201,json:async()=>({data:{id:"123"}})}}});assert.equal((await x.create({text:"Alert",mediaId:"123"})).id,"123")});
