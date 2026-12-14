@@ -1,0 +1,17 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {mkdtemp,rm,writeFile} from "node:fs/promises";
+import {tmpdir} from "node:os";
+import {join} from "node:path";
+import {tick,initialState,persistentTick} from "./queue.mjs";
+const now=Date.parse("2026-12-14T19:00:00Z");
+const c=(id,kind="must-tune-in",achievement="")=>({id,kind,mode:"dry-run",text:"Fixture only",graphic:{achievement}});
+const run=(state,candidates,t=now,enabled=true)=>tick(state,{candidates,now:t,enabled});
+test("kill switch defaults off",()=>assert.equal(tick(initialState(),{candidates:[c("a")],now}).selected,null));
+test("persistent duplicate prevention",async()=>{const dir=await mkdtemp(join(tmpdir(),"social-"));try{const path=join(dir,"queue.json");assert.ok((await persistentTick(path,{candidates:[c("a")],now,enabled:true})).selected);assert.equal((await persistentTick(path,{candidates:[c("a")],now:now+600000,enabled:true})).selected,null)}finally{await rm(dir,{recursive:true,force:true})}});
+test("standard cooldown and exceptional override",()=>{const a=run(initialState(),[c("a")]);assert.equal(run(a.state,[c("b")],now+60000).selected,null);assert.equal(run(a.state,[c("b","player-spotlight","60 POINTS")],now+60000).selected.id,"b");assert.equal(run(a.state,[c("b")],now+300000).selected.id,"b")});
+test("exceptional achievement outranks ordinary alert",()=>assert.equal(run(initialState(),[c("a"),c("b","player-spotlight","60 POINTS")]).selected.id,"b"));
+test("expired alert suppressed and fresh observation can reenter",()=>{const a=run(initialState(),[c("a")],now,false);const b=run(a.state,[],now+45000);assert.equal(b.selected,null);assert.equal(b.state.items[0].status,"expired");assert.equal(run(b.state,[c("a")],now+46000).selected.id,"a")});
+test("daily category cap",()=>{const a=run(initialState(),[c("a","watch-guide")]);assert.equal(run(a.state,[c("b","watch-guide")],now+60000).selected,null)});
+test("hard daily cap and ET midnight reset",()=>{let s=initialState();for(let i=0;i<15;i++){const a=run(s,[c("p"+i)],now+i*300000);assert.ok(a.selected);s=a.state}assert.equal(run(s,[c("over","player-spotlight","60 POINTS")],now+15*300000).reason,"daily-cap");assert.ok(run(s,[c("tomorrow")],Date.parse("2026-12-15T05:01:00Z")).selected)});
+test("corruption and lock fail closed",async()=>{const dir=await mkdtemp(join(tmpdir(),"social-"));try{const path=join(dir,"queue.json");await writeFile(path,"bad json");await assert.rejects(persistentTick(path,{now}));await writeFile(path+".lock","active");await assert.rejects(persistentTick(path,{now}),{code:"EEXIST"})}finally{await rm(dir,{recursive:true,force:true})}});
