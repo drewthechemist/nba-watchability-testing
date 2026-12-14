@@ -5,6 +5,7 @@ create schema vault;
 create table vault.decrypted_secrets(name text primary key,decrypted_secret text);
 insert into vault.decrypted_secrets values('hoop_scheduler_collector_secret',repeat('x',32)),('hoop_scheduler_anon_jwt','eyJfake.fake.fake');
 create table net._http_response(id bigint primary key,status_code integer,timed_out boolean,error_msg text);
+create table net.http_request_queue(id bigint primary key);
 create table net.mock_requests(id bigint generated always as identity primary key,url text);
 create function net.http_post(url text,body jsonb,headers jsonb,timeout_milliseconds integer) returns bigint language sql as $$
  insert into net.mock_requests(url) values(url) returning id;
