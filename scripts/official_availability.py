@@ -9,7 +9,9 @@ def reason_category(reason):
     if prefix=="rest":return "rest"
     if prefix.startswith("g league") or prefix.startswith("g-league"):return "g_league"
     return "other_or_unspecified"
-def evaluate(gid,tip,now,official,published,source,team_ids,stars,recent,appearances,elos,factors,weights):
+from star_power_formula import LEGACY, score as star_score
+
+def evaluate(gid,tip,now,official,published,source,team_ids,stars,recent,appearances,elos,factors,weights,model=LEGACY):
     if not published or not published<=now<tip or now-published>timedelta(minutes=90):return None
     h,a=team_ids
     selected={};notes=[];top=[];matched=0
@@ -30,7 +32,7 @@ def evaluate(gid,tip,now,official,published,source,team_ids,stars,recent,appeara
     updated=dict(factors)
     updated["competitive"]=100*(1-2*abs(p-.5))
     if "star_availability" in updated and len(top)==4:
-        updated["star_availability"]=max(0,min(100,sum(v*f for v,f,_ in top)/1.5))
+        updated["star_availability"]=star_score(top,model)
     return {"score":round(sum(updated[k]*w for k,w in weights.items())/sum(weights.values()),1),"matched_top_players":matched,"notes":notes,"components":{k:round(v,2) for k,v in updated.items()},"published_at":published.isoformat()}
 if __name__=="__main__":
     import unittest

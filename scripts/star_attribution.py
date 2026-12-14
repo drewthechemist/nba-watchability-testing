@@ -1,6 +1,7 @@
 """Explain the existing v0.4 star component without changing its score."""
 import math
-def explain(top, roster, injury, matchup, coverage_weight):
+from star_power_formula import contribution, component
+def explain(top, roster, injury, matchup, coverage_weight, model="v0.4"):
     """Use exactly the four selected scoring tuples; no inferred injury statuses.
     Marginal penalty is the score change if this player alone had factor 1.
     Individual penalties are not additive because the component is capped.
@@ -25,14 +26,14 @@ def explain(top, roster, injury, matchup, coverage_weight):
         rows.append({"player_id":pid,"name":first.strip()+" "+last.strip(),"team":team,"status":status or "not_listed","production":value,"availability_factor":factor})
     if any(sum(r["team"]==t for r in rows)!=2 for t in allowed):return None
     clamp=lambda x:max(0,min(100,x))
-    raw=sum(r["production"]*r["availability_factor"] for r in rows)/1.5
-    current=clamp(raw)
+    raw=sum(contribution(r["production"],model)*r["availability_factor"] for r in rows)
+    current=component(raw,model)
     for r in rows:
-        restored=clamp(raw+r["production"]*(1-r["availability_factor"])/1.5)
+        restored=component(raw+contribution(r["production"],model)*(1-r["availability_factor"]),model)
         r["marginal_rating_loss"]=round(max(0,restored-current)*20/coverage_weight,2)
-        r["weighted_production"]=round(r["production"]*r["availability_factor"],4)
+        r["weighted_production"]=round(contribution(r["production"],model)*r["availability_factor"],4)
         r["production"]=round(r["production"],4)
-    full=clamp(sum(v for v,_,_ in top)/1.5)
+    full=component(sum(contribution(v,model) for v,_,_ in top),model)
     return {"component_score":round(current,1),"combined_rating_loss":round(max(0,full-current)*20/coverage_weight,2),"players":sorted(rows,key=lambda r:(-r["weighted_production"],r["player_id"]))}
 
 if __name__=="__main__":

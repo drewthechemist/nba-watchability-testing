@@ -5,23 +5,26 @@ const number=(x:unknown,min:number,max:number)=>typeof x==="number"&&Number.isFi
 const timestamp=(x:unknown)=>typeof x==="string"&&/(?:Z|[+-]\d\d:\d\d)$/.test(x)?Date.parse(x):NaN;
 const day=(n:number)=>new Intl.DateTimeFormat("en-CA",{timeZone:"America/New_York",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(n));
 const dateonly=(x:unknown)=>typeof x==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(x)&&Number.isFinite(Date.parse(x))&&new Date(Date.parse(x)).toISOString().slice(0,10)===x;
-function validateAttribution(r:any){
+const LEGACY="v0.4", PREMIUM="v0.4-star-v2";
+const contribution=(p:number,m:string)=>m===PREMIUM?30*Math.pow(Math.max(0,p)/30,1.7):p;
+const component=(raw:number,m:string)=>{if(m===LEGACY)return Math.max(0,Math.min(100,raw/1.5));const x=Math.max(0,raw/1.5673282791386365);return x<=90?x:90-10*Math.expm1(-(x-90)/10);};
+function validateAttribution(r:any,model:string){
  const a=r.star_attribution;if(a===undefined||a===null)return true;
  if(!exact(a,["component_score","combined_rating_loss","players"])||!number(a.component_score,0,100)||a.component_score!==r.components.star_availability||!number(a.combined_rating_loss,0,100)||r.coverage_weight<20||!Array.isArray(a.players)||a.players.length!==4)return false;
  const ids=new Set(),teams=r.matchup.split(" @ "),statuses:Record<string,number>={not_listed:1,available:1,out:0,injured:0,questionable:.5,doubtful:.15,probable:.85};
  for(const p of a.players){
-  if(!exact(p,["player_id","name","team","status","production","availability_factor","weighted_production","marginal_rating_loss"])||!Number.isSafeInteger(p.player_id)||p.player_id<=0||ids.has(p.player_id)||!teams.includes(p.team)||typeof p.name!=="string"||!p.name.trim()||p.name.length>100||/[\x00-\x1f]/.test(p.name)||typeof p.status!=="string"||!Object.hasOwn(statuses,p.status)||p.availability_factor!==statuses[p.status]||!number(p.production,-200,200)||!number(p.weighted_production,-200,200)||Math.abs(p.weighted_production-p.production*p.availability_factor)>.0002||!number(p.marginal_rating_loss,0,100))return false;
+  if(!exact(p,["player_id","name","team","status","production","availability_factor","weighted_production","marginal_rating_loss"])||!Number.isSafeInteger(p.player_id)||p.player_id<=0||ids.has(p.player_id)||!teams.includes(p.team)||typeof p.name!=="string"||!p.name.trim()||p.name.length>100||/[\x00-\x1f]/.test(p.name)||typeof p.status!=="string"||!Object.hasOwn(statuses,p.status)||p.availability_factor!==statuses[p.status]||!number(p.production,-200,200)||!number(p.weighted_production,-200,model===PREMIUM?800:200)||Math.abs(p.weighted_production-contribution(p.production,model)*p.availability_factor)>(model===PREMIUM?.0004:.0002)||!number(p.marginal_rating_loss,0,100))return false;
   ids.add(p.player_id);
  }
  if(new Set(teams).size!==2||teams.some((t:string)=>a.players.filter((p:any)=>p.team===t).length!==2))return false;
- const clamp=(x:number)=>Math.max(0,Math.min(100,x)),raw=a.players.reduce((s:number,p:any)=>s+p.weighted_production,0)/1.5,current=clamp(raw),scale=20/r.coverage_weight;
- if(Math.abs(current-a.component_score)>.051||Math.abs(a.combined_rating_loss-Math.max(0,clamp(a.players.reduce((s:number,p:any)=>s+p.production,0)/1.5)-current)*scale)>.011)return false;
- return a.players.every((p:any)=>Math.abs(p.marginal_rating_loss-Math.max(0,clamp(raw+p.production*(1-p.availability_factor)/1.5)-current)*scale)<=.011);
+ const raw=a.players.reduce((s:number,p:any)=>s+contribution(p.production,model)*p.availability_factor,0),current=component(raw,model),scale=20/r.coverage_weight;
+ if(Math.abs(current-a.component_score)>.051||Math.abs(a.combined_rating_loss-Math.max(0,component(a.players.reduce((s:number,p:any)=>s+contribution(p.production,model),0),model)-current)*scale)>.011)return false;
+ return a.players.every((p:any)=>Math.abs(p.marginal_rating_loss-Math.max(0,component(raw+contribution(p.production,model)*(1-p.availability_factor),model)-current)*scale)<=.011);
 }
 export function validate(kind:string,p:any,now=Date.now(),injuryRefresh=false){
  const pre=kind==="pregame";
  if(!pre&&kind!=="replay")return false;
- if(!exact(p,["schema","captured_at","model","predictions",...(pre?["date","complete_remaining_slate"]:[])])||p.schema!==1||p.model!==(pre?"v0.4":"replay-v0.1"))return false;
+ if(!exact(p,["schema","captured_at","model","predictions",...(pre?["date","complete_remaining_slate"]:[])])||p.schema!==1||!(pre?[LEGACY,PREMIUM]:["replay-v0.1"]).includes(p.model))return false;
  const at=timestamp(p.captured_at),age=now-at;
  if(!Number.isFinite(age)||age< -5000||age>(pre?86400000:172800000))return false;
  const eastern=day(at);
@@ -39,7 +42,7 @@ export function validate(kind:string,p:any,now=Date.now(),injuryRefresh=false){
   if(!(timestamp(r.tipoff)>at)||day(timestamp(r.tipoff))!==eastern)return false;
   const required=["competitive","quality","form","close_tendency"],allowed=[...required,"market_competitiveness","star_availability","pace_proxy"];
   if(!obj(r.components)||!required.every(k=>Object.hasOwn(r.components,k))||Object.entries(r.components).some(([k,v])=>!allowed.includes(k)||!number(v,0,100)))return false;
-  if(!validateAttribution(r))return false;
+  if(!validateAttribution(r,p.model))return false;
   const observed=timestamp(r.injury_observed_at);
   if(!Number.isFinite(observed)||observed>(injuryRefresh?Math.min(now+5000,timestamp(r.tipoff)-1):at)||!Array.isArray(r.injury_notes)||r.injury_notes.length>4)return false;
   for(const n of r.injury_notes){

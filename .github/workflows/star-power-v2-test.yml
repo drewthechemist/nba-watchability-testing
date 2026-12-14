@@ -1,0 +1,15 @@
+name: Star Power v2 offline validation
+on:
+  push:
+    branches: [star-power-v2]
+    paths: ['scripts/star_power_v2.py','.github/workflows/star-power-v2-test.yml']
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/star_power_v2.py
+      - run: python3 scripts/star_attribution.py

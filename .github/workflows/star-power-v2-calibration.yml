@@ -1,0 +1,27 @@
+name: Star Power v2 archive calibration
+on:
+  push:
+    branches: [star-power-v2]
+    paths: ['scripts/calibrate_star_power.py','.github/workflows/star-power-v2-calibration.yml']
+permissions:
+  contents: read
+jobs:
+  calibrate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: hooptensity-data
+          path: existing-archive
+          persist-credentials: false
+      - name: Evaluate available historical snapshots
+        run: python3 scripts/calibrate_star_power.py existing-archive/snapshots | tee star-power-calibration.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: star-power-calibration
+          path: star-power-calibration.json
+          retention-days: 7

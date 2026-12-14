@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "status": "experimental_frozen_candidate",
+  "exponent": 1.7,
+  "reference": 30,
+  "normalization": "linear_body_exponential_tail",
+  "knee": 90,
+  "scale": 1.5673282791386365,
+  "component_weight": 20,
+  "training_games": 208,
+  "exploratory_games": 78,
+  "training_through": "2026-11-28",
+  "exploratory_from": "2026-11-29",
+  "source_cache": "nba-player-v1-2026-49135983869-1",
+  "source_run": 49314868619,
+  "validation": {
+    "minimum_new_dates": 10,
+    "minimum_new_games": 60,
+    "elite_loss_retention": 0.9,
+    "relative_premium_improvement": 0.15,
+    "median_change_max": 2,
+    "mean_absolute_overall_delta_max": 1.5,
+    "spread_retention": 0.8
+  },
+  "limitations": "Inferred historical rosters, simulated injuries, no entertainment labels. Previously inspected cache excluded from final validation. No production authorization."
+}

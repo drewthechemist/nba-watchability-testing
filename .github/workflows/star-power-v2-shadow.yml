@@ -1,0 +1,33 @@
+name: Star Power v2 prospective shadow
+on:
+  push:
+    branches: [star-power-v2]
+    paths: ['scripts/star_power_shadow.py','scripts/star_power_refresh_shadow.py','.github/workflows/star-power-v2-shadow.yml','research/star-power-v2-candidate.json']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compare:
+    if: github.ref == 'refs/heads/star-power-v2'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 scripts/star_power_shadow.py --test
+      - run: python3 scripts/star_power_refresh_shadow.py
+      - run: python3 scripts/test_adaptive_injuries.py
+      - uses: actions/checkout@v4
+        with:
+          ref: hooptensity-data
+          path: existing-archive
+          persist-credentials: false
+      - name: Compare frozen candidate
+        run: python3 scripts/star_power_shadow.py existing-archive/snapshots > star-power-shadow.json
+      - run: python3 -c 'import json; d=json.load(open("star-power-shadow.json")); d.pop("rows"); print(json.dumps(d,indent=2))'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: star-power-shadow
+          path: star-power-shadow.json
+          retention-days: 7

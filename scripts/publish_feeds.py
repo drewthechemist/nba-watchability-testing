@@ -6,11 +6,13 @@ from datetime import datetime,timezone,date,timedelta
 from zoneinfo import ZoneInfo
 from pathlib import Path
 from math import isfinite
+from star_power_formula import LEGACY, PREMIUM, contribution, component
 def stamp(v):
     d=datetime.fromisoformat(v.replace("Z","+00:00"))
     if d.tzinfo is None:raise ValueError("Timezone required")
     return d
-def validate_attribution(r):
+def validate_attribution(r,model=LEGACY):
+    if model not in (LEGACY,PREMIUM):raise ValueError('Unknown scoring model')
     a=r.get("star_attribution")
     if a is None:return
     def num(x,lo,hi):return type(x) in (int,float) and isfinite(x) and lo<=x<=hi
@@ -27,23 +29,23 @@ def validate_attribution(r):
         ids.add(p["player_id"])
         if not isinstance(p["name"],str) or not p["name"].strip() or len(p["name"])>100 or any(ord(c)<32 for c in p["name"]):fail()
         if not isinstance(p["status"],str) or p["status"] not in statuses or not num(p["availability_factor"],0,1) or p["availability_factor"]!=statuses[p["status"]]:fail()
-        if not num(p["production"],-200,200) or not num(p["weighted_production"],-200,200) or abs(p["weighted_production"]-p["production"]*p["availability_factor"])>.0002 or not num(p["marginal_rating_loss"],0,100):fail()
+        if not num(p["production"],-200,200) or not num(p["weighted_production"],-200,800) or abs(p["weighted_production"]-contribution(p["production"],model)*p["availability_factor"])>.0004 or not num(p["marginal_rating_loss"],0,100):fail()
     if len(set(teams))!=2 or any(sum(p["team"]==t for p in players)!=2 for t in teams):fail()
     clamp=lambda x:max(0,min(100,x))
-    raw=sum(p["weighted_production"] for p in players)/1.5
-    current=clamp(raw)
+    raw=sum(contribution(p["production"],model)*p["availability_factor"] for p in players)
+    current=component(raw,model)
     if abs(current-a["component_score"])>.051:fail()
     scale=20/r["coverage_weight"]
-    if abs(a["combined_rating_loss"]-max(0,clamp(sum(p["production"] for p in players)/1.5)-current)*scale)>.011:fail()
+    if abs(a["combined_rating_loss"]-max(0,component(sum(contribution(p["production"],model) for p in players),model)-current)*scale)>.011:fail()
     for p in players:
-        expected=max(0,clamp(raw+p["production"]*(1-p["availability_factor"])/1.5)-current)*scale
+        expected=max(0,component(raw+contribution(p["production"],model)*(1-p["availability_factor"]),model)-current)*scale
         if abs(p["marginal_rating_loss"]-expected)>.011:fail()
 def validate(kind,payload,now,injury_refresh=False):
     if kind not in ("pregame","replay"):raise ValueError("Invalid feed kind")
     common={"schema","captured_at","model","predictions"}
     expected=common|({"date","complete_remaining_slate"} if kind=="pregame" else set())
     if not isinstance(payload,dict) or set(payload)!=expected or type(payload["schema"]) is not int or payload["schema"]!=1:raise ValueError("Invalid feed envelope")
-    if payload["model"]!=("v0.4" if kind=="pregame" else "replay-v0.1"):raise ValueError("Unapproved model")
+    if payload["model"] not in ((LEGACY,PREMIUM) if kind=="pregame" else ("replay-v0.1",)):raise ValueError("Unapproved model")
     at=stamp(payload["captured_at"])
     eastern=at.astimezone(ZoneInfo("America/New_York")).date()
     if kind=="pregame" and (payload["date"]!=str(eastern) or eastern!=now.astimezone(ZoneInfo("America/New_York")).date() or type(payload["complete_remaining_slate"]) is not bool):raise ValueError("Invalid pregame slate")
@@ -67,7 +69,7 @@ def validate(kind,payload,now,injury_refresh=False):
             fields={"competitive","quality","form","close_tendency","market_competitiveness","star_availability","pace_proxy"}
             components=r["components"]
             if not isinstance(components,dict) or not {"competitive","quality","form","close_tendency"}<=set(components) or set(components)-fields or any(type(v) not in (int,float) or not isfinite(v) or not 0<=v<=100 for v in components.values()):raise ValueError("Invalid components")
-            validate_attribution(r)
+            validate_attribution(r,payload["model"])
             observed=stamp(r["injury_observed_at"])
             if observed>(min(now+timedelta(seconds=5),stamp(r["tipoff"])-timedelta(microseconds=1)) if injury_refresh else at):raise ValueError("Future injury observation")
             notes=r["injury_notes"]

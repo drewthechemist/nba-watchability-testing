@@ -1,0 +1,26 @@
+name: Superstar premium consolidated validation
+on:
+  push:
+    branches: [star-power-v2]
+    paths: ['scripts/**','supabase/adaptive-injury/**','.github/workflows/star-premium-integration.yml','.github/workflows/pregame-v04.yml']
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python3 scripts/test_star_premium_integration.py
+          python3 scripts/star_attribution.py
+          python3 scripts/test_adaptive_injuries.py
+          python3 scripts/test_injury_runner.py
+          python3 scripts/official_availability.py
+          python3 scripts/evaluate_predictions.py
+          python3 scripts/star_power_refresh_shadow.py
+          python3 scripts/star_power_shadow.py --test
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - run: deno test supabase/adaptive-injury/feed-publisher.test.ts
