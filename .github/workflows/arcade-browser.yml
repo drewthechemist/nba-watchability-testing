@@ -61,7 +61,7 @@ jobs:
                               kind=r.request.url.split("kind=eq.")[-1].split("&")[0]
                               row=live(state["stale"],state["phase"]) if kind=="live" else dict(observed_at=iso(now),payload=replay if kind=="replay" else state.get("pregame",pre))
                               r.fulfill(json=[row],headers={"access-control-allow-origin":"*","access-control-allow-headers":"apikey"})
-                          elif url.startswith("http://127.0.0.1:8765/"):
+                          elif url.startswith(("http://127.0.0.1:8765/","blob:http://127.0.0.1:8765/","data:image/png;")):
                               r.continue_()
                           else:
                               r.abort()
