@@ -3,13 +3,13 @@ on:
   workflow_dispatch:
     inputs:
       confirm:
-        description: Type SYNC5 to authorize five shared NBA API admissions
+        description: Type CAL5 to authorize five shared NBA API admissions
         required: true
 permissions:
   contents: read
 jobs:
   probe:
-    if: inputs.confirm == 'SYNC5'
+    if: inputs.confirm == 'CAL5'
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:

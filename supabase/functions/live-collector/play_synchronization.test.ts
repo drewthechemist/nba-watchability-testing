@@ -11,3 +11,7 @@ test("future period rejected",()=>{const r=run([...clean,{...p(5,"5:00",110),per
 test("full identity validated even in discarded tail",()=>{assert.equal(run([...clean,{...p(5,"3:55",110),game_id:2}]).reason,"identity_order_or_score");});
 test("no buffering necessary for clean sequence",()=>{const r=run(clean);assert.equal(r.valid,true);assert.equal(r.buffered,false);assert.equal(r.bonus,8);});
 test("stale request rejected",()=>{assert.equal(synchronizePlays({data:clean},row,100,131).reason,"stale");});
+
+test("wall limit sensitivity does not change exact score gate",()=>{const data=[...clean,{...p(5,"3:55",110),wallclock:new Date(160000).toISOString()}];assert.equal(synchronizePlays({data},row,100,101,30).valid,false);assert.equal(synchronizePlays({data},row,100,101,45).valid,true);assert.equal(synchronizePlays({data},{...row,home_score:109},100,101,90).valid,false);});
+test("unsupported limits fail closed",()=>{assert.equal(synchronizePlays({data:clean},row,100,101,120).reason,"invalid_wall_limit");});
+test("longer wall limits never relax game clock bounds",()=>{assert.equal(synchronizePlays({data:[...clean,p(5,"3:20",110)]},row,100,101,90).reason,"buffer_clock_gap");});

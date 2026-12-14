@@ -19,6 +19,7 @@ export function align(data:Event[],cutoff:number){
 export function crossValidate(data:Event[],gid:number,anchors:Anchor[]){
  const stats=()=>({accepted:0,alerts:0,rejected:0,reasons:{} as Record<string,number>});
  const engines={strict:stats(),reconciliation:stats(),reconstruction:stats(),hybrid:stats(),synchronization:stats()};
+ const calibration=Object.fromEntries([30,45,60,90].map(limit=>[String(limit),{accepted:0,alerts:0,rejected:0,reasons:{} as Record<string,number>} ]));
  let buffered=0,trimmed_events=0,eligible=0,empty=0,invalid=0,terminal_score_agreement=0,terminal_period_agreement=0;
  const mismatches:{at:number;period:number;clock:string;expected:number[];actual:number[];last_order:number}[]=[];
  for(const a of anchors){
@@ -33,8 +34,9 @@ export function crossValidate(data:Event[],gid:number,anchors:Anchor[]){
   const row:Row={game_id:gid,period:p,clock,home_score:home,away_score:away,matchup:"AWAY @ HOME",score:60,reasons:[],critical:false};
   const raw={data:prefix};
   const sync=synchronizePlays(raw,row,at,at);if(sync.buffered){buffered++;trimmed_events+=sync.trimmed;}
+  for(const limit of [30,45,60,90]){const result=synchronizePlays(raw,row,at,at,limit),s=calibration[String(limit)];if(result.valid){s.accepted++;if(result.bonus>0)s.alerts++;}else{s.rejected++;const reason=result.reason??'unknown';s.reasons[reason]=(s.reasons[reason]??0)+1;}}
   const results=[["strict",analyzeStrictPlays(raw,row,at,at)],["reconciliation",analyzePlays(raw,row,at,at)],["reconstruction",reconstructPlays(raw,row,at,at)],["hybrid",reconstructHybrid(raw,row,at,at)],["synchronization",sync]] as const;
   for(const [name,r] of results){const s=engines[name];if(r.valid){s.accepted++;if(r.bonus>0)s.alerts++;}else{s.rejected++;const reason=("rejection" in r?r.rejection:r.reason)??"unknown";s.reasons[reason]=(s.reasons[reason]??0)+1;}}
  }
- return {anchor_mode:"archived_score_endpoint_event_time_prefix",anchors:anchors.length,eligible,empty,invalid,terminal_score_agreement,terminal_period_agreement,buffered,trimmed_events,engines,mismatches,delivery_time_verified:false,independent_provider_verified:false};
+ return {anchor_mode:"archived_score_endpoint_event_time_prefix",anchors:anchors.length,eligible,empty,invalid,terminal_score_agreement,terminal_period_agreement,buffered,trimmed_events,engines,calibration,mismatches,delivery_time_verified:false,independent_provider_verified:false};
 }

@@ -11,8 +11,9 @@ function elapsed(period:number,clock:unknown){
  return Number.isFinite(s)&&s>=0&&s<=length?(period<=4?(period-1)*720:2880+(period-5)*300)+length-s:null;
 }
 const wall=(v:unknown)=>typeof v==="string"&&/T.*(?:Z|[+-]\d\d:\d\d)$/.test(v)&&Number.isFinite(Date.parse(v))?Date.parse(v)/1000:null;
-export function synchronizePlays(raw:unknown,row:Row,observed:number,now:number){
+export function synchronizePlays(raw:unknown,row:Row,observed:number,now:number,wallLimit=30){
  const fail=(reason:string,trimmed=0)=>({valid:false,reason,bonus:0,reasons:[] as string[],run:null as null|{side:string;points:number},lead_changes:0,trimmed,buffered:false});
+ if(![30,45,60,90].includes(wallLimit))return fail("invalid_wall_limit");
  if(!Number.isFinite(observed)||!Number.isFinite(now)||now<observed||now-observed>30)return fail("stale");
  const data=(raw as {data?:unknown;meta?:{next_cursor?:unknown}}|null);
  if(!Array.isArray(data?.data)||!data.data.length||data.data.length>5000||data.meta?.next_cursor!=null)return fail("incomplete");
@@ -34,7 +35,7 @@ export function synchronizePlays(raw:unknown,row:Row,observed:number,now:number)
  const endWall=wall(end.wallclock),firstWall=wall(first.wallclock),lastWall=wall(data.data.at(-1).wallclock);
  // Do not infer synchronization across periods or long delays; missing timing is not evidence.
  if(end.period!==row.period||first.period!==row.period||endT===null||firstT===null||current-endT>30||firstT-current>30)return fail("buffer_clock_gap",trimmed);
- if(endWall===null||firstWall===null||lastWall===null||firstWall<endWall||lastWall<firstWall||lastWall-endWall>30)return fail("buffer_wall_gap",trimmed);
+ if(endWall===null||firstWall===null||lastWall===null||firstWall<endWall||lastWall<firstWall||lastWall-endWall>wallLimit)return fail("buffer_wall_gap",trimmed);
  // An event behind the cutoff in the buffered tail is ambiguous; never silently skip it.
  for(const p of data.data.slice(cut)){
   const t=elapsed(p.period,p.clock),w=wall(p.wallclock);
