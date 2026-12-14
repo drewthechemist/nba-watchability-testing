@@ -4,6 +4,7 @@ import {analyzeStrictPlays} from "./play_strict_baseline.ts";
 import {analyzePlays} from "./play_intelligence.ts";
 import {reconstructPlays} from "./play_reconstruction.ts";
 import {reconstructHybrid} from "./play_hybrid.ts";
+import {synchronizePlays} from "./play_synchronization.ts";
 import type {Row} from "./momentum.ts";
 type Anchor=[number,string,string,string,string];
 type Event={game_id:number;period:number;clock:string;home_score:number;away_score:number;order:number;wallclock?:string};
@@ -17,8 +18,8 @@ export function align(data:Event[],cutoff:number){
 }
 export function crossValidate(data:Event[],gid:number,anchors:Anchor[]){
  const stats=()=>({accepted:0,alerts:0,rejected:0,reasons:{} as Record<string,number>});
- const engines={strict:stats(),reconciliation:stats(),reconstruction:stats(),hybrid:stats()};
- let eligible=0,empty=0,invalid=0,terminal_score_agreement=0,terminal_period_agreement=0;
+ const engines={strict:stats(),reconciliation:stats(),reconstruction:stats(),hybrid:stats(),synchronization:stats()};
+ let buffered=0,trimmed_events=0,eligible=0,empty=0,invalid=0,terminal_score_agreement=0,terminal_period_agreement=0;
  const mismatches:{at:number;period:number;clock:string;expected:number[];actual:number[];last_order:number}[]=[];
  for(const a of anchors){
   const [at,period,clock,h,aScore]=a;const p=Number(period),home=Number(h),away=Number(aScore);
@@ -31,8 +32,9 @@ export function crossValidate(data:Event[],gid:number,anchors:Anchor[]){
   if(last.period===p)terminal_period_agreement++;
   const row:Row={game_id:gid,period:p,clock,home_score:home,away_score:away,matchup:"AWAY @ HOME",score:60,reasons:[],critical:false};
   const raw={data:prefix};
-  const results=[["strict",analyzeStrictPlays(raw,row,at,at)],["reconciliation",analyzePlays(raw,row,at,at)],["reconstruction",reconstructPlays(raw,row,at,at)],["hybrid",reconstructHybrid(raw,row,at,at)]] as const;
+  const sync=synchronizePlays(raw,row,at,at);if(sync.buffered){buffered++;trimmed_events+=sync.trimmed;}
+  const results=[["strict",analyzeStrictPlays(raw,row,at,at)],["reconciliation",analyzePlays(raw,row,at,at)],["reconstruction",reconstructPlays(raw,row,at,at)],["hybrid",reconstructHybrid(raw,row,at,at)],["synchronization",sync]] as const;
   for(const [name,r] of results){const s=engines[name];if(r.valid){s.accepted++;if(r.bonus>0)s.alerts++;}else{s.rejected++;const reason=("rejection" in r?r.rejection:r.reason)??"unknown";s.reasons[reason]=(s.reasons[reason]??0)+1;}}
  }
- return {anchor_mode:"archived_score_endpoint_event_time_prefix",anchors:anchors.length,eligible,empty,invalid,terminal_score_agreement,terminal_period_agreement,engines,mismatches,delivery_time_verified:false,independent_provider_verified:false};
+ return {anchor_mode:"archived_score_endpoint_event_time_prefix",anchors:anchors.length,eligible,empty,invalid,terminal_score_agreement,terminal_period_agreement,buffered,trimmed_events,engines,mismatches,delivery_time_verified:false,independent_provider_verified:false};
 }
