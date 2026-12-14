@@ -32,7 +32,7 @@ def run(feed,baseline,now,fetch_page,admission,clock,publish=None):
     result=deepcopy(feed); updates={}
     for row in ready:
         if stamp(row["tipoff"])<=observed:continue
-        revised=refresh_row(row,base[row["game_id"]],reported,observed)
+        revised=refresh_row(row,base[row["game_id"]],reported,observed,feed["model"])
         if revised is not None:updates[row["game_id"]]=revised
     if not updates:return {"status":"held","games":0}
     result["predictions"]=[updates.get(r["game_id"],r) for r in feed["predictions"]]
