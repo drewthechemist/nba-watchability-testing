@@ -1,5 +1,5 @@
 // Single-worker dry-run queue. No X calls. Persist state on a durable volume.
-import {readFile,writeFile,rename,open,unlink} from "node:fs/promises";
+import {readFile,rename,open,unlink} from "node:fs/promises";
 import {randomUUID} from "node:crypto";
 const day=t=>new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",year:"numeric",month:"2-digit",day:"2-digit"}).format(t);
 const limits={ "watch-guide":1,"instant-classic":1 };
@@ -17,7 +17,7 @@ export function tick(state,{candidates=[],now=Date.now(),enabled=false}={}){
  for(const c of candidates){
   if(!c||!kinds.has(c.kind)||c.mode!=="dry-run"||typeof c.id!=="string"||!c.id||typeof c.text!=="string"||[...c.text].length>280)continue;
   const old=items.find(x=>x.id===c.id);
-  if(old){if(old.status==="queued"){old.candidate=structuredClone(c);old.expiresAt=now+ttl[c.kind]}continue;}
+  if(old){if(old.status==="queued"||old.status==="expired"){old.candidate=structuredClone(c);old.expiresAt=now+ttl[c.kind];old.status="queued"}continue;}
   if(ids.has(c.id))continue;
   ids.add(c.id);items.push({id:c.id,candidate:structuredClone(c),createdAt:now,expiresAt:now+ttl[c.kind],status:"queued"});
  }
