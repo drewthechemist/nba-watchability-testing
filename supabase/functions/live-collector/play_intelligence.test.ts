@@ -15,7 +15,7 @@ test("rejection diagnostics preserve zero bonus",()=>{
  [{data:[{...data[0],game_id:2}]},row,"game_identity"],
  [{data:[data[1],data[0]]},row,"play_order"],
  [{data:[data[0],{...data[1],home_score:99}]},row,"score_mismatch"],
- [{data:[data[0],{...data[1],clock:"6:01"}]},row,"score_mismatch"],
+ [{data:[data[0],{...data[1],clock:"6:01"}]},row,"no_reconciled_suffix"],
  [{data}, {...row,home_score:109},"score_mismatch"],
  [{data}, {...row,clock:"Q4 4:01"},"plays_ahead"],
  [{data}, {...row,clock:"Q4 2:59"},"plays_behind"]
