@@ -18,3 +18,6 @@ jobs:
         run: deno test supabase/predictive-milestones/shadow_rankings_test.ts
       - name: Validate prospective outcome tracking
         run: deno test supabase/predictive-milestones/shadow_outcomes_test.ts
+
+      - name: Validate bounded shadow storage
+        run: deno test supabase/predictive-milestones/shadow_storage_test.ts
