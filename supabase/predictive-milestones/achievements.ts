@@ -25,10 +25,11 @@ function watch(value:number,target:number,minutes:{elapsed:number;remaining:numb
  return {floor:imminent?88:82,label:imminent?label+" imminent":label+" watch"};
 }
 
-export type ScoringPolicy={min50:number;shrink:number;margin:number;maxRate:number;nearGap:number;nearMinutes:number;tiered?:boolean};
+export type ScoringPolicy={min50:number;shrink:number;margin:number;maxRate:number;nearGap:number;nearMinutes:number;tiered?:boolean;persistSeconds?:number};
 export const BASELINE:ScoringPolicy={min50:28,shrink:.85,margin:15,maxRate:2.5,nearGap:0,nearMinutes:0};
 export const TIERED:ScoringPolicy={min50:32,shrink:.65,margin:22,maxRate:2.5,nearGap:5,nearMinutes:2,tiered:true};
-export function achievements(row:Row,box:Box|undefined,previous:Box|undefined,now:number,policy:ScoringPolicy=BASELINE){
+export const PERSISTENT:ScoringPolicy={...TIERED,persistSeconds:90};
+export function achievements(row:Row,box:Box|undefined,previous:Box|undefined,now:number,policy:ScoringPolicy=BASELINE,history:readonly Box[]=[]){
  const result={...row,reasons:[...row.reasons],achievement_floor:0,achievement_reasons:[] as string[]};
  if(!box||box.game_id!==row.game_id||!Number.isFinite(now)||!Number.isFinite(box.observed_at)||now-box.observed_at<0||now-box.observed_at>30||!Number.isInteger(row.period)||row.period<1)return result;
  const freshPrevious=previous&&previous.game_id===box.game_id&&box.observed_at>previous.observed_at&&box.observed_at-previous.observed_at<=45;
@@ -40,6 +41,8 @@ export function achievements(row:Row,box:Box|undefined,previous:Box|undefined,no
   const old=freshPrevious?previous!.players.find(q=>q.player_id===p.player_id):undefined;
   const oldVals=old?[old.pts,old.reb,old.ast,old.stl,old.blk,old.fg3m]:[];
   const recent=!!old&&oldVals.every((v,i)=>Number.isSafeInteger(v)&&v>=0&&vals[i]>=v)&&vals.some((v,i)=>v>oldVals[i]);
+  // Bounded history can maintain a watch, never establish on-court status.
+  const persisted=!!policy.persistSeconds&&!!old&&!recent&&oldVals.every((v,i)=>v===vals[i])&&history.some(h=>{if(h.game_id!==box.game_id||!Number.isFinite(h.observed_at)||h.observed_at>=previous!.observed_at||now-h.observed_at>policy.persistSeconds!)return false;const q=h.players.find(q=>q.player_id===p.player_id);if(!q||q.name!==p.name)return false;const vs=[q.pts,q.reb,q.ast,q.stl,q.blk,q.fg3m];return vs.every((v,i)=>Number.isSafeInteger(v)&&v>=0&&v<=vals[i])&&q.pts<p.pts});
   // Completed milestones can be described without current participation evidence;
   // imminent milestones and any blowout uplift require recent involvement.
   let floor=0;const labels:string[]=[];
@@ -63,8 +66,9 @@ export function achievements(row:Row,box:Box|undefined,previous:Box|undefined,no
    if(margin<15&&row.period>=3&&doubles===2&&sorted[2]>=8&&minutes.remaining>=2)add(76,"triple-double watch");
    if(margin<15&&row.period>=3&&doubles===3&&sorted[3]>=8&&minutes.remaining>=2)add(92,"quadruple-double watch");
   }
-  if(!floor)continue;
   if(!recent)floor=margin>=15?0:Math.min(floor,75);
+  if(persisted&&policy.tiered&&minutes&&margin<15&&watch(p.pts,50,minutes,policy.min50,policy.maxRate,"50-point game",8,policy.shrink,policy.nearGap,policy.nearMinutes)){add(76,"50-point game watch");}
+  if(!floor)continue;
   if(!floor)continue;
   best=Math.max(best,floor);
   reasons.push({floor,text:p.name+": "+labels.join(" · ")});
