@@ -15,9 +15,11 @@ def reconstruct(rows):
         h=int(r["hs"]); v=int(r["vs"]); dh=h-hs; dv=v-vs
         if dh<0 or dv<0 or (dh and dv): raise ValueError("score correction")
         match=re.fullmatch(r"(\d+) (.+)",r["player1_name"] or "")
-        if match and r["team_abb"] in (home,away):
+        # Non-scoring events can identify a player on the opposite side (e.g. fouls).
+        # Assign scoring identity only from reconciled positive score changes.
+        if match and (dh or dv) and r["team_abb"] in (home,away):
             pid=int(match[1]); name=match[2]
-            if pid in teams and teams[pid]!=r["team_abb"]: raise ValueError("team identity")
+            if pid in teams and teams[pid]!=r["team_abb"]: raise ValueError("scoring team identity")
             teams[pid]=r["team_abb"]
             players.setdefault(pid,dict(player_id=pid,name=name,pts=0,reb=0,ast=0,stl=0,blk=0,fg3m=0))
         if dh or dv:
