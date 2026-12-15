@@ -1,4 +1,4 @@
-import {achievements,TIERED} from "./achievements.ts";
+import {achievements,TIERED,PERSISTENT} from "./achievements.ts";
 import type {Row} from "./momentum.ts";
 const row:Row={game_id:1,matchup:"A @ B",score:54,period:3,clock:"11:59",home_score:65,away_score:62,reasons:["Game in progress"],critical:false};
 const player={player_id:1,name:"Test Player",pts:32,reb:3,ast:2,stl:0,blk:0,fg3m:4};
@@ -24,3 +24,14 @@ Deno.test("tiered imminent 50",()=>{const x=tier({...player,pts:46},{...row,peri
 Deno.test("tiered achieved 50",()=>check(tier({...player,pts:50}).score===92,"achieved"));
 Deno.test("tiered rejects stale and inactive",()=>{check(tier(player,row,player).score===54,"inactive");check(tier(player,row,{...player,pts:30},31).score===54,"stale")});
 Deno.test("tiered rejects large margin",()=>check(tier({...player,pts:34},{...row,home_score:90}).score===54,"margin"));
+
+function persist(age=60,r=row,p={...player,pts:34},prior=p,historyPlayer={...p,pts:30},historyGame=1){
+ return achievements(r,{game_id:1,players:[p],observed_at:100},{game_id:1,players:[prior],observed_at:90},100,PERSISTENT,[{game_id:historyGame,players:[historyPlayer],observed_at:100-age}]);
+}
+Deno.test("persist qualifying watch through scoring drought",()=>{const x=persist();check(x.score===76&&x.achievement_reasons.some(r=>r.includes("50-point game watch")),"persist")});
+Deno.test("persistent watch expires",()=>check(persist(91).score===54,"expiry"));
+Deno.test("persistent watch rejects blowout",()=>check(persist(60,{...row,home_score:82}).score===54,"margin"));
+Deno.test("persistent watch rejects impossible pursuit",()=>check(persist(60,{...row,period:4,clock:"01:10"}).score===54,"clock"));
+Deno.test("persistent watch rejects score correction",()=>check(persist(60,row,{...player,pts:34},{...player,pts:36}).score===54,"correction"));
+Deno.test("persistent watch rejects foreign history",()=>check(persist(60,row,undefined,undefined,undefined,2).score===54,"identity"));
+Deno.test("persistent watch rejects unchanged historical stats",()=>check(persist(60,row,undefined,undefined,{...player,pts:34}).score===54,"no progress"));
