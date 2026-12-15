@@ -15,17 +15,19 @@ function gameMinutes(row:Row){
  return {elapsed:(row.period<=4?(row.period-1)*12:48+(row.period-5)*5)+length-left,remaining:(row.period<=4?(4-row.period)*12:0)+left};
 }
 type Watch={floor:number;label:string};
-function watch(value:number,target:number,minutes:{elapsed:number;remaining:number},minValue:number,maxRate:number,label:string,near:number):Watch|null{
+function watch(value:number,target:number,minutes:{elapsed:number;remaining:number},minValue:number,maxRate:number,label:string,near:number,shrink=.85,nearGap=0,nearMinutes=0):Watch|null{
  const gap=target-value;if(gap<=0||value<minValue||minutes.elapsed<18||minutes.remaining<1)return null;
  const pace=value/minutes.elapsed;
  // Shrink the observed rate instead of projecting a hot streak unchanged.
- const projected=value+pace*0.85*minutes.remaining;
- if(gap/minutes.remaining>maxRate||projected<target)return null;
+ const projected=value+pace*shrink*minutes.remaining;
+ if(gap/minutes.remaining>maxRate||(projected<target&&!(gap<=nearGap&&minutes.remaining>=nearMinutes)))return null;
  const imminent=gap<=near&&minutes.remaining<=12;
  return {floor:imminent?88:82,label:imminent?label+" imminent":label+" watch"};
 }
 
-export function achievements(row:Row,box:Box|undefined,previous:Box|undefined,now:number){
+export type ScoringPolicy={min50:number;shrink:number;margin:number;maxRate:number;nearGap:number;nearMinutes:number};
+export const BASELINE:ScoringPolicy={min50:28,shrink:.85,margin:15,maxRate:2.5,nearGap:0,nearMinutes:0};
+export function achievements(row:Row,box:Box|undefined,previous:Box|undefined,now:number,policy:ScoringPolicy=BASELINE){
  const result={...row,reasons:[...row.reasons],achievement_floor:0,achievement_reasons:[] as string[]};
  if(!box||box.game_id!==row.game_id||!Number.isFinite(now)||!Number.isFinite(box.observed_at)||now-box.observed_at<0||now-box.observed_at>30||!Number.isInteger(row.period)||row.period<1)return result;
  const freshPrevious=previous&&previous.game_id===box.game_id&&box.observed_at>previous.observed_at&&box.observed_at-previous.observed_at<=45;
@@ -53,11 +55,11 @@ export function achievements(row:Row,box:Box|undefined,previous:Box|undefined,no
   else if(doubles===3)add(72,"triple-double");
   else if(doubles===2&&row.period>=3&&recent&&[...stats].sort((a,b)=>b-a)[2]>=8)add(65,"within two of a third double-digit category");
   // No speculative uplift in likely garbage time or without fresh involvement.
-  if(minutes&&recent&&margin<15){
-   const targets=[{v:p.pts,t:50,min:28,rate:2.5,near:8,label:"50-point game"},{v:p.pts,t:60,min:40,rate:2.5,near:8,label:"60-point game"},{v:p.pts,t:70,min:50,rate:2.5,near:8,label:"70-point game"},{v:p.fg3m,t:10,min:6,rate:.65,near:2,label:"10-three game"},{v:p.fg3m,t:15,min:10,rate:.65,near:2,label:"15-three game"},{v:p.ast,t:20,min:12,rate:1.0,near:3,label:"20-assist game"},{v:p.reb,t:30,min:19,rate:1.3,near:4,label:"30-rebound game"}];
-   for(const t of targets){const w=watch(t.v,t.t,minutes,t.min,t.rate,t.label,t.near);if(w)add(w.floor,w.label)}
+  if(minutes&&recent&&margin<Math.max(15,policy.margin)){
+   const targets=[{v:p.pts,t:50,min:policy.min50,rate:policy.maxRate,near:8,label:"50-point game"},{v:p.pts,t:60,min:40,rate:2.5,near:8,label:"60-point game"},{v:p.pts,t:70,min:50,rate:2.5,near:8,label:"70-point game"},{v:p.fg3m,t:10,min:6,rate:.65,near:2,label:"10-three game"},{v:p.fg3m,t:15,min:10,rate:.65,near:2,label:"15-three game"},{v:p.ast,t:20,min:12,rate:1.0,near:3,label:"20-assist game"},{v:p.reb,t:30,min:19,rate:1.3,near:4,label:"30-rebound game"}];
+   for(const t of targets){const is50=t.label==="50-point game";if(margin>=(is50?policy.margin:15))continue;const w=watch(t.v,t.t,minutes,t.min,t.rate,t.label,t.near,is50?policy.shrink:.85,is50?policy.nearGap:0,is50?policy.nearMinutes:0);if(w)add(w.floor,w.label)}
    const sorted=[...stats].sort((a,b)=>b-a);
-   if(row.period>=3&&doubles===2&&sorted[2]>=8&&minutes.remaining>=2)add(76,"triple-double watch");
+   if(margin<15&&row.period>=3&&doubles===2&&sorted[2]>=8&&minutes.remaining>=2)add(76,"triple-double watch");
    if(row.period>=3&&doubles===3&&sorted[3]>=8&&minutes.remaining>=2)add(92,"quadruple-double watch");
   }
   if(!floor)continue;
