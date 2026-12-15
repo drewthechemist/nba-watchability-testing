@@ -14,4 +14,4 @@ jobs:
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
-      - run: deno test supabase/predictive-milestones/achievements_test.ts
+      - run: deno test supabase/predictive-milestones/
