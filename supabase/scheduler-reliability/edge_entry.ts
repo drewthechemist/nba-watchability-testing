@@ -27,7 +27,8 @@ export function handler(env:(key:string)=>string|undefined,transport:typeof fetc
   if(req.method!=="POST")return new Response(null,{status:405});
   const secret=env("HOOP_SCHEDULER_SECRET");
   if(!secret||secret.length<32||req.headers.get("x-hoop-scheduler-secret")!==secret)return new Response(null,{status:401});
-  if(env("HOOP_SCHEDULER_ENABLED")!=="true")return Response.json({status:"disabled"});
+  const diagnostic=req.headers.get("x-hoop-scheduler-mode")==="diagnostic";
+  if(!diagnostic&&env("HOOP_SCHEDULER_ENABLED")!=="true")return Response.json({status:"disabled"});
   const url=env("SUPABASE_URL"),key=env("SUPABASE_SERVICE_ROLE_KEY"),token=env("HOOP_GITHUB_DISPATCH_TOKEN");
   if(!url||!key||!token)return Response.json({status:"missing-configuration"},{status:503});
   const rpc:Rpc=async(name,args={})=>{
@@ -35,7 +36,25 @@ export function handler(env:(key:string)=>string|undefined,transport:typeof fetc
    if(!r.ok)throw Error("rpc rejected");
    return await r.json();
   };
-  try{const now=new Date();return Response.json({status:await tick(makeStore(rpc,now),token,now,transport)})}
+  try{
+   const now=new Date(),store=makeStore(rpc,now);
+   if(diagnostic){
+    const databaseEnabled=await store.enabled();
+    const active=await store.active();
+    const workflows=[];
+    for(const [file,expected] of [["pregame-v04.yml","NBA pregame v04 and odds audit"],["adaptive-injury-refresh.yml","Adaptive injury refresh"]]){
+     const r=await transport("https://api.github.com/repos/drewthechemist/nba-watchability-testing/actions/workflows/"+file,{
+      method:"GET",redirect:"error",signal:AbortSignal.timeout(10000),headers:{Authorization:"Bearer "+token,Accept:"application/vnd.github+json","X-GitHub-Api-Version":"2026-03-10"}
+     });
+     let verified=false;
+     if(r.ok){const w=await r.json();verified=w?.name===expected&&w?.path===".github/workflows/"+file&&w?.state==="active";}
+     workflows.push({file,http_status:r.status,verified});
+    }
+    const ok=workflows.every(w=>w.verified);
+    return Response.json({status:ok?"diagnostic-passed":"diagnostic-failed",database_enabled:databaseEnabled,environment_enabled:env("HOOP_SCHEDULER_ENABLED")==="true",active_reservation:active!==null,workflows},{status:ok?200:503});
+   }
+   return Response.json({status:await tick(store,token,now,transport)})
+  }
   catch{return Response.json({status:"scheduler-error"},{status:503})}
  };
 }
