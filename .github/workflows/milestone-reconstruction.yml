@@ -23,6 +23,10 @@ jobs:
           run-id: 49465282822
           github-token: ${{ github.token }}
       - run: python supabase/predictive-milestones/reconstruct.py
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - run: deno run --allow-read=historical-output supabase/predictive-milestones/replay_report.ts historical-output/replay.ndjson
       - uses: actions/upload-artifact@v4
         with:
           name: milestone-scoring-replay-2024
