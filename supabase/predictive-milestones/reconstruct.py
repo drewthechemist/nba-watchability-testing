@@ -32,7 +32,10 @@ def reconstruct(rows):
             observed=t+100
             observations.append(dict(now=observed,row=dict(game_id=gid,matchup=away+" @ "+home,score=0,period=period,clock=r["clock"],home_score=h,away_score=v,reasons=[],critical=False),box=dict(game_id=gid,observed_at=observed,players=[dict(p) for p in players.values()])))
             last_sample=t
-    if period<4 or rows[-1]["msg_type"] not in (13,99): raise ValueError("incomplete game")
+    terminal=rows[-1]
+    legacy_end=terminal["msg_type"] in (13,99)
+    modern_end=(terminal["msg_type"]==93 and terminal.get("action_type")=="game" and terminal.get("sub_type")=="end" and terminal["clock"]=="00:00.00" and len(rows)>1 and rows[-2]["msg_type"]==13 and rows[-2]["period"]==terminal["period"] and rows[-2]["hs"]==hs and rows[-2]["vs"]==vs)
+    if period<4 or not (legacy_end or modern_end): raise ValueError("incomplete game")
     if sum(p["pts"] for pid,p in players.items() if teams[pid]==home)!=hs or sum(p["pts"] for pid,p in players.items() if teams[pid]==away)!=vs: raise ValueError("final score mismatch")
     if not observations: raise ValueError("empty observations")
     return dict(game_id=gid,observations=observations,final=dict(game_id=gid,observed_at=last+101,players=list(players.values())))
@@ -42,7 +45,7 @@ if __name__=="__main__":
     parser.add_argument("--season",type=int,choices=(2024,2025,2026),default=2024)
     args=parser.parse_args()
     path=pathlib.Path(f"historical-input/pbp_regular_{args.season}.parquet")
-    cols=["game_id","team_home","team_away","number_event","secs_game","period","hs","vs","player1_name","team_abb","msg_type","shot_pts","clock"]
+    cols=["game_id","team_home","team_away","number_event","secs_game","period","hs","vs","player1_name","team_abb","msg_type","shot_pts","clock","action_type","sub_type"]
     groups=collections.defaultdict(list)
     for batch in pq.ParquetFile(path).iter_batches(columns=cols):
         for row in batch.to_pylist(): groups[row["game_id"]].append(row)
