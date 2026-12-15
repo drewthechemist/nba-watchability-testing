@@ -1,9 +1,6 @@
 name: NBA pregame v04 and odds audit
 on:
-  schedule:
-    # Eastern time year-round; avoid overlap with most evening games.
-    - cron: '0 5,13 * * *'
-      timezone: 'America/New_York'
+  # Supabase Cron is the scheduler; preserve manual workflow dispatch.
   workflow_dispatch:
     inputs:
       scheduler_dispatch:
