@@ -13,10 +13,13 @@ export function backtest(games:Game[]){
   if(seen.has(g.game_id)||g.final.game_id!==g.game_id||!g.observations.length)throw Error("invalid game");
   seen.add(g.game_id);
   const hits=new Map<string,number>(),reached=new Map<string,number>();
+  const finalIds=new Set(g.final.players.map(p=>p.player_id));
+  if(finalIds.size!==g.final.players.length||new Set(g.final.players.map(p=>p.name)).size!==g.final.players.length)throw Error("ambiguous final player identity");
   let prev:Box|undefined,last=-Infinity,lastElapsed=-Infinity;
   for(const o of g.observations){
    const t=elapsed(o.row);
    if(o.row.game_id!==g.game_id||o.box.game_id!==g.game_id||o.now<=last||t<lastElapsed||o.box.observed_at>o.now||o.now>=g.final.observed_at)throw Error("invalid chronology");
+   if(new Set(o.box.players.map(p=>p.player_id)).size!==o.box.players.length||new Set(o.box.players.map(p=>p.name)).size!==o.box.players.length||o.box.players.some(p=>!finalIds.has(p.player_id)))throw Error("ambiguous observation identity");
    const result=achievements(o.row,o.box,prev,o.now);
    for(const p of o.box.players)for(const target of targets){
     const key=p.player_id+":"+target;
