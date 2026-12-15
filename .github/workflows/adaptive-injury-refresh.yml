@@ -8,7 +8,7 @@ permissions:
   contents: read
   actions: read
 concurrency:
-  group: hoop-adaptive-injury
+  group: nba-api-validation
   cancel-in-progress: false
 jobs:
   refresh:
