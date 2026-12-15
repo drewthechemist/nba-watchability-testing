@@ -1,7 +1,7 @@
 """Reconstruct scoring-only trajectories from audited historical play-by-play.
 Strictly reject unexplained score changes. Synthetic game-clock sampling, not wall-clock polling.
 """
-import collections, json, pathlib, re
+import argparse, collections, json, pathlib, re
 import pyarrow.parquet as pq
 
 def reconstruct(rows):
@@ -38,7 +38,10 @@ def reconstruct(rows):
     return dict(game_id=gid,observations=observations,final=dict(game_id=gid,observed_at=last+101,players=list(players.values())))
 
 if __name__=="__main__":
-    path=pathlib.Path("historical-input/pbp_regular_2024.parquet")
+    parser=argparse.ArgumentParser()
+    parser.add_argument("--season",type=int,choices=(2024,2025,2026),default=2024)
+    args=parser.parse_args()
+    path=pathlib.Path(f"historical-input/pbp_regular_{args.season}.parquet")
     cols=["game_id","team_home","team_away","number_event","secs_game","period","hs","vs","player1_name","team_abb","msg_type","shot_pts","clock"]
     groups=collections.defaultdict(list)
     for batch in pq.ParquetFile(path).iter_batches(columns=cols):
