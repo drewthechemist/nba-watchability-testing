@@ -21,3 +21,6 @@ jobs:
 
       - name: Validate bounded shadow storage
         run: deno test supabase/predictive-milestones/shadow_storage_test.ts
+
+      - name: Validate prediction metrics
+        run: deno test supabase/predictive-milestones/shadow_metrics_test.ts
