@@ -2,7 +2,7 @@ name: Historical scoring reconstruction
 on:
   push:
     branches: [predictive-milestones-v1]
-    paths: ['.github/workflows/milestone-reconstruction.yml']
+    paths: ['.github/workflows/milestone-reconstruction.yml', 'supabase/predictive-milestones/reconstruct.py', 'supabase/predictive-milestones/replay_report.ts']
 permissions:
   contents: read
   actions: read
@@ -26,7 +26,7 @@ jobs:
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
-      - run: deno run --allow-read=historical-output supabase/predictive-milestones/replay_report.ts historical-output/replay.ndjson
+      - run: deno run --allow-read=historical-output supabase/predictive-milestones/replay_report.ts historical-output/replay.ndjson | tee historical-output/calibration.json
       - uses: actions/upload-artifact@v4
         with:
           name: milestone-scoring-replay-2024
