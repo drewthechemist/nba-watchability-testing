@@ -6,6 +6,10 @@ on:
       timezone: 'America/New_York'
   workflow_dispatch:
     inputs:
+      scheduler_dispatch:
+        description: Automated Supabase scheduler request (honors daily enable switch)
+        type: boolean
+        default: false
       refresh_stats:
         description: Rebuild player statistics cache from scratch
         type: boolean
@@ -17,7 +21,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   scoring:
-    if: github.event_name == 'workflow_dispatch' || vars.HOOP_DAILY_ENABLED == 'true'
+    if: github.ref == 'refs/heads/main' && ((github.event_name == 'workflow_dispatch' && !inputs.scheduler_dispatch) || vars.HOOP_DAILY_ENABLED == 'true')
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
