@@ -23,3 +23,12 @@ Deno.test("reject conflicting replay and invalid completed outcomes",()=>{
  rejects(()=>mergeShadowStore(a,[],[{...f,players:[{player_id:1,points:51}]}],60));
  rejects(()=>mergeShadowStore(empty,[o],[{...f,players:[{player_id:1,points:30}]}],60));
 });
+
+Deno.test("database JSONB property order and player order do not create false conflicts",()=>{
+ const original:FinalGame={...f,players:[{player_id:1,points:52},{player_id:2,points:12}]};
+ const reordered:FinalGame={coverage:"complete",players:[{points:12,player_id:2},{points:52,player_id:1}],completed:true,observed_at:60,game_id:1};
+ const a=mergeShadowStore(empty,[o],[original],60);
+ const b=mergeShadowStore({observations:a.observations,finals:[reordered]},[o],[original],60);
+ check(JSON.stringify(a)===JSON.stringify(b));
+ rejects(()=>mergeShadowStore(a,[],[{...reordered,players:[{points:13,player_id:2},{points:52,player_id:1}]}],60));
+});
