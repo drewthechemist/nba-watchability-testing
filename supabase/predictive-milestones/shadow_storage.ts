@@ -19,7 +19,7 @@ export function mergeShadowStore(store:ShadowStore,incoming:readonly Observation
  for(const f of [...store.finals,...finals]){
   if(!Number.isFinite(f.observed_at)||f.observed_at>now)throw Error("invalid final timestamp");
   if(f.observed_at<cutoff)continue;
-  const normalized={...f,players:[...f.players].sort((a,b)=>a.player_id-b.player_id).map(p=>({...p}))};
+  const normalized:FinalGame={game_id:f.game_id,observed_at:f.observed_at,completed:f.completed,coverage:f.coverage,players:[...f.players].sort((a,b)=>a.player_id-b.player_id).map(p=>({player_id:p.player_id,points:p.points}))};
   const prior=completed.get(f.game_id);
   if(prior&&JSON.stringify(prior)!==JSON.stringify(normalized))throw Error("conflicting final");
   completed.set(f.game_id,normalized);
