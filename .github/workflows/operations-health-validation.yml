@@ -1,0 +1,24 @@
+name: Operations health validation
+on:
+  push:
+    branches: [operations-health-v1]
+    paths: ['ops/**', '.github/workflows/operations-health-validation.yml']
+permissions:
+  contents: read
+jobs:
+  incidents:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: localtest
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate incident ledger
+        env:
+          PGPASSWORD: localtest
+        run: psql -h localhost -U postgres -d postgres -v ON_ERROR_STOP=1 -f ops/test_scheduler_incidents.sql
