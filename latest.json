@@ -1,5 +1,5 @@
 {
-  "captured_at": "2026-12-15T06:17:26.041021-05:00",
+  "captured_at": "2026-12-15T13:44:18.013851-05:00",
   "complete_remaining_slate": true,
   "date": "2026-12-15",
   "model": "v0.4-star-v2",
@@ -9,7 +9,7 @@
         "close_tendency": 29.1,
         "competitive": 81.7,
         "form": 42.0,
-        "market_competitiveness": 92.5,
+        "market_competitiveness": 90.0,
         "pace_proxy": 55.4,
         "quality": 56.8,
         "star_availability": 88.3
@@ -20,15 +20,15 @@
         {
           "game_specific": false,
           "name": "Damian Lillard",
-          "observed_at": "2026-12-15T06:17:25.667833-05:00",
+          "observed_at": "2026-12-15T13:44:17.742453-05:00",
           "source": "BALLDONTLIE injury feed",
           "status": "doubtful",
           "team": "POR"
         }
       ],
-      "injury_observed_at": "2026-12-15T06:17:25.667833-05:00",
+      "injury_observed_at": "2026-12-15T13:44:17.742453-05:00",
       "matchup": "DEN @ POR",
-      "score": 72.9,
+      "score": 72.4,
       "star_attribution": {
         "combined_rating_loss": 1.75,
         "component_score": 88.3,
@@ -82,7 +82,7 @@
         "close_tendency": 46.8,
         "competitive": 73.4,
         "form": 39.8,
-        "market_competitiveness": 77.5,
+        "market_competitiveness": 72.5,
         "pace_proxy": 55.3,
         "quality": 56.4,
         "star_availability": 97.9
@@ -90,9 +90,9 @@
       "coverage_weight": 100,
       "game_id": 21718275,
       "injury_notes": [],
-      "injury_observed_at": "2026-12-15T06:17:25.667833-05:00",
+      "injury_observed_at": "2026-12-15T13:44:17.742453-05:00",
       "matchup": "SAS @ CLE",
-      "score": 71.3,
+      "score": 70.3,
       "star_attribution": {
         "combined_rating_loss": 0.0,
         "component_score": 97.9,

@@ -1,0 +1,205 @@
+{
+  "benchmark": "team-blend-40-25-10-current-season",
+  "captured_at": "2026-12-15T13:44:18.013851-05:00",
+  "challenger_model": "v0.5-availability",
+  "commit": "363695d794661fca0832b1fdda07261271674d9c",
+  "complete_remaining_slate": true,
+  "date": "2026-12-15",
+  "expected_remaining_games": 2,
+  "model": "v0.4-star-v2",
+  "official_candidate_model": "v0.6-official-availability-experimental",
+  "predictions": [
+    {
+      "away_availability_adjustment": 0.0,
+      "benchmark_score": 68.0726,
+      "challenger_competitiveness": 82.34,
+      "challenger_score": 72.5,
+      "components": {
+        "close_tendency": 29.1,
+        "competitive": 81.7,
+        "form": 42.0,
+        "market_competitiveness": 90.0,
+        "pace_proxy": 55.4,
+        "quality": 56.8,
+        "star_availability": 88.3
+      },
+      "coverage_weight": 100,
+      "game_id": 21718276,
+      "home_availability_adjustment": -2.47,
+      "injury_notes": [
+        {
+          "game_specific": false,
+          "name": "Damian Lillard",
+          "observed_at": "2026-12-15T13:44:17.742453-05:00",
+          "source": "BALLDONTLIE injury feed",
+          "status": "doubtful",
+          "team": "POR"
+        }
+      ],
+      "injury_observed_at": "2026-12-15T13:44:17.742453-05:00",
+      "market_vendors": 9,
+      "matchup": "DEN @ POR",
+      "official_candidate": {
+        "components": {
+          "close_tendency": 29.11,
+          "competitive": 82.34,
+          "form": 42.0,
+          "market_competitiveness": 90.0,
+          "pace_proxy": 55.35,
+          "quality": 56.77,
+          "star_availability": 88.34
+        },
+        "matched_top_players": 1,
+        "notes": [
+          {
+            "category": "injury_or_illness",
+            "game_specific": true,
+            "name": "Damian Lillard",
+            "published_at": "2026-12-15T13:30:00-05:00",
+            "source_url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-15_01_30PM.pdf",
+            "status": "doubtful",
+            "team": "Portland Trail Blazers"
+          }
+        ],
+        "published_at": "2026-12-15T13:30:00-05:00",
+        "score": 72.5
+      },
+      "score": 72.4,
+      "star_attribution": {
+        "combined_rating_loss": 1.75,
+        "component_score": 88.3,
+        "players": [
+          {
+            "availability_factor": 1,
+            "marginal_rating_loss": 0.0,
+            "name": "Nikola Jokic",
+            "player_id": 246,
+            "production": 41.8913,
+            "status": "not_listed",
+            "team": "DEN",
+            "weighted_production": 52.9207
+          },
+          {
+            "availability_factor": 1,
+            "marginal_rating_loss": 0.0,
+            "name": "Jamal Murray",
+            "player_id": 335,
+            "production": 36.5591,
+            "status": "not_listed",
+            "team": "DEN",
+            "weighted_production": 41.9863
+          },
+          {
+            "availability_factor": 1,
+            "marginal_rating_loss": 0.0,
+            "name": "Deni Avdija",
+            "player_id": 3547242,
+            "production": 35.3696,
+            "status": "not_listed",
+            "team": "POR",
+            "weighted_production": 39.6904
+          },
+          {
+            "availability_factor": 0.15,
+            "marginal_rating_loss": 1.75,
+            "name": "Damian Lillard",
+            "player_id": 278,
+            "production": 27.3944,
+            "status": "doubtful",
+            "team": "POR",
+            "weighted_production": 3.856
+          }
+        ]
+      },
+      "tipoff": "2026-12-16T04:00:00+00:00"
+    },
+    {
+      "away_availability_adjustment": -1.61,
+      "benchmark_score": 63.2443,
+      "challenger_competitiveness": 75.08,
+      "challenger_score": 70.7,
+      "components": {
+        "close_tendency": 46.8,
+        "competitive": 73.4,
+        "form": 39.8,
+        "market_competitiveness": 72.5,
+        "pace_proxy": 55.3,
+        "quality": 56.4,
+        "star_availability": 97.9
+      },
+      "coverage_weight": 100,
+      "game_id": 21718275,
+      "home_availability_adjustment": 4.79,
+      "injury_notes": [],
+      "injury_observed_at": "2026-12-15T13:44:17.742453-05:00",
+      "market_vendors": 9,
+      "matchup": "SAS @ CLE",
+      "official_candidate": {
+        "components": {
+          "close_tendency": 46.82,
+          "competitive": 75.08,
+          "form": 39.8,
+          "market_competitiveness": 72.5,
+          "pace_proxy": 55.32,
+          "quality": 56.44,
+          "star_availability": 97.86
+        },
+        "matched_top_players": 2,
+        "notes": [],
+        "published_at": "2026-12-15T13:30:00-05:00",
+        "score": 70.7
+      },
+      "score": 70.3,
+      "star_attribution": {
+        "combined_rating_loss": 0.0,
+        "component_score": 97.9,
+        "players": [
+          {
+            "availability_factor": 1,
+            "marginal_rating_loss": 0.0,
+            "name": "Victor Wembanyama",
+            "player_id": 56677822,
+            "production": 49.86,
+            "status": "not_listed",
+            "team": "SAS",
+            "weighted_production": 71.1531
+          },
+          {
+            "availability_factor": 1,
+            "marginal_rating_loss": 0.0,
+            "name": "Donovan Mitchell",
+            "player_id": 322,
+            "production": 34.9583,
+            "status": "not_listed",
+            "team": "CLE",
+            "weighted_production": 38.9091
+          },
+          {
+            "availability_factor": 1,
+            "marginal_rating_loss": 0.0,
+            "name": "Stephon Castle",
+            "player_id": 1028025261,
+            "production": 28.7231,
+            "status": "not_listed",
+            "team": "SAS",
+            "weighted_production": 27.8617
+          },
+          {
+            "availability_factor": 1,
+            "marginal_rating_loss": 0.0,
+            "name": "James Harden",
+            "player_id": 192,
+            "production": 28.387,
+            "status": "not_listed",
+            "team": "CLE",
+            "weighted_production": 27.3097
+          }
+        ]
+      },
+      "tipoff": "2026-12-16T01:00:00+00:00"
+    }
+  ],
+  "run_attempt": "1",
+  "run_id": "49616653738",
+  "schema": 1
+}
