@@ -26,6 +26,31 @@
       "model": "v0.4"
     },
     {
+      "benchmark": "team-blend-40-25-10-current-season",
+      "days": [
+        {
+          "benchmark_close": 0,
+          "benchmark_margin": 32,
+          "date": "2026-12-14",
+          "games": 11,
+          "model_close": 0,
+          "model_margin": 11,
+          "random_close": 0.2727272727272727,
+          "random_margin": 12.545454545454545
+        }
+      ],
+      "evaluated_slates": 1,
+      "metrics": {
+        "benchmark_close": 0,
+        "benchmark_margin": 32,
+        "model_close": 0,
+        "model_margin": 11,
+        "random_close": 0.2727,
+        "random_margin": 12.5455
+      },
+      "model": "v0.4-star-v2"
+    },
+    {
       "benchmark": "v0.4",
       "days": [
         {
@@ -47,6 +72,31 @@
         "model_margin": 6,
         "random_close": 0.1667,
         "random_margin": 9.1667
+      },
+      "model": "v0.5-availability"
+    },
+    {
+      "benchmark": "v0.4-star-v2",
+      "days": [
+        {
+          "benchmark_close": 0,
+          "benchmark_margin": 11,
+          "date": "2026-12-14",
+          "games": 11,
+          "model_close": 0,
+          "model_margin": 11,
+          "random_close": 0.2727272727272727,
+          "random_margin": 12.545454545454545
+        }
+      ],
+      "evaluated_slates": 1,
+      "metrics": {
+        "benchmark_close": 0,
+        "benchmark_margin": 11,
+        "model_close": 0,
+        "model_margin": 11,
+        "random_close": 0.2727,
+        "random_margin": 12.5455
       },
       "model": "v0.5-availability"
     }
