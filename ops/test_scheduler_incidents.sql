@@ -5,6 +5,7 @@ create role anon;
 create role authenticated;
 create role service_role;
 \ir scheduler_incidents.sql
+\ir scheduler_alert_outbox.sql
 do $test$
 declare baseline jsonb; warning jsonb; critical jsonb; running jsonb; first_id bigint;
 begin
@@ -32,6 +33,9 @@ begin
  perform hoop_private.record_scheduler_health(warning);
  if (select count(*) from hoop_private.scheduler_incidents)<>2 or not exists(select 1 from hoop_private.scheduler_incidents where id<>first_id and resolved_at is null and revision=1) then raise exception 'recurrence failed'; end if;
  if exists(select 1 from unnest(array['anon','authenticated','service_role']) r where has_table_privilege(r,'hoop_private.scheduler_incidents','SELECT') or has_function_privilege(r,'hoop_private.record_scheduler_health(jsonb)','EXECUTE')) then raise exception 'permissions failed'; end if;
- raise notice 'All incident lifecycle and privilege assertions passed';
+ if (select count(*) from hoop_private.scheduler_alert_outbox)<>4 then raise exception 'outbox deduplication failed'; end if;
+ if (select array_agg(event_kind order by revision) from hoop_private.scheduler_alert_outbox where incident_id=first_id) is distinct from array['opened','changed','resolved'] then raise exception 'outbox lifecycle failed'; end if;
+ if exists(select 1 from unnest(array['anon','authenticated','service_role']) r where has_table_privilege(r,'hoop_private.scheduler_alert_outbox','SELECT') or has_function_privilege(r,'hoop_private.capture_scheduler_alert()','EXECUTE')) then raise exception 'outbox permissions failed'; end if;
+ raise notice 'All incident lifecycle, outbox and privilege assertions passed';
 end $test$;
 rollback;
