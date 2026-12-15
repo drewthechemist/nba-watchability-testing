@@ -1,0 +1,32 @@
+name: Milestone independent season validation
+on:
+  push:
+    branches: [predictive-milestones-v1]
+    paths: ['.github/workflows/milestone-independent-validation.yml']
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - run: pip install pyarrow==19.0.1
+      - run: deno test supabase/predictive-milestones/
+      - run: python supabase/predictive-milestones/acquire.py --season 2025 --output historical-input
+      - run: python supabase/predictive-milestones/reconstruct.py --season 2025
+      - run: deno run --allow-read=historical-output supabase/predictive-milestones/validate_shortlist.ts historical-output/replay.ndjson | tee historical-output/validation.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: milestone-validation-2025
+          path: |
+            historical-input/manifest-2025.json
+            historical-output/reconstruction.json
+            historical-output/validation.json
+          retention-days: 7
