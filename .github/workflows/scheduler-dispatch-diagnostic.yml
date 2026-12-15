@@ -1,0 +1,15 @@
+name: Scheduler dispatch diagnostic
+on:
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: hoop-scheduler-dispatch-diagnostic
+  cancel-in-progress: false
+jobs:
+  diagnostic:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: Confirm isolated diagnostic execution
+        run: echo "HOOPTENSITY_DISPATCH_DIAGNOSTIC_OK"
