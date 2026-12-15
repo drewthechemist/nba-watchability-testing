@@ -24,7 +24,7 @@ export function backtest(games:Game[],policy:ScoringPolicy=BASELINE){
    for(const p of o.box.players)for(const target of targets){
     const key=p.player_id+":"+target;
     if(p.pts>=target&&!reached.has(key))reached.set(key,t);
-    if(p.pts<target&&result.achievement_reasons.some(r=>r.startsWith(p.name+": ")&&new RegExp("(?:^| · |: )"+target+"-point game (?:watch|imminent)(?: · |$)").test(r))&&!hits.has(key))hits.set(key,t);
+    if(p.pts<target&&result.achievement_reasons.some(r=>r.startsWith(p.name+": ")&&new RegExp("(?:^| · |: )"+target+"-point game (?:watch|imminent|high-confidence pursuit)(?: · |$)").test(r))&&!hits.has(key))hits.set(key,t);
    }
    prev=o.box;last=o.now;lastElapsed=t;
   }
