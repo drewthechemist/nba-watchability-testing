@@ -21,7 +21,9 @@ jobs:
       - run: deno test supabase/predictive-milestones/
       - run: python supabase/predictive-milestones/acquire.py --season 2026 --output historical-input
       - run: python supabase/predictive-milestones/reconstruct.py --season 2026
-      - run: deno run --allow-read=historical-output supabase/predictive-milestones/validate_final.ts historical-output/replay.ndjson | tee historical-output/validation.json
+      - run: |
+          set -euo pipefail
+          deno run --allow-read=historical-output supabase/predictive-milestones/validate_final.ts historical-output/replay.ndjson | tee historical-output/validation.json
       - uses: actions/upload-artifact@v4
         with:
           name: milestone-validation-2026
