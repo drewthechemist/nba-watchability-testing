@@ -31,6 +31,8 @@ jobs:
       - name: Validate PostgreSQL connector
         run: deno test supabase/predictive-milestones/shadow_postgres_test.ts
 
+      - name: Validate retention maintenance
+        run: deno test supabase/predictive-milestones/shadow_retention_test.ts
   postgres-integration:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
