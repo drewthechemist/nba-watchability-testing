@@ -1,0 +1,17 @@
+name: Predictive milestone validation
+on:
+  push:
+    branches: [predictive-milestones-v1]
+    paths: ['supabase/predictive-milestones/**', '.github/workflows/predictive-milestones.yml']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - run: deno test supabase/predictive-milestones/achievements_test.ts
