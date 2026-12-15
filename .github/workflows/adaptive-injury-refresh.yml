@@ -1,8 +1,6 @@
 name: Adaptive injury refresh
 on:
-  schedule:
-    # Fifteen-minute scheduling checks; provider requests only when due.
-    - cron: '8,23,38,53 * * * *'
+  # Supabase Cron is the scheduler; preserve manual workflow dispatch.
   workflow_dispatch:
 permissions:
   contents: read
