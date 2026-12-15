@@ -81,3 +81,8 @@ jobs:
           test "$(psql -Atc 'select pg_try_advisory_xact_lock(721504,1)')" = f
           wait "$holder"
           test "$(psql -Atc 'select pg_try_advisory_xact_lock(721504,1)')" = t
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.4.5
+      - name: Validate application database driver and retention
+        run: deno test --allow-net=127.0.0.1:5432 --allow-env --allow-read supabase/predictive-milestones/shadow_driver_integration_test.ts
