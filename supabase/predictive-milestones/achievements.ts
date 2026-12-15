@@ -25,8 +25,9 @@ function watch(value:number,target:number,minutes:{elapsed:number;remaining:numb
  return {floor:imminent?88:82,label:imminent?label+" imminent":label+" watch"};
 }
 
-export type ScoringPolicy={min50:number;shrink:number;margin:number;maxRate:number;nearGap:number;nearMinutes:number};
+export type ScoringPolicy={min50:number;shrink:number;margin:number;maxRate:number;nearGap:number;nearMinutes:number;tiered?:boolean};
 export const BASELINE:ScoringPolicy={min50:28,shrink:.85,margin:15,maxRate:2.5,nearGap:0,nearMinutes:0};
+export const TIERED:ScoringPolicy={min50:32,shrink:.65,margin:22,maxRate:2.5,nearGap:5,nearMinutes:2,tiered:true};
 export function achievements(row:Row,box:Box|undefined,previous:Box|undefined,now:number,policy:ScoringPolicy=BASELINE){
  const result={...row,reasons:[...row.reasons],achievement_floor:0,achievement_reasons:[] as string[]};
  if(!box||box.game_id!==row.game_id||!Number.isFinite(now)||!Number.isFinite(box.observed_at)||now-box.observed_at<0||now-box.observed_at>30||!Number.isInteger(row.period)||row.period<1)return result;
@@ -45,8 +46,8 @@ export function achievements(row:Row,box:Box|undefined,previous:Box|undefined,no
   const add=(f:number,s:string)=>{floor=Math.max(floor,f);labels.push(s)};
   if(p.pts>=70)add(98,p.pts+" points");
   else if(p.pts>=60)add(96,p.pts+" points");
-  else if(p.pts>=50)add(90,p.pts+" points");
-  else if(p.pts>=45&&row.period>=3&&recent)add(80,p.pts+" points, approaching 50");
+  else if(p.pts>=50)add(policy.tiered?92:90,p.pts+" points");
+  else if(!policy.tiered&&p.pts>=45&&row.period>=3&&recent)add(80,p.pts+" points, approaching 50");
   if(p.fg3m>=10)add(90,p.fg3m+" made threes");
   else if(p.fg3m>=8&&row.period>=3&&recent)add(80,p.fg3m+" made threes");
   const doubles=stats.filter(v=>v>=10).length;
@@ -57,10 +58,10 @@ export function achievements(row:Row,box:Box|undefined,previous:Box|undefined,no
   // No speculative uplift in likely garbage time or without fresh involvement.
   if(minutes&&recent&&margin<Math.max(15,policy.margin)){
    const targets=[{v:p.pts,t:50,min:policy.min50,rate:policy.maxRate,near:8,label:"50-point game"},{v:p.pts,t:60,min:40,rate:2.5,near:8,label:"60-point game"},{v:p.pts,t:70,min:50,rate:2.5,near:8,label:"70-point game"},{v:p.fg3m,t:10,min:6,rate:.65,near:2,label:"10-three game"},{v:p.fg3m,t:15,min:10,rate:.65,near:2,label:"15-three game"},{v:p.ast,t:20,min:12,rate:1.0,near:3,label:"20-assist game"},{v:p.reb,t:30,min:19,rate:1.3,near:4,label:"30-rebound game"}];
-   for(const t of targets){const is50=t.label==="50-point game";if(margin>=(is50?policy.margin:15))continue;const w=watch(t.v,t.t,minutes,t.min,t.rate,t.label,t.near,is50?policy.shrink:.85,is50?policy.nearGap:0,is50?policy.nearMinutes:0);if(w)add(w.floor,w.label)}
+   for(const t of targets){const is50=t.label==="50-point game";if(margin>=(is50?policy.margin:15))continue;const w=watch(t.v,t.t,minutes,t.min,t.rate,t.label,t.near,is50?policy.shrink:.85,is50?policy.nearGap:0,is50?policy.nearMinutes:0);if(w){if(is50&&policy.tiered){const strong=margin<15;const imminent=strong&&50-p.pts<=5&&minutes.remaining<=8;add(imminent?90:strong?84:76,imminent?"50-point game imminent":strong?"50-point game high-confidence pursuit":"50-point game watch")}else add(w.floor,w.label)}}
    const sorted=[...stats].sort((a,b)=>b-a);
    if(margin<15&&row.period>=3&&doubles===2&&sorted[2]>=8&&minutes.remaining>=2)add(76,"triple-double watch");
-   if(row.period>=3&&doubles===3&&sorted[3]>=8&&minutes.remaining>=2)add(92,"quadruple-double watch");
+   if(margin<15&&row.period>=3&&doubles===3&&sorted[3]>=8&&minutes.remaining>=2)add(92,"quadruple-double watch");
   }
   if(!floor)continue;
   if(!recent)floor=margin>=15?0:Math.min(floor,75);
