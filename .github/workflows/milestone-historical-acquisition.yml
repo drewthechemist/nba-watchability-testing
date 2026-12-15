@@ -1,0 +1,23 @@
+name: Milestone historical data acquisition
+on:
+  push:
+    branches: [predictive-milestones-v1]
+    paths: ['.github/workflows/milestone-historical-acquisition.yml']
+permissions:
+  contents: read
+jobs:
+  acquire:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install pyarrow==19.0.1
+      - run: python supabase/predictive-milestones/acquire.py --season 2024 --output historical-input
+      - uses: actions/upload-artifact@v4
+        with:
+          name: milestone-2024-input
+          path: historical-input/
+          retention-days: 7
