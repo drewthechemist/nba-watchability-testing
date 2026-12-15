@@ -15,17 +15,18 @@ export function backtest(games:Game[],policy:ScoringPolicy=BASELINE){
   const hits=new Map<string,number>(),reached=new Map<string,number>();
   const finalIds=new Set(g.final.players.map(p=>p.player_id));
   if(finalIds.size!==g.final.players.length||new Set(g.final.players.map(p=>p.name)).size!==g.final.players.length)throw Error("ambiguous final player identity");
-  let prev:Box|undefined,last=-Infinity,lastElapsed=-Infinity;
+  let prev:Box|undefined,last=-Infinity,lastElapsed=-Infinity;let history:Box[]=[];
   for(const o of g.observations){
    const t=elapsed(o.row);
    if(o.row.game_id!==g.game_id||o.box.game_id!==g.game_id||o.now<=last||t<lastElapsed||o.box.observed_at>o.now||o.now>=g.final.observed_at)throw Error("invalid chronology");
    if(new Set(o.box.players.map(p=>p.player_id)).size!==o.box.players.length||new Set(o.box.players.map(p=>p.name)).size!==o.box.players.length||o.box.players.some(p=>!finalIds.has(p.player_id)))throw Error("ambiguous observation identity");
-   const result=achievements(o.row,o.box,prev,o.now,policy);
+   const result=achievements(o.row,o.box,prev,o.now,policy,history);
    for(const p of o.box.players)for(const target of targets){
     const key=p.player_id+":"+target;
     if(p.pts>=target&&!reached.has(key))reached.set(key,t);
     if(p.pts<target&&result.achievement_reasons.some(r=>r.startsWith(p.name+": ")&&new RegExp("(?:^| · |: )"+target+"-point game (?:watch|imminent|high-confidence pursuit)(?: · |$)").test(r))&&!hits.has(key))hits.set(key,t);
    }
+   if(prev&&policy.persistSeconds){history.push(prev);history=history.filter(h=>o.now-h.observed_at<=policy.persistSeconds!);}
    prev=o.box;last=o.now;lastElapsed=t;
   }
   for(const p of g.final.players)for(const a of totals){
