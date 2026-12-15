@@ -27,3 +27,6 @@ jobs:
 
       - name: Validate persistence adapter
         run: deno test supabase/predictive-milestones/shadow_persistence_test.ts
+
+      - name: Validate PostgreSQL connector
+        run: deno test supabase/predictive-milestones/shadow_postgres_test.ts
