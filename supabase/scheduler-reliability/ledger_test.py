@@ -50,3 +50,18 @@ for role in ("anon","authenticated"):
         eq(sql(f"select has_table_privilege('{role}','hoop_private.{table}','SELECT,INSERT,UPDATE,DELETE')"),"f")
 eq(sql("select count(*) from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='hoop_private' and c.relname in ('workflow_dispatch_control','workflow_dispatch_ledger') and c.relrowsecurity"),"2")
 print("PASS: 32 concurrent reservations, transition integrity, uncertain hold, permissions and RLS")
+
+# Test the public RPC layer using a disposable feed table and service role.
+sql("create role service_role bypassrls; create table public.hoop_feed(kind text primary key,payload jsonb); grant select on public.hoop_feed to service_role;")
+subprocess.run(["psql","-X","-v","ON_ERROR_STOP=1","-f",str(Path(__file__).with_name("rpc.sql"))],check=True)
+for sig in ("enabled()","active()","reserve(text,text)","record(text,text,bigint)","finish(text,bigint,boolean)","pregame()","injury_due()"):
+    for role in ("anon","authenticated"):
+        eq(sql(f"select has_function_privilege('{role}','public.hoop_scheduler_{sig}','EXECUTE')"),"f")
+    eq(sql(f"select has_function_privilege('service_role','public.hoop_scheduler_{sig}','EXECUTE')"),"t")
+eq(sql("set role service_role; select public.hoop_scheduler_enabled()"),"t")
+eq(sql("set role service_role; select public.hoop_scheduler_injury_due()"),"f")
+sql("""insert into public.hoop_feed values('pregame',jsonb_build_object('date',to_char(clock_timestamp() at time zone 'America/New_York','YYYY-MM-DD'),'complete_remaining_slate',true,'model','v0.4-star-v2','predictions',jsonb_build_array(jsonb_build_object('tipoff',clock_timestamp()+interval '30 minutes','injury_observed_at',clock_timestamp()-interval '16 minutes'))))""")
+eq(sql("set role service_role; select public.hoop_scheduler_injury_due()"),"t")
+sql("update public.hoop_feed set payload=jsonb_set(payload,'{date}',to_jsonb('2000-01-01'::text))")
+eq(sql("set role service_role; select public.hoop_scheduler_injury_due()"),"f")
+print("PASS: restricted RPC grants, service-role access and injury due logic")
