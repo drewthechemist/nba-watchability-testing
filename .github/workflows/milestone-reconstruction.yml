@@ -1,0 +1,30 @@
+name: Historical scoring reconstruction
+on:
+  push:
+    branches: [predictive-milestones-v1]
+    paths: ['.github/workflows/milestone-reconstruction.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  reconstruct:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install pyarrow==19.0.1
+      - uses: actions/download-artifact@v4
+        with:
+          name: milestone-2024-input
+          path: historical-input
+          run-id: 49465282822
+          github-token: ${{ github.token }}
+      - run: python supabase/predictive-milestones/reconstruct.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: milestone-scoring-replay-2024
+          path: historical-output/
+          retention-days: 7
