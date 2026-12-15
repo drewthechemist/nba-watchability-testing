@@ -10,7 +10,7 @@ export async function dispatch(slot:Slot,enabled:boolean,token:string,ledger:Led
   const response=await transport("https://api.github.com/repos/drewthechemist/nba-watchability-testing/actions/workflows/"+workflows[slot.kind]+"/dispatches",{
    method:"POST",redirect:"error",signal:AbortSignal.timeout(10000),
    headers:{"Authorization":"Bearer "+token,"Accept":"application/vnd.github+json","Content-Type":"application/json","X-GitHub-Api-Version":"2026-03-10"},
-   body:JSON.stringify({ref:"main"})
+   body:JSON.stringify(slot.kind==="pregame"?{ref:"main",inputs:{scheduler_dispatch:true}}:{ref:"main"})
   });
   const status=response.status;
   if(status===204)outcome={state:"accepted",status};
