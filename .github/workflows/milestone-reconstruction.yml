@@ -1,0 +1,34 @@
+name: Historical scoring reconstruction
+on:
+  push:
+    branches: [predictive-milestones-v1]
+    paths: ['.github/workflows/milestone-reconstruction.yml', 'supabase/predictive-milestones/reconstruct.py', 'supabase/predictive-milestones/replay_report.ts']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  reconstruct:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install pyarrow==19.0.1
+      - uses: actions/download-artifact@v4
+        with:
+          name: milestone-2024-input
+          path: historical-input
+          run-id: 49465282822
+          github-token: ${{ github.token }}
+      - run: python supabase/predictive-milestones/reconstruct.py
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - run: deno run --allow-read=historical-output supabase/predictive-milestones/replay_report.ts historical-output/replay.ndjson | tee historical-output/calibration.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: milestone-scoring-replay-2024
+          path: historical-output/
+          retention-days: 7

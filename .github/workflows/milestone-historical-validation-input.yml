@@ -1,0 +1,27 @@
+name: Milestone independent validation input
+on:
+  push:
+    branches: [predictive-milestones-v1]
+    paths: ['.github/workflows/milestone-historical-validation-input.yml']
+permissions:
+  contents: read
+jobs:
+  acquire:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        season: [2025, 2026]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install pyarrow==19.0.1
+      - run: python supabase/predictive-milestones/acquire.py --season ${{ matrix.season }} --output historical-input
+      - uses: actions/upload-artifact@v4
+        with:
+          name: milestone-validation-input-${{ matrix.season }}
+          path: historical-input/
+          retention-days: 7

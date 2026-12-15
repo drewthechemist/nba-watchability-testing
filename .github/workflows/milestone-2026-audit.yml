@@ -1,0 +1,19 @@
+name: Audit 2026 archive compatibility
+on:
+  push:
+    branches: [predictive-milestones-v1]
+    paths: ['.github/workflows/milestone-2026-audit.yml']
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install pyarrow==19.0.1
+      - run: python supabase/predictive-milestones/acquire.py --season 2026 --output historical-input
+      - run: python supabase/predictive-milestones/audit_2026.py

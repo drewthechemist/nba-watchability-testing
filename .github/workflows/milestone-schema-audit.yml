@@ -1,0 +1,25 @@
+name: Historical scoring schema audit
+on:
+  push:
+    branches: [predictive-milestones-v1]
+    paths: ['.github/workflows/milestone-schema-audit.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install pyarrow==19.0.1
+      - uses: actions/download-artifact@v4
+        with:
+          name: milestone-2024-input
+          path: historical-input
+          run-id: 49465282822
+          github-token: ${{ github.token }}
+      - run: python supabase/predictive-milestones/inspect_archive.py
