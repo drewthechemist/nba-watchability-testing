@@ -1,12 +1,12 @@
 // Offline chronological replay of normalized observations. No network calls.
-import {achievements} from "./achievements.ts";
+import {achievements,BASELINE,type ScoringPolicy} from "./achievements.ts";
 type Row=Parameters<typeof achievements>[0];
 type Box=NonNullable<Parameters<typeof achievements>[1]>;
 export type Observation={row:Row;box:Box;now:number};
 export type Game={game_id:number;observations:Observation[];final:Box};
 const targets=[50,60,70];
 function elapsed(r:Row){const m=r.clock.replace(/^Q[1-4] +/,"").match(/^(\d{0,2}):(\d{2}(?:\.\d+)?)$/);if(!m)throw Error("unsupported replay clock");return (r.period<=4?r.period*12:48+(r.period-4)*5)-Number(m[1]||0)-Number(m[2])/60;}
-export function backtest(games:Game[]){
+export function backtest(games:Game[],policy:ScoringPolicy=BASELINE){
  const totals=targets.map(target=>({target,eligible:0,achieved:0,alerts:0,trueAlerts:0,falseAlerts:0,missed:0,leadMinutes:[] as number[]}));
  const seen=new Set<number>();
  for(const g of games){
@@ -20,7 +20,7 @@ export function backtest(games:Game[]){
    const t=elapsed(o.row);
    if(o.row.game_id!==g.game_id||o.box.game_id!==g.game_id||o.now<=last||t<lastElapsed||o.box.observed_at>o.now||o.now>=g.final.observed_at)throw Error("invalid chronology");
    if(new Set(o.box.players.map(p=>p.player_id)).size!==o.box.players.length||new Set(o.box.players.map(p=>p.name)).size!==o.box.players.length||o.box.players.some(p=>!finalIds.has(p.player_id)))throw Error("ambiguous observation identity");
-   const result=achievements(o.row,o.box,prev,o.now);
+   const result=achievements(o.row,o.box,prev,o.now,policy);
    for(const p of o.box.players)for(const target of targets){
     const key=p.player_id+":"+target;
     if(p.pts>=target&&!reached.has(key))reached.set(key,t);
