@@ -40,3 +40,34 @@ begin
 end $$;
 revoke all on function hoop_private.reserve_workflow_slot(text,text) from public,anon,authenticated;
 -- Service entry points and dispatch reconciliation must be validated before activation.
+
+-- Record only valid transitions from a previously reserved slot.
+create function hoop_private.record_workflow_dispatch(p_key text,p_state text,p_run_id bigint default null)
+returns boolean language plpgsql security invoker set search_path='' as $$
+declare n integer;
+begin
+ if p_state is null or p_state not in ('accepted','uncertain','rejected') or (p_run_id is not null and (p_run_id<=0 or p_state<>'accepted')) then return false; end if;
+ perform pg_catalog.pg_advisory_xact_lock(483172,9);
+ update hoop_private.workflow_dispatch_ledger
+ set state=p_state,github_run_id=p_run_id,updated_at=clock_timestamp()
+ where slot_key=p_key and state='reserved';
+ get diagnostics n=row_count;
+ return n=1;
+end $$;
+revoke all on function hoop_private.record_workflow_dispatch(text,text,bigint) from public,anon,authenticated;
+
+-- A completed GitHub run must match the immutable identifier.
+-- Failure is terminal for this slot; publication verification is separate.
+create function hoop_private.finish_workflow_dispatch(p_key text,p_run_id bigint,p_success boolean)
+returns boolean language plpgsql security invoker set search_path='' as $$
+declare n integer;
+begin
+ if p_run_id is null or p_run_id<=0 or p_success is null then return false; end if;
+ perform pg_catalog.pg_advisory_xact_lock(483172,9);
+ update hoop_private.workflow_dispatch_ledger
+ set state=case when p_success then 'completed' else 'rejected' end,updated_at=clock_timestamp()
+ where slot_key=p_key and state='accepted' and github_run_id=p_run_id;
+ get diagnostics n=row_count;
+ return n=1;
+end $$;
+revoke all on function hoop_private.finish_workflow_dispatch(text,bigint,boolean) from public,anon,authenticated;
