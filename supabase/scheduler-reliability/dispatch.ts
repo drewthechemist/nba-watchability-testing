@@ -9,7 +9,7 @@ export async function dispatch(slot:Slot,enabled:boolean,token:string,ledger:Led
  try{
   const response=await transport("https://api.github.com/repos/drewthechemist/nba-watchability-testing/actions/workflows/"+workflows[slot.kind]+"/dispatches",{
    method:"POST",redirect:"error",signal:AbortSignal.timeout(10000),
-   headers:{"Authorization":"Bearer "+token,"Accept":"application/vnd.github+json","Content-Type":"application/json","X-GitHub-Api-Version":"2022-11-28"},
+   headers:{"Authorization":"Bearer "+token,"Accept":"application/vnd.github+json","Content-Type":"application/json","X-GitHub-Api-Version":"2026-03-10"},
    body:JSON.stringify({ref:"main"})
   });
   const status=response.status;
