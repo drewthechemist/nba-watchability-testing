@@ -1,8 +1,9 @@
 name: NBA pregame v04 and odds audit
 on:
   schedule:
-    # UTC: 9am/1pm EST; 10am/2pm EDT. Avoid overlap with most evening games.
-    - cron: '0 14,18 * * *'
+    # Eastern time year-round; avoid overlap with most evening games.
+    - cron: '0 5,13 * * *'
+      timezone: 'America/New_York'
   workflow_dispatch:
     inputs:
       refresh_stats:
