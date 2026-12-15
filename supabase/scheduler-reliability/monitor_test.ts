@@ -1,0 +1,13 @@
+import {observeRun,pregamePublished} from "./monitor.ts";
+import type {Slot} from "./schedule.ts";
+const slot:Slot={kind:"pregame",key:"2026-12-15:pregame:5",workflow:"pregame-v04.yml"};
+const tracked={slot,claimedAt:"2026-12-15T10:00:00Z",runId:123};
+const run={id:123,status:"completed",conclusion:"success",head_branch:"main",event:"workflow_dispatch",created_at:"2026-12-15T10:00:02Z",name:"NBA pregame v04 and odds audit"};
+function eq(a:unknown,b:unknown){if(JSON.stringify(a)!==JSON.stringify(b))throw Error(JSON.stringify({a,b}))}
+Deno.test("exact run success",async()=>eq(await observeRun(tracked,"test",async(url,init)=>{eq(url,"https://api.github.com/repos/drewthechemist/nba-watchability-testing/actions/runs/123");eq(init?.method,"GET");return Response.json(run)}),{state:"completed",runId:123,conclusion:"success"}));
+Deno.test("no exact run ID means hold, no network",async()=>eq(await observeRun({...tracked,runId:undefined},"test",()=>{throw Error("unexpected network")}),{state:"uncertain"}));
+Deno.test("queued and active runs stay pending",async()=>{for(const status of ["queued","in_progress","waiting","requested","pending"])eq(await observeRun(tracked,"test",async()=>Response.json({...run,status,conclusion:null})),{state:"pending",runId:123})});
+Deno.test("failure, cancellation, skipped are not success",async()=>{for(const conclusion of ["failure","cancelled","skipped","timed_out"])eq(await observeRun(tracked,"test",async()=>Response.json({...run,conclusion})),{state:"failed",runId:123,conclusion})});
+Deno.test("wrong identity, branch, event, name or time cannot release hold",async()=>{for(const patch of [{id:124},{head_branch:"dev"},{event:"schedule"},{name:"Other workflow"},{created_at:"2026-12-15T09:00:00Z"}])eq(await observeRun(tracked,"test",async()=>Response.json({...run,...patch})),{state:"uncertain"})});
+Deno.test("malformed and unavailable responses remain uncertain",async()=>{for(const f of [async()=>new Response(null,{status:404}),async()=>new Response("bad"),async()=>{throw Error("network")}])eq(await observeRun(tracked,"test",f),{state:"uncertain"})});
+Deno.test("publication needs matching fresh complete slate",()=>{const f={date:"2026-12-15",captured_at:"2026-12-15T10:15:00Z",complete_remaining_slate:true,model:"v0.4-star-v2"};eq(pregamePublished(slot,tracked.claimedAt,f),true);for(const patch of [{date:"2026-12-14"},{captured_at:"2026-12-15T09:59:59Z"},{complete_remaining_slate:false},{model:"unknown"},{captured_at:"invalid"}])eq(pregamePublished(slot,tracked.claimedAt,{...f,...patch}),false);eq(pregamePublished(slot,tracked.claimedAt,null),false)});
