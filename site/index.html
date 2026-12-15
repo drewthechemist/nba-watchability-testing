@@ -550,12 +550,12 @@ function heatTrend(g){
 // Match only the collector's existing achievement label grammar, not generic game reasons.
 function achievementReason(r){
  const parts=r.split(": ");if(parts.length<2||!parts[0].trim())return false;
- return parts.slice(1).join(": ").split(" · ").every(x=>/^(?:\d+ points(?:, approaching 50)?|\d+ made threes|\d+-point triple-double|triple-double|four double-digit categories|within two of a third double-digit category)$/.test(x));
+ return parts.slice(1).join(": ").split(" · ").every(x=>/^(?:\d+ points(?:, approaching 50)?|\d+ made threes|\d+-point triple-double|triple-double|four double-digit categories|within two of a third double-digit category|(?:50|60|70)-point game (?:watch|imminent)|(?:10|15)-three game (?:watch|imminent)|20-assist game (?:watch|imminent)|30-rebound game (?:watch|imminent)|(?:triple|quadruple)-double watch)$/.test(x));
 }
 function achievementContext(g){
  const reasons=g.reasons.filter(achievementReason);if(!reasons.length)return null;
  const panel=node("div","achievement-context");
- panel.append(node("strong","achievement-title","Player Spotlight"));
+ panel.append(node("strong","achievement-title",reasons.some(r=>/ (?:watch|imminent)(?: · |$)/.test(r))?"Milestone Watch":"Player Spotlight"));
  for(const r of reasons.slice(0,2))panel.append(node("p","",r));
  return panel;
 }
