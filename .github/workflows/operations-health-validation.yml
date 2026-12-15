@@ -22,3 +22,7 @@ jobs:
         env:
           PGPASSWORD: localtest
         run: psql -h localhost -U postgres -d postgres -v ON_ERROR_STOP=1 -f ops/test_scheduler_incidents.sql
+      - name: Validate integrated monitoring pipeline
+        env:
+          PGPASSWORD: localtest
+        run: psql -h localhost -U postgres -d postgres -v ON_ERROR_STOP=1 -f ops/test_scheduler_health_tick.sql
