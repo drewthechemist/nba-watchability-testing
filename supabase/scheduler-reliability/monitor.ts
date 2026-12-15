@@ -12,7 +12,7 @@ export async function observeRun(tracked:Tracked,token:string,transport:typeof f
  if(!Number.isSafeInteger(runId)||runId!<=0)return unknown;
  try{
   const response=await transport("https://api.github.com/repos/drewthechemist/nba-watchability-testing/actions/runs/"+runId,{
-   method:"GET",redirect:"error",signal:AbortSignal.timeout(10000),headers:{"Authorization":"Bearer "+token,"Accept":"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28"}
+   method:"GET",redirect:"error",signal:AbortSignal.timeout(10000),headers:{"Authorization":"Bearer "+token,"Accept":"application/vnd.github+json","X-GitHub-Api-Version":"2026-03-10"}
   });
   if(!response.ok)return unknown;
   const r:Run=await response.json();
