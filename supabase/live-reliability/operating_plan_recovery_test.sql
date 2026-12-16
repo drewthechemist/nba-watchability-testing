@@ -1,9 +1,12 @@
 -- Run only against an isolated database after applying recovery proposal.
 do $test$
 declare t timestamptz:='2026-12-16 01:30:00+00'; o timestamptz:='2026-12-15 18:00:00+00';
- p jsonb:='{"date":"2026-12-15","complete_remaining_slate":true,"predictions":[{"game_id":1,"tipoff":"2026-12-16T01:00:00Z"},{"game_id":2,"tipoff":"2026-12-16T04:00:00Z"}]}';
+ p jsonb:='{"date":"2026-12-15","complete_remaining_slate":true,"complete_daily_slate":true,"expected_daily_games":2,"predictions":[{"game_id":1,"tipoff":"2026-12-16T01:00:00Z"},{"game_id":2,"tipoff":"2026-12-16T04:00:00Z"}]}';
  c jsonb;
 begin
+ if hoop_private.plan_recovery_candidate(t,o,p-'complete_daily_slate')->>'status' is distinct from 'unavailable' then raise exception 'missing full-day evidence accepted';end if;
+ if hoop_private.plan_recovery_candidate(t,o,p||'{"expected_daily_games":3}')->>'status' is distinct from 'unavailable' then raise exception 'partial remaining slate accepted';end if;
+ if hoop_private.plan_recovery_candidate(t,o,p||'{"complete_daily_slate":false}')->>'status' is distinct from 'unavailable' then raise exception 'incomplete daily slate accepted';end if;
  c:=hoop_private.plan_recovery_candidate(t,o,p);
  if c->>'status' is distinct from 'eligible' or c->>'game_count' is distinct from '2' then raise exception 'valid slate rejected';end if;
  if hoop_private.plan_recovery_candidate(t,o,p||'{"date":"2026-12-14"}')->>'status' is distinct from 'unavailable' then raise exception 'wrong day accepted';end if;
