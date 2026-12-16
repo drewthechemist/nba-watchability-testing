@@ -1,0 +1,16 @@
+name: Predictive box input contract
+on:
+  push:
+    branches: [predictive-shadow-v1]
+    paths: ['.github/workflows/predictive-box-inputs.yml','supabase/predictive-milestones/box_scores.ts','supabase/predictive-milestones/predictive_box_inputs_test.ts']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.2.12
+      - run: deno test supabase/predictive-milestones/predictive_box_inputs_test.ts
