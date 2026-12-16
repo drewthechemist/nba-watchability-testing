@@ -1,3 +1,4 @@
+import "./shadow_monitor_integration_test.ts";
 import pg from "npm:pg@8.16.3";
 import {postgresShadowDatabase,type PgPool} from "./shadow_postgres.ts";
 import {persistShadowBatch} from "./shadow_persistence.ts";
