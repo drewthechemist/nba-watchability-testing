@@ -35,6 +35,8 @@ jobs:
         run: deno test supabase/predictive-milestones/shadow_retention_test.ts
       - name: Validate predictive pipeline
         run: deno test supabase/predictive-milestones/shadow_pipeline_test.ts
+      - name: Validate predictive health reporting
+        run: deno test supabase/predictive-milestones/shadow_health_test.ts
   postgres-integration:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
