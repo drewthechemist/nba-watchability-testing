@@ -27,6 +27,7 @@ jobs:
             python supabase/predictive-milestones/historical_enrich.py --season "$season"
           done
           OPENBLAS_NUM_THREADS=2 OMP_NUM_THREADS=2 python supabase/predictive-milestones/train_v4.py
+          OPENBLAS_NUM_THREADS=2 OMP_NUM_THREADS=2 python supabase/predictive-milestones/refine_v4.py
       - uses: actions/upload-artifact@v4
         with:
           name: v4-enriched-training
@@ -44,5 +45,6 @@ jobs:
             historical-output/enriched-2024.ndjson
             historical-output/enriched-2025.ndjson
             historical-output/v4-training-report.json
+            historical-output/v4-refinement-report.json
           retention-days: 7
           if-no-files-found: error
