@@ -21,6 +21,13 @@ export function postgresShadowDatabase(pool:PgPool):ShadowDatabase {
      const finals=await c.query<FinalGame>("SELECT game_id::float8,extract(epoch from observed_at)::float8 AS observed_at,true AS completed,coverage,players FROM hooptensity_predictive_private.final_games WHERE observed_at>=to_timestamp($1) ORDER BY game_id LIMIT 10001",[cutoff]);
      return {observations:obs.rows,finals:finals.rows};
     },
+    async reportGames(version,cutoff,windowStart,now){
+     const f=await c.query<{game_id:number}>("SELECT game_id::float8 FROM hooptensity_predictive_private.final_games WHERE observed_at>=to_timestamp($1) ORDER BY game_id LIMIT 10001",[windowStart]);
+     if(f.rows.length>10000)throw Error("report game capacity exceeded");
+     const counts=await c.query<{unresolved:number;future:boolean}>("SELECT (SELECT count(DISTINCT o.game_id)::int FROM hooptensity_predictive_private.observations o WHERE o.model_version=$1 AND o.observed_at>=to_timestamp($2) AND NOT EXISTS (SELECT 1 FROM hooptensity_predictive_private.final_games f WHERE f.game_id=o.game_id AND f.observed_at>=to_timestamp($2))) AS unresolved, EXISTS (SELECT 1 FROM hooptensity_predictive_private.final_games WHERE observed_at>to_timestamp($3)) AS future",[version,cutoff,now]);
+     if(counts.rows.length!==1||counts.rows[0].future)throw Error("invalid report snapshot");
+     return {gameIds:f.rows.map(r=>r.game_id),unresolvedGames:counts.rows[0].unresolved};
+    },
     async loadGames(version,cutoff,gameIds):Promise<ShadowStore>{
      const obs=await c.query<Observation>("SELECT game_id::float8,player_id::float8,extract(epoch from observed_at)::float8 AS observed_at,elapsed::float8,points,tier FROM hooptensity_predictive_private.observations WHERE model_version=$1 AND game_id=ANY($3::bigint[]) AND observed_at>=to_timestamp($2) ORDER BY observed_at,game_id,player_id LIMIT 100001",[version,cutoff,gameIds]);
      const finals=await c.query<FinalGame>("SELECT game_id::float8,extract(epoch from observed_at)::float8 AS observed_at,true AS completed,coverage,players FROM hooptensity_predictive_private.final_games WHERE game_id=ANY($2::bigint[]) AND observed_at>=to_timestamp($1) ORDER BY game_id LIMIT 10001",[cutoff,gameIds]);
