@@ -7,7 +7,7 @@ import type {History} from "./player_collection.ts";
 export async function processShadowSnapshot(db:ShadowDatabase,input:{enabled:boolean;version:string;rows:readonly Row[];history:History;finals:readonly FinalGame[];now:number}){
  if(input.enabled!==true)return {status:"disabled" as const};
  const observations=capture50PointObservations(input.rows,input.history,input.now);
- const writes=await persistShadowBatch(db,input.version,observations,input.finals,input.now);
+ const writes=await persistShadowBatch(db,input.version,observations,input.finals,input.now,{firstCaptureWins:true});
  return {status:"persisted" as const,captured:observations.length,...writes};
 }
 export async function readShadowReport(db:ShadowDatabase,version:string,now:number){
