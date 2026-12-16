@@ -17,7 +17,7 @@ type Game={id:number;status?:string;status_state?:string;postponed?:boolean;peri
 const clamp=(x:number)=>Math.max(0,Math.min(100,x));
 function active(g:Game){
  const s=(g.status||"").toLowerCase(), t=(g.status_state||"").toLowerCase();
- return !g.postponed&&!/final|cancel|suspend|postpon/.test(s)&&!["final","post","completed","cancelled","canceled","suspended","postponed"].includes(t)&&(["live","in","in_progress","inprogress"].includes(t)||(Number.isInteger(g.period)&&g.period>0&&(clock(g.time,g.period)!==null||s.includes("halftime"))));
+ return !g.postponed&&!/final|cancel|suspend|postpon/.test(s)&&!["final","post","completed","cancelled","canceled","suspended","postponed"].includes(t)&&(["live","in","in_progress","inprogress"].includes(t)||(Number.isInteger(g.period)&&g.period>0&&(clock(g.time,g.period)!==null||s.includes("halftime")||/^(in progress|live|end of (?:1st|2nd|3rd|4th)(?: quarter)?)$/.test(s)||/^(half|halftime)$/i.test(g.time||""))));
 }
 function rate(g:Game){
  const p=g.period,c=clock(g.time,g.period),h=g.home_team_score,a=g.visitor_team_score;
