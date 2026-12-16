@@ -22,22 +22,10 @@ jobs:
           name: v4-enriched-training
           run-id: 49915696712
           github-token: ${{ github.token }}
-      - uses: actions/download-artifact@v4
-        with:
-          name: v6-ensemble-policy-evaluation
-          run-id: 49920766506
-          github-token: ${{ github.token }}
-          path: historical-output
-      - uses: actions/download-artifact@v4
-        with:
-          name: v6-overtime-evaluation
-          run-id: 49923661614
-          github-token: ${{ github.token }}
-          path: historical-output
-      - run: OPENBLAS_NUM_THREADS=2 OMP_NUM_THREADS=2 python supabase/predictive-milestones/drought_v6.py
+      - run: OPENBLAS_NUM_THREADS=2 OMP_NUM_THREADS=2 python supabase/predictive-milestones/live_compatible.py
       - uses: actions/upload-artifact@v4
         with:
-          name: v6-drought-evaluation
-          path: historical-output/v6-drought-report.json
+          name: live-compatible-evaluation
+          path: historical-output/live-compatible-report.json
           if-no-files-found: error
           retention-days: 7
