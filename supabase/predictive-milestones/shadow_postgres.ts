@@ -21,8 +21,21 @@ export function postgresShadowDatabase(pool:PgPool):ShadowDatabase {
      const finals=await c.query<FinalGame>("SELECT game_id::float8,extract(epoch from observed_at)::float8 AS observed_at,true AS completed,coverage,players FROM hooptensity_predictive_private.final_games WHERE observed_at>=to_timestamp($1) ORDER BY game_id LIMIT 10001",[cutoff]);
      return {observations:obs.rows,finals:finals.rows};
     },
+    async loadGames(version,cutoff,gameIds):Promise<ShadowStore>{
+     const obs=await c.query<Observation>("SELECT game_id::float8,player_id::float8,extract(epoch from observed_at)::float8 AS observed_at,elapsed::float8,points,tier FROM hooptensity_predictive_private.observations WHERE model_version=$1 AND game_id=ANY($3::bigint[]) AND observed_at>=to_timestamp($2) ORDER BY observed_at,game_id,player_id LIMIT 100001",[version,cutoff,gameIds]);
+     const finals=await c.query<FinalGame>("SELECT game_id::float8,extract(epoch from observed_at)::float8 AS observed_at,true AS completed,coverage,players FROM hooptensity_predictive_private.final_games WHERE game_id=ANY($2::bigint[]) AND observed_at>=to_timestamp($1) ORDER BY game_id LIMIT 10001",[cutoff,gameIds]);
+     return {observations:obs.rows,finals:finals.rows};
+    },
     async insertObservations(version,rows){
-     for(const o of rows)await c.query("INSERT INTO hooptensity_predictive_private.observations(model_version,game_id,player_id,observed_at,elapsed,points,tier) VALUES ($1,$2,$3,to_timestamp($4),$5,$6,$7)",[version,o.game_id,o.player_id,o.observed_at,o.elapsed,o.points,o.tier]);
+     for(let i=0;i<rows.length;i+=1000){
+      const params:unknown[]=[];
+      const values=rows.slice(i,i+1000).map(o=>{
+       const n=params.length;
+       params.push(version,o.game_id,o.player_id,o.observed_at,o.elapsed,o.points,o.tier);
+       return "("+["$"+(n+1),"$"+(n+2),"$"+(n+3),"to_timestamp($"+(n+4)+")","$"+(n+5),"$"+(n+6),"$"+(n+7)].join(",")+")";
+      });
+      await c.query("INSERT INTO hooptensity_predictive_private.observations(model_version,game_id,player_id,observed_at,elapsed,points,tier) VALUES "+values.join(","),params);
+     }
     },
     async insertFinals(rows){
      for(const f of rows)await c.query("INSERT INTO hooptensity_predictive_private.final_games(game_id,observed_at,coverage,players) VALUES ($1,to_timestamp($2),$3,$4::jsonb)",[f.game_id,f.observed_at,f.coverage,JSON.stringify(f.players)]);
