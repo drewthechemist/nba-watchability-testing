@@ -14,3 +14,5 @@ jobs:
         with:
           deno-version: v2.2.12
       - run: deno test supabase/predictive-milestones/predictive_box_inputs_test.ts
+
+      - run: deno test supabase/predictive-milestones/live_compatible_pipeline_test.ts
