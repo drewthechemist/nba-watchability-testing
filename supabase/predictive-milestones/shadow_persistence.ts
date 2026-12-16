@@ -5,6 +5,7 @@ import type {Observation,FinalGame} from "./shadow_outcomes.ts";
 // writers, roll back on error, and never expose private storage to browsers.
 export interface ShadowTransaction {
  load(version:string,cutoff:number):Promise<ShadowStore>;
+ loadGames?(version:string,cutoff:number,gameIds:readonly number[]):Promise<ShadowStore>;
  insertObservations(version:string,rows:readonly Observation[]):Promise<void>;
  insertFinals(rows:readonly FinalGame[]):Promise<void>;
 }
@@ -16,7 +17,10 @@ export async function persistShadowBatch(db:ShadowDatabase,version:string,incomi
  if(typeof version!=="string"||!version.trim()||version.length>80||!Number.isFinite(now))throw Error("invalid persistence input");
  if(incoming.length>5000||finals.length>100)throw Error("batch capacity exceeded");
  return await db.transaction(async tx=>{
-  const before=await tx.load(version,now-RETENTION_SECONDS);
+  const gameIds=[...new Set([...incoming,...finals].map(x=>x.game_id))];
+  if(gameIds.some(id=>!Number.isSafeInteger(id)||id<=0))throw Error("invalid game identity");
+  if(!gameIds.length)return {insertedObservations:0,insertedFinals:0};
+  const before=tx.loadGames?await tx.loadGames(version,now-RETENTION_SECONDS,gameIds):await tx.load(version,now-RETENTION_SECONDS);
   if(before.observations.length>MAX_OBSERVATIONS||before.finals.length>10000)throw Error("stored capacity exceeded");
   const after=mergeShadowStore(before,incoming,finals,now);
   const known=new Set(before.observations.map(key));
