@@ -16,12 +16,14 @@ jobs:
         with:
           python-version: '3.12'
       - run: pip install pyarrow==19.0.1
+      - run: python supabase/predictive-milestones/historical_exposure_test.py
       - run: |
           set -euo pipefail
           for season in 2024 2025; do
             python supabase/predictive-milestones/acquire.py --season "$season" --output historical-input
             python supabase/predictive-milestones/historical_dates.py --season "$season"
             python supabase/predictive-milestones/historical_event_audit.py --season "$season"
+            python supabase/predictive-milestones/historical_exposure_coverage.py --season "$season"
           done
       - uses: actions/upload-artifact@v4
         with:
@@ -33,5 +35,7 @@ jobs:
             historical-output/dates-2025.json
             historical-output/event-audit-2024.json
             historical-output/event-audit-2025.json
+            historical-output/exposure-coverage-2024.json
+            historical-output/exposure-coverage-2025.json
           retention-days: 7
           if-no-files-found: error
