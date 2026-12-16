@@ -29,4 +29,5 @@ jobs:
             historical-input/manifest-2025.json
             historical-output/reconstruction.json
             historical-output/validation.json
+            historical-output/replay.ndjson
           retention-days: 7
