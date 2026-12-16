@@ -36,6 +36,25 @@ Deno.test("real driver concurrent replay, reporting and retention",async()=>{
    check(counts.rows.length===2&&counts.rows[0].n===1001&&counts.rows[1].n===1,"bulk rollback and isolation");
    await proof.query("DELETE FROM hooptensity_predictive_private.observations WHERE model_version=$1",["ci-bulk"]);
   }finally{proof.release();}
+  // More than the legacy global cap, with deterministic resolved outcomes.
+  const stress=await pool.connect();try{
+   await stress.query("INSERT INTO hooptensity_predictive_private.observations(model_version,game_id,player_id,observed_at,elapsed,points,tier) SELECT 'ci-scale',9200+g,p,to_timestamp(t),t::float8/100,0,NULL FROM generate_series(1,10) g CROSS JOIN generate_series(1,25) p CROSS JOIN generate_series(1,401) t");
+   await stress.query("INSERT INTO hooptensity_predictive_private.final_games(game_id,observed_at,coverage,players) SELECT 9200+g,to_timestamp(500),'complete',(SELECT jsonb_agg(jsonb_build_object('player_id',p,'points',0)) FROM generate_series(1,25) p) FROM generate_series(1,10) g");
+   const n=await stress.query<{n:number}>("SELECT count(*)::int AS n FROM hooptensity_predictive_private.observations WHERE model_version='ci-scale'");
+   check(n.rows[0].n===100250,"stress fixture exceeds old cap");
+  }finally{stress.release();}
+  try{
+   const scale=await readShadowReport(db,"ci-scale",500);
+   check(scale.games===11&&scale.noAlerts===250&&scale.unobserved===1&&scale.unresolvedGames===0,"complete report beyond old cap");
+   check((await persistShadowBatch(db,"ci-scale",[{game_id:9300,player_id:1,observed_at:400,elapsed:4,points:0,tier:null}],[],500)).insertedObservations===1,"write beyond old global capacity");
+   const updated=await readShadowReport(db,"ci-scale",500);
+   check(updated.unresolvedGames===1&&updated.noAlerts===250,"unresolved count at scale");
+  }finally{
+   const cleanup=await pool.connect();try{
+    await cleanup.query("DELETE FROM hooptensity_predictive_private.observations WHERE model_version='ci-scale'");
+    await cleanup.query("DELETE FROM hooptensity_predictive_private.final_games WHERE game_id BETWEEN 9201 AND 9210");
+   }finally{cleanup.release();}
+  }
   const first=await pruneShadowStorage(pool,RETENTION_SECONDS+60,1);
   check(first.deletedObservations===1&&first.deletedFinals===0,"strict cutoff");
   const second=await pruneShadowStorage(pool,RETENTION_SECONDS+121,10);
