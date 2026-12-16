@@ -10,7 +10,8 @@ export function assessShadowHealth(r:Report){
   if(r.conservativeRecall===null||r.conservativeRecall<0.85)issues.push("recall_below_target");
   if(r.meanSampledLeadUpperBound===null||r.meanSampledLeadUpperBound<5)issues.push("sampled_lead_below_target");
  }
- return {status:sufficient?(issues.length?"below_target":"provisional_target_met"):"insufficient_sample",alerts,events,issues,report:r,activationReady:false};
+ const status:"below_target"|"provisional_target_met"|"insufficient_sample"=sufficient?(issues.length?"below_target":"provisional_target_met"):"insufficient_sample";
+ return {status,alerts,events,issues,report:r,activationReady:false as const};
 }
 export async function collectShadowHealth(db:ShadowDatabase,input:{enabled:boolean;version:string;now:number}){
  if(input.enabled!==true)return {status:"disabled" as const};
