@@ -1,4 +1,5 @@
 import pg from "npm:pg@8.16.3";
+import {handlePrivateMonitorRequest} from "./shadow_monitor_handler.ts";
 import {postgresShadowDatabase,type PgPool} from "./shadow_postgres.ts";
 import {postgresMonitorLedger} from "./shadow_monitor_ledger.ts";
 import {runPredictiveMonitorTick} from "./shadow_monitor_tick.ts";
@@ -51,5 +52,26 @@ Deno.test("monitor ledger enforces slots, concurrent claims and fenced completio
   check(await ledger.claim(input.version,1500)===null,"abandoned slot cannot replay");
   const after=await maintainMonitorLedger(pool,now,10);
   check(after.abandoned===0&&after.deleted===0,"strict cutoff and repeat safety");
+  const secret="ci-only-monitor-secret-0123456789";
+  const config={secret,enabled:true,version:"monitor-handler-ci"};
+  const req=(method="POST",key=secret)=>new Request("https://test.invalid/monitor",{method,headers:{"x-predictive-monitor-secret":key},...(method==="POST"?{body:JSON.stringify({enabled:false,version:"untrusted",now:0})}:{})});
+  const forbiddenPool:PgPool={async connect(){throw Error("unexpected database access");}};
+  check((await handlePrivateMonitorRequest(req("GET"),forbiddenPool,config)).status===405,"method rejection");
+  check((await handlePrivateMonitorRequest(req("POST","wrong"),forbiddenPool,config)).status===401,"secret rejection");
+  check((await handlePrivateMonitorRequest(req(),forbiddenPool,{...config,secret:"short"})).status===503,"invalid configuration");
+  const disabled=await handlePrivateMonitorRequest(req(),forbiddenPool,{...config,enabled:false});
+  check(disabled.status===200&&(await disabled.json()).status==="disabled","disabled before database");
+  const first=await handlePrivateMonitorRequest(req(),pool,config,()=>now);
+  check(first.status===200&&first.headers.get("cache-control")==="no-store","authenticated service response");
+  const body=await first.json();
+  check(body.status==="recorded"&&body.tick.reportStatus==="ok","service records report");
+  const second=await handlePrivateMonitorRequest(req(),pool,config,()=>now);
+  check(second.status===200&&(await second.json()).tick.status==="duplicate","idempotent service");
+  const dbFailure=await handlePrivateMonitorRequest(req(),forbiddenPool,config,()=>now);
+  check(dbFailure.status===503&&!(await dbFailure.text()).includes("unexpected database access"),"sanitized database failure");
+  const proof=await pool.connect();try{
+   const records=await proof.query<{model_version:string;slot:string}>("SELECT model_version,slot FROM hooptensity_predictive_private.monitor_runs WHERE model_version IN ($1,$2)",[config.version,"untrusted"]);
+   check(records.rows.length===1&&records.rows[0].model_version===config.version&&Number(records.rows[0].slot)===Math.floor(now/300)*300,"trusted configuration and single durable slot");
+  }finally{proof.release();}
  }finally{await raw.end();}
 });
