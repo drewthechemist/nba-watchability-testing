@@ -1,5 +1,6 @@
 import { momentum, type History } from "./momentum.ts";
 import {combinedRankings} from "./combined_rankings.ts";
+import {clockContinuity, type RatingMemory, type PausedGame} from "./clock_continuity.ts";
 // Draft Edge Function; no schedule or deployment enabled.
 const env=(k:string)=>Deno.env.get(k)||"";
 const response=(status:number,body:unknown)=>Response.json(body,{status});
@@ -72,12 +73,26 @@ if(import.meta.main)Deno.serve(async(req)=>{
   if(!Array.isArray(j.data)||j.meta?.next_cursor!=null||new Set(j.data.map((g:Game)=>g.id)).size!==j.data.length||j.data.some((g:Game)=>!Number.isInteger(g.id)||typeof g.home_team?.abbreviation!=="string"||typeof g.visitor_team?.abbreviation!=="string"))throw Error("invalid slate");
   const observed=new Date(),s=snapshot(j.data,observed,context.profile);
   const m=momentum(s.payload.rankings,context.history as History,observed.getTime()/1000,clock);
-  let payload=context.enabled===true?{...s.payload,model:"live-v0.3",rankings:m.rankings}:s.payload;
+  let payload:typeof s.payload & {paused_games?:PausedGame[]}=context.enabled===true?{...s.payload,model:"live-v0.3",rankings:m.rankings}:s.payload;
   // Optional data cannot interrupt the base score feed.
   if(context.profile==="goat"){
    const [players,plays]=await Promise.allSettled([rpc("hoop_player_history_read",{}),rpc("hoop_play_history_read",{})]);
    const safe=(r:PromiseSettledResult<any>)=>r.status==="fulfilled"&&r.value&&typeof r.value==="object"&&!Array.isArray(r.value)?r.value:{};
    try{payload={...s.payload,model:"live-v0.5",rankings:combinedRankings(s.payload.rankings,context.enabled===true?m.rankings:[],safe(players),safe(plays),Date.now()/1000)};}catch{/* preserve base score feed */}
+  }
+  // Optional display-only continuity from the previous published snapshot; no provider call.
+  if(context.previous_live && typeof context.previous_live==="object"){
+   try{
+    const prior=context.previous_live;
+    const memory:RatingMemory={};
+    const at=Date.parse(prior.observed_at)/1000;
+    if(Number.isFinite(at)&&at<=observed.getTime()/1000){
+     for(const r of Array.isArray(prior.rankings)?prior.rankings:[])memory[String(r.game_id)]={score:r.score,at};
+     for(const p of Array.isArray(prior.paused_games)?prior.paused_games:[])if(p.last_rating!==null&&p.last_rating_at!==null&&!memory[String(p.game_id)])memory[String(p.game_id)]={score:p.last_rating,at:p.last_rating_at};
+    }
+    const continuity=clockContinuity(j.data.filter(active),payload.rankings,memory,observed.getTime()/1000,clock);
+    payload={...payload,paused_games:continuity.paused_games};
+   }catch{/* preserve current score feed if optional continuity fails */}
   }
   const identity=j.data.filter((g:any)=>active(g)&&Number.isSafeInteger(g.id)&&typeof g.date==="string"&&Number.isSafeInteger(g.home_team?.id)&&Number.isSafeInteger(g.visitor_team?.id)&&Number.isSafeInteger(g.period)&&Number.isSafeInteger(g.home_team_score)&&Number.isSafeInteger(g.visitor_team_score)).map((g:any)=>({id:g.id,date:g.date,period:g.period,home_team:{id:g.home_team.id},visitor_team:{id:g.visitor_team.id},home_team_score:g.home_team_score,visitor_team_score:g.visitor_team_score}));
   if(await rpc("hoop_finish_v3",{p_token:token,p_observed:observed.toISOString(),p_payload:payload,p_delay:s.delay,p_ok:true,p_history:m.history,p_identity:identity})!==true)return response(409,{error:"lease expired"});
