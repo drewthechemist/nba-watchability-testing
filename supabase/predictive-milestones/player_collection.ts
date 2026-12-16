@@ -6,7 +6,7 @@ type Normalized=ReturnType<typeof normalizeBoxes>["games"][number];
 export type Sample=Normalized & {observed_at:number;period:number;home_score:number;away_score:number};
 export type History=Record<string,{current:Sample;previous?:Sample;recent?:Sample[]}>;
 export type Dependencies={admit:()=>Promise<boolean>;fetchBoxes:()=>Promise<unknown>;now:()=>number};
-export async function collectPlayerStats(games:Identity[],history:History,deps:Dependencies):Promise<{status:string;history:History}>{
+export async function collectPlayerStats(games:Identity[],history:History,deps:Dependencies):Promise<{status:string;history:History;matched_games?:number;expected_games?:number}>{
  const now=deps.now();
  if(!Number.isFinite(now))return {status:"invalid clock",history:{}};
  const retained:History={};
@@ -22,6 +22,11 @@ export async function collectPlayerStats(games:Identity[],history:History,deps:D
   const normalized=normalizeBoxes(raw,games);
   if(normalized.status!=="ok")return {status:"invalid response",history:{}};
   const next:History={};
+  // Retain only still-fresh, exactly aligned observations, without renewing their timestamps.
+  for(const g of games){
+   const pair=retained[String(g.id)],p=pair?.current;
+   if(p&&p.game_id===g.id&&observed>=p.observed_at&&observed-p.observed_at<=30&&p.period===g.period&&p.home_score===g.home_team_score&&p.away_score===g.visitor_team_score)next[String(g.id)]=pair;
+  }
   for(const b of normalized.games){
    const g=games.find(x=>x.id===b.game_id)!;
    const current={...b,observed_at:observed,period:g.period,home_score:g.home_team_score,away_score:g.visitor_team_score};
@@ -31,6 +36,7 @@ export async function collectPlayerStats(games:Identity[],history:History,deps:D
    const recent=previous?[...(Array.isArray(prior?.recent)?prior.recent:[]),...(prior?.previous?[prior.previous]:[])].filter(x=>x.game_id===b.game_id&&Number.isFinite(x.observed_at)&&x.observed_at<previous.observed_at&&observed-x.observed_at<=90&&x.period<=current.period&&x.home_score<=current.home_score&&x.away_score<=current.away_score).sort((a,b)=>a.observed_at-b.observed_at).filter((x,i,a)=>i===0||x.observed_at!==a[i-1].observed_at).slice(-18):[];
    next[String(b.game_id)]={current,previous,recent};
   }
-  return {status:"ok",history:next};
+  const matched=normalized.games.length;
+  return {status:matched===games.length?"ok":matched===0?"synchronizing":"partial",history:next,matched_games:matched,expected_games:games.length};
  }catch{return {status:"collection failed",history:{}}}
 }
