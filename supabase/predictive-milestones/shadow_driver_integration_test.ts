@@ -22,6 +22,20 @@ Deno.test("real driver concurrent replay, reporting and retention",async()=>{
   check(report.hits===1&&report.precision===1&&report.meanSampledLeadUpperBound===8,"report");
   let rejected=false;try{await persistShadowBatch(db,"ci-driver",[{...o,points:35}],[],120);}catch{rejected=true;}
   check(rejected,"conflict");
+  // Exercise actual multi-row INSERT, scoped game reads, replay and rollback.
+  const bulk=Array.from({length:1001},(_,i):Observation=>({game_id:9100,player_id:i+1,observed_at:20,elapsed:24,points:0,tier:null}));
+  const inserted=await persistShadowBatch(db,"ci-bulk",bulk,[],120);
+  check(inserted.insertedObservations===1001,"bulk chunk boundary");
+  check((await persistShadowBatch(db,"ci-bulk",bulk,[],120)).insertedObservations===0,"bulk replay");
+  const extra:Observation={...bulk[0],game_id:9101};
+  check((await persistShadowBatch(db,"ci-bulk",[extra],[],120)).insertedObservations===1,"unrelated game write");
+  rejected=false;try{await persistShadowBatch(db,"ci-bulk",[{...bulk[0],points:1},{...extra,game_id:9102}],[],120);}catch{rejected=true;}
+  check(rejected,"scoped conflicting replay");
+  const proof=await pool.connect();try{
+   const counts=await proof.query<{game_id:number;n:number}>("SELECT game_id::int,count(*)::int AS n FROM hooptensity_predictive_private.observations WHERE model_version=$1 GROUP BY game_id ORDER BY game_id",["ci-bulk"]);
+   check(counts.rows.length===2&&counts.rows[0].n===1001&&counts.rows[1].n===1,"bulk rollback and isolation");
+   await proof.query("DELETE FROM hooptensity_predictive_private.observations WHERE model_version=$1",["ci-bulk"]);
+  }finally{proof.release();}
   const first=await pruneShadowStorage(pool,RETENTION_SECONDS+60,1);
   check(first.deletedObservations===1&&first.deletedFinals===0,"strict cutoff");
   const second=await pruneShadowStorage(pool,RETENTION_SECONDS+121,10);
