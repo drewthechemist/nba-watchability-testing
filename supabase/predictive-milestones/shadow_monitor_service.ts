@@ -1,3 +1,4 @@
+import {pruneShadowStorage} from "./shadow_retention.ts";
 import {postgresShadowDatabase,type PgPool} from "./shadow_postgres.ts";
 import {postgresMonitorLedger} from "./shadow_monitor_ledger.ts";
 import {runPredictiveMonitorTick} from "./shadow_monitor_tick.ts";
@@ -11,7 +12,8 @@ export async function runPrivateMonitorService(pool:PgPool,config:{enabled?:bool
  if(tick.status!=="recorded")return {status:"tick_not_recorded" as const,tick};
  try{
   const maintenance=await maintainMonitorLedger(pool,now);
-  return {status:"recorded" as const,tick,maintenance};
+  const storage=await pruneShadowStorage(pool,now,10000);
+  return {status:"recorded" as const,tick,maintenance,storage};
  }catch{
   return {status:"maintenance_error" as const,tick,code:"monitor_maintenance_failed"};
  }
