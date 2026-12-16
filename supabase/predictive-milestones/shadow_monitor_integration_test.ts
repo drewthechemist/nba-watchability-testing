@@ -2,6 +2,7 @@ import pg from "npm:pg@8.16.3";
 import {postgresShadowDatabase,type PgPool} from "./shadow_postgres.ts";
 import {postgresMonitorLedger} from "./shadow_monitor_ledger.ts";
 import {runPredictiveMonitorTick} from "./shadow_monitor_tick.ts";
+import {maintainMonitorLedger,MONITOR_RETENTION_SECONDS} from "./shadow_monitor_maintenance.ts";
 function check(v:boolean,label:string){if(!v)throw Error(label);}
 Deno.test("monitor ledger enforces slots, concurrent claims and fenced completion",async()=>{
  const raw=new pg.Pool({host:"127.0.0.1",port:5432,user:"postgres",password:"ci-only-password",database:"shadow_test",max:4});
@@ -9,6 +10,15 @@ Deno.test("monitor ledger enforces slots, concurrent claims and fenced completio
  const db=postgresShadowDatabase(pool),ledger=postgresMonitorLedger(pool);
  const input={enabled:true,version:"monitor-ci",now:601};
  try{
+  const admin=new pg.Client({host:"127.0.0.1",port:5432,user:"postgres",password:"ci-only-password",database:"shadow_test"});
+  await admin.connect();
+  try{
+   const identity=await admin.query("SELECT current_database() AS name");
+   check(identity.rows[0].name==="shadow_test","disposable database only");
+   await admin.query(await Deno.readTextFile(new URL("./private_monitor_ledger_proposal.sql",import.meta.url)));
+   const grants=await admin.query("SELECT has_table_privilege('anon','hooptensity_predictive_private.monitor_runs','SELECT') AS anon_access,has_table_privilege('authenticated','hooptensity_predictive_private.monitor_runs','SELECT') AS authenticated_access");
+   check(!grants.rows[0].anon_access&&!grants.rows[0].authenticated_access,"private ledger grants");
+  }finally{await admin.end();}
   check((await runPredictiveMonitorTick(db,ledger,{...input,enabled:false})).status==="disabled","disabled");
   const results=await Promise.all(Array.from({length:8},()=>runPredictiveMonitorTick(db,ledger,input)));
   check(results.filter(r=>r.status==="recorded").length===1,"one record");
@@ -26,5 +36,20 @@ Deno.test("monitor ledger enforces slots, concurrent claims and fenced completio
    const r=await c.query<{slot:string;result:{status:string;modelStatus?:string}}>("SELECT slot,result FROM hooptensity_predictive_private.monitor_runs WHERE model_version=$1 ORDER BY slot",[input.version]);
    check(r.rows.length===3&&r.rows[0].result.modelStatus==="insufficient_sample","durable report");
   }finally{c.release();}
+  const now=Math.floor(Date.now()/1000);
+  const abandonedToken=await ledger.claim(input.version,1500);
+  check(abandonedToken!==null,"abandoned claim");
+  const fixture=await pool.connect();try{
+   await fixture.query("UPDATE hooptensity_predictive_private.monitor_runs SET claimed_at=to_timestamp($1) WHERE model_version=$2 AND slot=1500",[now-901,input.version]);
+   await fixture.query("UPDATE hooptensity_predictive_private.monitor_runs SET claimed_at=to_timestamp($1),finished_at=to_timestamp($2) WHERE model_version=$3 AND slot=600",[now-MONITOR_RETENTION_SECONDS-2,now-MONITOR_RETENTION_SECONDS-1,input.version]);
+   await fixture.query("UPDATE hooptensity_predictive_private.monitor_runs SET claimed_at=to_timestamp($1),finished_at=to_timestamp($2) WHERE model_version=$3 AND slot=900",[now-MONITOR_RETENTION_SECONDS-1,now-MONITOR_RETENTION_SECONDS,input.version]);
+  }finally{fixture.release();}
+  const maintenance=await maintainMonitorLedger(pool,now,1);
+  check(maintenance.abandoned===1&&maintenance.deleted===1,"abandon and expire");
+  rejected=false;try{await ledger.finish(input.version,1500,abandonedToken!,report);}catch{rejected=true;}
+  check(rejected,"abandoned worker fenced");
+  check(await ledger.claim(input.version,1500)===null,"abandoned slot cannot replay");
+  const after=await maintainMonitorLedger(pool,now,10);
+  check(after.abandoned===0&&after.deleted===0,"strict cutoff and repeat safety");
  }finally{await raw.end();}
 });
