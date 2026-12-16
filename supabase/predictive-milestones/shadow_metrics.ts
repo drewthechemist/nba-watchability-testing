@@ -37,3 +37,12 @@ export function summarizeShadowMetrics(store:ShadowStore,now:number,windowSecond
  sampledLeadCount:lead.length,meanSampledLeadUpperBound:ratio(lead.reduce((a,b)=>a+b,0),lead.length),
  byFirstAlertTier:tiers.map(t=>({tier:t,...byTier[t],precision:ratio(byTier[t].hits,byTier[t].hits+byTier[t].falseAlarms)}))};
 }
+
+export function combineShadowReports(reports:readonly ReturnType<typeof summarizeShadowMetrics>[],unresolvedGames:number,windowSeconds=7*86400){
+ const sum=(k:"games"|"partialGames"|"hits"|"falseAlarms"|"misses"|"unobserved"|"noAlerts"|"sampledLeadCount")=>reports.reduce((n,r)=>n+r[k],0);
+ const hits=sum("hits"),falseAlarms=sum("falseAlarms"),misses=sum("misses"),unobserved=sum("unobserved"),sampledLeadCount=sum("sampledLeadCount");
+ return {windowSeconds,games:sum("games"),partialGames:sum("partialGames"),hits,falseAlarms,misses,unobserved,noAlerts:sum("noAlerts"),unresolvedGames,
+ precision:ratio(hits,hits+falseAlarms),observedRecall:ratio(hits,hits+misses),conservativeRecall:ratio(hits,hits+misses+unobserved),
+ sampledLeadCount,meanSampledLeadUpperBound:ratio(reports.reduce((n,r)=>n+(r.meanSampledLeadUpperBound??0)*r.sampledLeadCount,0),sampledLeadCount),
+ byFirstAlertTier:tiers.map(tier=>{const counts=reports.flatMap(r=>r.byFirstAlertTier.filter(t=>t.tier===tier));const hits=counts.reduce((n,t)=>n+t.hits,0),falseAlarms=counts.reduce((n,t)=>n+t.falseAlarms,0);return {tier,hits,falseAlarms,precision:ratio(hits,hits+falseAlarms)};})};
+}
