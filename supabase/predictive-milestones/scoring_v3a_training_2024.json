@@ -1,0 +1,119 @@
+{
+  "model": "V3-A scoring-only",
+  "source": "2023-24 reconciled archive",
+  "artifactId": 16844887536,
+  "sha256": "65c8e209e2b56e65b878aaafe1f0faaaf2843c126cc43fb4cf0c4942089aa400",
+  "games": 1227,
+  "achieved": 20,
+  "examples": 124094,
+  "positive_examples": 547,
+  "player_games": 7449,
+  "optimizer": "scikit-learn 1.8.0 lbfgs C=1.0, all rows equally weighted",
+  "iterations": 49,
+  "modelArtifact": {
+    "version": "logistic-v3",
+    "weights": [
+      -9.677036007322599,
+      6.610630326335152,
+      -0.28701100286537906,
+      -1.4103895438189387,
+      5.396317143809782,
+      -0.012320954273179776,
+      0,
+      -2.9999523795183984,
+      -1.8314332986349888
+    ]
+  },
+  "brier_training": 0.0029289197218594003,
+  "logloss_training": 0.013193313714893263,
+  "thresholds_training_only": [
+    {
+      "threshold": 0.1,
+      "alerts": 138,
+      "true": 20,
+      "precision": 0.14492753623188406,
+      "recall": 1,
+      "mean_sampled_lead": 18.119473684210526,
+      "lead_samples": 19
+    },
+    {
+      "threshold": 0.2,
+      "alerts": 74,
+      "true": 19,
+      "precision": 0.25675675675675674,
+      "recall": 0.95,
+      "mean_sampled_lead": 15.486203703703703,
+      "lead_samples": 18
+    },
+    {
+      "threshold": 0.3,
+      "alerts": 48,
+      "true": 17,
+      "precision": 0.3541666666666667,
+      "recall": 0.85,
+      "mean_sampled_lead": 15.253229166666667,
+      "lead_samples": 16
+    },
+    {
+      "threshold": 0.4,
+      "alerts": 36,
+      "true": 16,
+      "precision": 0.4444444444444444,
+      "recall": 0.8,
+      "mean_sampled_lead": 15.433111111111112,
+      "lead_samples": 15
+    },
+    {
+      "threshold": 0.5,
+      "alerts": 28,
+      "true": 15,
+      "precision": 0.5357142857142857,
+      "recall": 0.75,
+      "mean_sampled_lead": 13.291785714285712,
+      "lead_samples": 14
+    },
+    {
+      "threshold": 0.6,
+      "alerts": 23,
+      "true": 14,
+      "precision": 0.6086956521739131,
+      "recall": 0.7,
+      "mean_sampled_lead": 14.044999999999998,
+      "lead_samples": 13
+    },
+    {
+      "threshold": 0.7,
+      "alerts": 16,
+      "true": 12,
+      "precision": 0.75,
+      "recall": 0.6,
+      "mean_sampled_lead": 14.92090909090909,
+      "lead_samples": 11
+    },
+    {
+      "threshold": 0.8,
+      "alerts": 13,
+      "true": 10,
+      "precision": 0.7692307692307693,
+      "recall": 0.5,
+      "mean_sampled_lead": 16.257962962962964,
+      "lead_samples": 9
+    },
+    {
+      "threshold": 0.9,
+      "alerts": 8,
+      "true": 7,
+      "precision": 0.875,
+      "recall": 0.35,
+      "mean_sampled_lead": 13.212619047619047,
+      "lead_samples": 7
+    }
+  ],
+  "limitations": [
+    "In-sample metrics only; no threshold selected or independent evaluation performed.",
+    "Player prior coefficient intentionally zero; no verified complete appearances or calendar dates required for V3-A.",
+    "One eligible sample per game-clock minute from scoring-only replay. Lead time uses sampled crossing, not exact event time.",
+    "Only 20 positive player-games; repeated samples are not independent events.",
+    "Fit used scikit-learn rather than the earlier TypeScript gradient descent trainer. No production activation."
+  ]
+}
