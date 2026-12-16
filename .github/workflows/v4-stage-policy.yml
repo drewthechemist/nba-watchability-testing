@@ -23,6 +23,11 @@ jobs:
           run-id: 49915696712
           github-token: ${{ github.token }}
       - run: OPENBLAS_NUM_THREADS=2 OMP_NUM_THREADS=2 python supabase/predictive-milestones/live_compatible.py
+      - run: OPENBLAS_NUM_THREADS=2 OMP_NUM_THREADS=2 python supabase/predictive-milestones/live_parity_fixtures.py
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.2.12
+      - run: deno test --allow-read=historical-output/live-parity-fixtures.json supabase/predictive-milestones/live_compatible_inference_test.ts
       - uses: actions/upload-artifact@v4
         with:
           name: live-compatible-evaluation
