@@ -1,4 +1,4 @@
-name: V3-B historical date reconciliation
+name: V4 historical event and date reconciliation
 on:
   push:
     branches: [predictive-shadow-v1]
@@ -21,14 +21,17 @@ jobs:
           for season in 2024 2025; do
             python supabase/predictive-milestones/acquire.py --season "$season" --output historical-input
             python supabase/predictive-milestones/historical_dates.py --season "$season"
+            python supabase/predictive-milestones/historical_event_audit.py --season "$season"
           done
       - uses: actions/upload-artifact@v4
         with:
-          name: v3b-historical-dates
+          name: v4-historical-event-audit
           path: |
             historical-input/manifest-2024.json
             historical-input/manifest-2025.json
             historical-output/dates-2024.json
             historical-output/dates-2025.json
+            historical-output/event-audit-2024.json
+            historical-output/event-audit-2025.json
           retention-days: 7
           if-no-files-found: error
