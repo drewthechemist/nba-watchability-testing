@@ -5,6 +5,7 @@ import type {Observation,FinalGame} from "./shadow_outcomes.ts";
 // writers, roll back on error, and never expose private storage to browsers.
 export interface ShadowTransaction {
  load(version:string,cutoff:number):Promise<ShadowStore>;
+ reportGames?(version:string,cutoff:number,windowStart:number,now:number):Promise<{gameIds:number[];unresolvedGames:number}>;
  loadGames?(version:string,cutoff:number,gameIds:readonly number[]):Promise<ShadowStore>;
  insertObservations(version:string,rows:readonly Observation[]):Promise<void>;
  insertFinals(rows:readonly FinalGame[]):Promise<void>;
