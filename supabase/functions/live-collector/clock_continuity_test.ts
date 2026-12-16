@@ -38,3 +38,14 @@ Deno.test("invalid and future rating memory is discarded",()=>{
   check(result.paused_games[0].last_rating===null,"invalid rating discarded");
  }
 });
+
+Deno.test("explicit provider status preserves active games without clock or status_state",()=>{
+ for(const status of ["In Progress","Live","End of 1st Quarter","Halftime"]){
+  const g={...game,time:"",status,status_state:undefined};
+  check(active(g)&&rate(g)===null,"active unrankable: "+status);
+  check(clockContinuity([g].filter(active),[],{},1000,clock).paused_games.length===1,"visible: "+status);
+ }
+ check(!active({...game,time:"",status:"In Progress",status_state:"final"}),"terminal state wins");
+ check(!active({...game,time:"",status:"In Progress",postponed:true}),"postponement wins");
+ check(!active({...game,time:"",status:"Scheduled",status_state:undefined,period:0}),"scheduled game excluded");
+});
