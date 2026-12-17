@@ -2,10 +2,10 @@ import type {Row} from "./momentum.ts";
 type PlayHistory=Record<string,{observed_at:number;period:number;home_score:number;away_score:number;bonus:number;reasons:string[]}>;
 import type {History} from "./player_collection.ts";
 import {mergeAchievements} from "./merge_achievements.ts";
-import {playerStorylines} from "./player_storylines.ts";
+import {playerStorylines,playerIntensity} from "./player_storylines.ts";
 import {explainRating} from "./rating_explanations.ts";
 import {combineSignals} from "./probability_intelligence.ts";
-export function combinedRankings(base:(Row&{paused?:boolean})[],momentumRows:(Row&{momentum_bonus:number})[],players:History,plays:PlayHistory,now:number,predictiveEnabled=false){
+export function combinedRankings(base:(Row&{paused?:boolean})[],momentumRows:(Row&{momentum_bonus:number})[],players:History,plays:PlayHistory,now:number,predictiveEnabled=false,playerIntensityEnabled=false){
  const rows=base.map(row=>{
   const m=momentumRows.find(r=>r.game_id===row.game_id);
   const p=plays?.[String(row.game_id)];
@@ -19,7 +19,10 @@ export function combinedRankings(base:(Row&{paused?:boolean})[],momentumRows:(Ro
  });
  return rows.map(row=>{
   const r=row.paused?row:mergeAchievements([row],players,now,predictiveEnabled)[0];
-  const explanations=explainRating(row.baseScore,row.flowScore,r.score,row.baseReasons,row.flowReasons,r.reasons.filter(x=>!row.reasons.includes(x)),row.home_score,row.away_score);
-  return {game_id:r.game_id,matchup:r.matchup,score:r.score,period:r.period,clock:r.clock,home_score:r.home_score,away_score:r.away_score,reasons:[...new Set([...r.reasons,...playerStorylines(row,players,now)])],critical:r.critical,paused:row.paused===true,explanations};
+  const player=playerIntensityEnabled?playerIntensity(row,players,now):{floor:0,reasons:[] as string[]};
+  const score=Math.max(r.score,player.floor);
+  const upliftReasons=player.floor>r.score?player.reasons:r.reasons.filter(x=>!row.reasons.includes(x));
+  const explanations=explainRating(row.baseScore,row.flowScore,score,row.baseReasons,row.flowReasons,upliftReasons,row.home_score,row.away_score);
+  return {game_id:r.game_id,matchup:r.matchup,score,period:r.period,clock:r.clock,home_score:r.home_score,away_score:r.away_score,reasons:[...new Set([...r.reasons,...playerStorylines(row,players,now)])],critical:r.critical,paused:row.paused===true,explanations};
  }).sort((a,b)=>b.score-a.score||a.game_id-b.game_id);
 }
