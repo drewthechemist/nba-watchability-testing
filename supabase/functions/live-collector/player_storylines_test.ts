@@ -8,7 +8,7 @@ const row:Row={game_id:1,matchup:"DAL @ BKN",score:70,period:2,clock:"Halftime",
 const player=(pts:number,reb:number,ast:number,fg3m=0)=>({player_id:1,name:"Cooper Flagg",pts,reb,ast,stl:0,blk:0,fg3m});
 const history=(r:Row,p:ReturnType<typeof player>,observed_at=100):History=>({"1":{current:{game_id:1,period:r.period,home_score:r.home_score,away_score:r.away_score,observed_at,players:[p]}}});
 Deno.test("Flagg halftime 11 points 10 assists 6 rebounds is recognized without score uplift",()=>{
- const h=history(row,player(11,6,10));const expected="Cooper Flagg: triple-double watch (11 PTS, 6 REB, 10 AST)";
+ const h=history(row,player(11,6,10));const expected="Cooper Flagg: 15-assist pace (10 assists) · triple-double watch (11 PTS, 6 REB, 10 AST)";
  eq(playerStorylines(row,h,110),[expected]);
  const out=combinedRankings([row],[],h,{},110)[0];eq(out.score,row.score);eq(out.reasons.includes(expected),true);
  const held=retainBreakRatings([out],[{...row,score:72,reasons:["One-possession game"]}])[0];eq(held.score,72);eq(held.reasons.includes(expected),true);
