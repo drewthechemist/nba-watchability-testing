@@ -32,3 +32,7 @@ assert.deepEqual(reasons({...game,paused:true,reasons:[flagg]}),[{text:flagg,poi
 assert.deepEqual(reasons({...game,reasons:['Player A: 20 rebounds · 15 assists · triple-double']}),[{text:'Player A: 20 rebounds · 15 assists · triple-double',points:null}]);
 assert.deepEqual(reasons({...game,reasons:['Devin Booker: 40 points']}),[{text:'Devin Booker: 40 points',points:null}]);
 console.log('PASS: detailed player storyline compatibility');
+
+const dual='Cooper Flagg: 15-assist pace (10 assists) · triple-double watch (11 PTS, 6 REB, 10 AST)';
+assert.deepEqual(reasons({...game,reasons:[dual]}),[{text:dual,points:null}]);
+for(const r of ['Player A: 40-point pace (24 points)','Player B: 20-rebound pace (12 rebounds)'])assert.deepEqual(reasons({...game,reasons:[r]}),[{text:r,points:null}]);
