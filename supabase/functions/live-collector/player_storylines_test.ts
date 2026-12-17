@@ -33,3 +33,12 @@ Deno.test("developing pace alerts recognize meaningful first-half performances w
  eq(playerStorylines(row,history(row,player(8,12,2)),110),["Cooper Flagg: 20-rebound pace (12 rebounds)"]);
  eq(playerStorylines(row,history(row,player(20,8,7)),110),[]);
 });
+
+Deno.test("late-game standout combinations remain visible after pace watches expire",()=>{
+ const r={...row,period:4,clock:"Q4 3:14",paused:false,home_score:100,away_score:115};
+ eq(playerStorylines(r,history(r,player(32,7,12)),110),["Cooper Flagg: 32 points · 12 assists"]);
+ eq(playerStorylines(r,history(r,player(24,16,3)),110),["Cooper Flagg: 16 rebounds · 24 points"]);
+ eq(playerStorylines({...r,period:3,clock:"Q3 1:17"},history({...r,period:3},player(10,15,2)),110),["Cooper Flagg: 15 rebounds"]);
+ eq(playerStorylines(r,history(r,player(26,5,1)),110),[]);
+ eq(combinedRankings([r],[],history(r,player(32,7,12)),{},110)[0].score,r.score);
+});
