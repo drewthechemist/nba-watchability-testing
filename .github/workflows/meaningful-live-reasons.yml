@@ -1,0 +1,12 @@
+name: Meaningful live reasons validation
+on:
+  push:
+    branches: [meaningful-live-reasons]
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: node scripts/meaningful_live_reasons_test.mjs
