@@ -1,0 +1,16 @@
+name: Live intelligence coverage validation
+on:
+  push:
+    branches: [live-intelligence-coverage]
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - run: deno test supabase/functions/live-collector/player_storylines_test.ts supabase/functions/live-collector/release_regression_test.ts
+      - run: node scripts/meaningful_live_reasons_test.mjs

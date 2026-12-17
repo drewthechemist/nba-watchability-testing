@@ -1,0 +1,28 @@
+import {playerStorylines} from "./player_storylines.ts";
+import {combinedRankings} from "./combined_rankings.ts";
+import {retainBreakRatings} from "./index.ts";
+import type {History} from "./player_collection.ts";
+import type {Row} from "./momentum.ts";
+const eq=(a:unknown,b:unknown)=>{if(JSON.stringify(a)!==JSON.stringify(b))throw Error(JSON.stringify({actual:a,expected:b}))};
+const row:Row={game_id:1,matchup:"DAL @ BKN",score:70,period:2,clock:"Halftime",home_score:55,away_score:53,reasons:["Halftime"],critical:false,paused:true};
+const player=(pts:number,reb:number,ast:number,fg3m=0)=>({player_id:1,name:"Cooper Flagg",pts,reb,ast,stl:0,blk:0,fg3m});
+const history=(r:Row,p:ReturnType<typeof player>,observed_at=100):History=>({"1":{current:{game_id:1,period:r.period,home_score:r.home_score,away_score:r.away_score,observed_at,players:[p]}}});
+Deno.test("Flagg halftime 11 points 10 assists 6 rebounds is recognized without score uplift",()=>{
+ const h=history(row,player(11,6,10));const expected="Cooper Flagg: triple-double watch (11 PTS, 6 REB, 10 AST)";
+ eq(playerStorylines(row,h,110),[expected]);
+ const out=combinedRankings([row],[],h,{},110)[0];eq(out.score,row.score);eq(out.reasons.includes(expected),true);
+ const held=retainBreakRatings([out],[{...row,score:72,reasons:["One-possession game"]}])[0];eq(held.score,72);eq(held.reasons.includes(expected),true);
+});
+Deno.test("40 points and other exceptional achievements are exposed independently",()=>{
+ const r={...row,paused:false,period:4,clock:"3:01",home_score:100,away_score:115,score:31.8};
+ eq(playerStorylines(r,history(r,player(40,4,4)),110),["Cooper Flagg: 40 points"]);
+ eq(combinedRankings([r],[],history(r,player(40,4,4)),{},110)[0].score,31.8);
+ eq(playerStorylines(r,history(r,player(30,20,15,8)),110),["Cooper Flagg: 8 made threes · 20 rebounds · 15 assists · triple-double"]);
+});
+Deno.test("ordinary, stale, future, mismatched and malformed observations do not produce alerts",()=>{
+ eq(playerStorylines(row,history(row,player(8,3,2)),110),[]);
+ eq(playerStorylines(row,history(row,player(11,6,10)),131),[]);
+ eq(playerStorylines(row,history(row,player(11,6,10),111),110),[]);
+ eq(playerStorylines({...row,home_score:56},history(row,player(11,6,10)),110),[]);
+ eq(playerStorylines(row,history(row,player(11,6,10,5)),110),[]);
+});
