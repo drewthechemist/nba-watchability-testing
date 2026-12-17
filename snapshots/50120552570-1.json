@@ -1,0 +1,264 @@
+{
+  "benchmark": "team-blend-40-25-10-current-season",
+  "captured_at": "2026-12-17T13:10:44.758415-05:00",
+  "challenger_model": "v0.5-availability",
+  "commit": "485d01afa50076079249a4203708cd7bc5f658b8",
+  "complete_remaining_slate": true,
+  "date": "2026-12-17",
+  "expected_remaining_games": 3,
+  "model": "v0.4-star-v2",
+  "official_candidate_model": "v0.6-official-availability-experimental",
+  "predictions": [
+    {
+      "away_availability_adjustment": -17.21,
+      "benchmark_score": 72.1944,
+      "challenger_competitiveness": 81.45,
+      "challenger_score": 68.7,
+      "components": {
+        "close_tendency": 35.4,
+        "competitive": 86.3,
+        "form": 47.8,
+        "market_competitiveness": 77.5,
+        "pace_proxy": 58.9,
+        "quality": 59.4,
+        "star_availability": 75.5
+      },
+      "coverage_weight": 100,
+      "game_id": 21718293,
+      "home_availability_adjustment": 0.0,
+      "injury_notes": [
+        {
+          "game_specific": false,
+          "name": "Jalen Johnson",
+          "observed_at": "2026-12-17T13:10:44.594836-05:00",
+          "source": "BALLDONTLIE injury feed",
+          "status": "out",
+          "team": "ATL"
+        }
+      ],
+      "injury_observed_at": "2026-12-17T13:10:44.594836-05:00",
+      "market_vendors": 9,
+      "matchup": "ATL @ DEN",
+      "official_candidate": null,
+      "score": 69.9,
+      "star_attribution": {
+        "combined_rating_loss": 3.88,
+        "component_score": 75.5,
+        "players": [
+          {
+            "availability_factor": 1,
+            "marginal_rating_loss": 0.0,
+            "name": "Nikola Jokic",
+            "player_id": 246,
+            "production": 41.8208,
+            "status": "not_listed",
+            "team": "DEN",
+            "weighted_production": 52.7695
+          },
+          {
+            "availability_factor": 1,
+            "marginal_rating_loss": 0.0,
+            "name": "Jamal Murray",
+            "player_id": 335,
+            "production": 36.0043,
+            "status": "not_listed",
+            "team": "DEN",
+            "weighted_production": 40.909
+          },
+          {
+            "availability_factor": 1,
+            "marginal_rating_loss": 0.0,
+            "name": "Nickeil Alexander-Walker",
+            "player_id": 666400,
+            "production": 26.692,
+            "status": "not_listed",
+            "team": "ATL",
+            "weighted_production": 24.5959
+          },
+          {
+            "availability_factor": 0,
+            "marginal_rating_loss": 3.88,
+            "name": "Jalen Johnson",
+            "player_id": 17896040,
+            "production": 31.8667,
+            "status": "out",
+            "team": "ATL",
+            "weighted_production": 0.0
+          }
+        ]
+      },
+      "tipoff": "2026-12-18T02:00:00+00:00"
+    },
+    {
+      "away_availability_adjustment": -3.29,
+      "benchmark_score": 74.6599,
+      "challenger_competitiveness": 94.61,
+      "challenger_score": 68.5,
+      "components": {
+        "close_tendency": 50.0,
+        "competitive": 93.4,
+        "form": 59.0,
+        "market_competitiveness": 87.5,
+        "pace_proxy": 56.3,
+        "quality": 51.0,
+        "star_availability": 44.6
+      },
+      "coverage_weight": 100,
+      "game_id": 21718291,
+      "home_availability_adjustment": -7.66,
+      "injury_notes": [
+        {
+          "game_specific": false,
+          "name": "Damian Lillard",
+          "observed_at": "2026-12-17T13:10:44.594836-05:00",
+          "source": "BALLDONTLIE injury feed",
+          "status": "out",
+          "team": "POR"
+        },
+        {
+          "game_specific": false,
+          "name": "Tyrese Haliburton",
+          "observed_at": "2026-12-17T13:10:44.594836-05:00",
+          "source": "BALLDONTLIE injury feed",
+          "status": "out",
+          "team": "IND"
+        }
+      ],
+      "injury_observed_at": "2026-12-17T13:10:44.594836-05:00",
+      "market_vendors": 9,
+      "matchup": "POR @ IND",
+      "official_candidate": null,
+      "score": 68.2,
+      "star_attribution": {
+        "combined_rating_loss": 7.54,
+        "component_score": 44.6,
+        "players": [
+          {
+            "availability_factor": 1,
+            "marginal_rating_loss": 0.0,
+            "name": "Deni Avdija",
+            "player_id": 3547242,
+            "production": 35.3042,
+            "status": "not_listed",
+            "team": "POR",
+            "weighted_production": 39.5657
+          },
+          {
+            "availability_factor": 1,
+            "marginal_rating_loss": 0.0,
+            "name": "Pascal Siakam",
+            "player_id": 416,
+            "production": 30.192,
+            "status": "not_listed",
+            "team": "IND",
+            "weighted_production": 30.3271
+          },
+          {
+            "availability_factor": 0,
+            "marginal_rating_loss": 3.28,
+            "name": "Damian Lillard",
+            "player_id": 278,
+            "production": 27.3944,
+            "status": "out",
+            "team": "POR",
+            "weighted_production": 0.0
+          },
+          {
+            "availability_factor": 0,
+            "marginal_rating_loss": 4.26,
+            "name": "Tyrese Haliburton",
+            "player_id": 3547245,
+            "production": 31.9375,
+            "status": "out",
+            "team": "IND",
+            "weighted_production": 0.0
+          }
+        ]
+      },
+      "tipoff": "2026-12-18T00:00:00+00:00"
+    },
+    {
+      "away_availability_adjustment": -22.61,
+      "benchmark_score": 69.2871,
+      "challenger_competitiveness": 73.38,
+      "challenger_score": 63.4,
+      "components": {
+        "close_tendency": 43.7,
+        "competitive": 81.0,
+        "form": 44.6,
+        "market_competitiveness": 57.5,
+        "pace_proxy": 49.2,
+        "quality": 60.4,
+        "star_availability": 77.0
+      },
+      "coverage_weight": 100,
+      "game_id": 21718292,
+      "home_availability_adjustment": 5.4,
+      "injury_notes": [
+        {
+          "game_specific": false,
+          "name": "Kyrie Irving",
+          "observed_at": "2026-12-17T13:10:44.594836-05:00",
+          "source": "BALLDONTLIE injury feed",
+          "status": "out",
+          "team": "DAL"
+        }
+      ],
+      "injury_observed_at": "2026-12-17T13:10:44.594836-05:00",
+      "market_vendors": 9,
+      "matchup": "DAL @ PHI",
+      "official_candidate": null,
+      "score": 65.3,
+      "star_attribution": {
+        "combined_rating_loss": 3.36,
+        "component_score": 77.0,
+        "players": [
+          {
+            "availability_factor": 1,
+            "marginal_rating_loss": 0.0,
+            "name": "Cooper Flagg",
+            "player_id": 1057262088,
+            "production": 41.0792,
+            "status": "not_listed",
+            "team": "DAL",
+            "weighted_production": 51.1884
+          },
+          {
+            "availability_factor": 1,
+            "marginal_rating_loss": 0.0,
+            "name": "Tyrese Maxey",
+            "player_id": 3547254,
+            "production": 33.6538,
+            "status": "not_listed",
+            "team": "PHI",
+            "weighted_production": 36.4732
+          },
+          {
+            "availability_factor": 1,
+            "marginal_rating_loss": 0.0,
+            "name": "Joel Embiid",
+            "player_id": 145,
+            "production": 31.77,
+            "status": "not_listed",
+            "team": "PHI",
+            "weighted_production": 33.0708
+          },
+          {
+            "availability_factor": 0,
+            "marginal_rating_loss": 3.36,
+            "name": "Kyrie Irving",
+            "player_id": 228,
+            "production": 28.72,
+            "status": "out",
+            "team": "DAL",
+            "weighted_production": 0.0
+          }
+        ]
+      },
+      "tipoff": "2026-12-18T00:00:00+00:00"
+    }
+  ],
+  "run_attempt": "1",
+  "run_id": "50120552570",
+  "schema": 1
+}

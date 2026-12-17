@@ -1,82 +1,9 @@
 {
-  "captured_at": "2026-12-17T05:10:24.887712-05:00",
+  "captured_at": "2026-12-17T13:10:44.758415-05:00",
   "complete_remaining_slate": true,
   "date": "2026-12-17",
   "model": "v0.4-star-v2",
   "predictions": [
-    {
-      "components": {
-        "close_tendency": 50.0,
-        "competitive": 93.4,
-        "form": 59.0,
-        "market_competitiveness": 90.0,
-        "pace_proxy": 56.3,
-        "quality": 51.0,
-        "star_availability": 65.9
-      },
-      "coverage_weight": 100,
-      "game_id": 21718291,
-      "injury_notes": [
-        {
-          "game_specific": false,
-          "name": "Damian Lillard",
-          "observed_at": "2026-12-17T05:10:24.473912-05:00",
-          "source": "BALLDONTLIE injury feed",
-          "status": "out",
-          "team": "POR"
-        }
-      ],
-      "injury_observed_at": "2026-12-17T05:10:24.473912-05:00",
-      "matchup": "POR @ IND",
-      "score": 72.9,
-      "star_attribution": {
-        "combined_rating_loss": 3.28,
-        "component_score": 65.9,
-        "players": [
-          {
-            "availability_factor": 1,
-            "marginal_rating_loss": 0.0,
-            "name": "Deni Avdija",
-            "player_id": 3547242,
-            "production": 35.3042,
-            "status": "not_listed",
-            "team": "POR",
-            "weighted_production": 39.5657
-          },
-          {
-            "availability_factor": 1,
-            "marginal_rating_loss": 0.0,
-            "name": "Tyrese Haliburton",
-            "player_id": 3547245,
-            "production": 31.9375,
-            "status": "not_listed",
-            "team": "IND",
-            "weighted_production": 33.3677
-          },
-          {
-            "availability_factor": 1,
-            "marginal_rating_loss": 0.0,
-            "name": "Pascal Siakam",
-            "player_id": 416,
-            "production": 30.192,
-            "status": "not_listed",
-            "team": "IND",
-            "weighted_production": 30.3271
-          },
-          {
-            "availability_factor": 0,
-            "marginal_rating_loss": 3.28,
-            "name": "Damian Lillard",
-            "player_id": 278,
-            "production": 27.3944,
-            "status": "out",
-            "team": "POR",
-            "weighted_production": 0.0
-          }
-        ]
-      },
-      "tipoff": "2026-12-18T00:00:00+00:00"
-    },
     {
       "components": {
         "close_tendency": 35.4,
@@ -93,13 +20,13 @@
         {
           "game_specific": false,
           "name": "Jalen Johnson",
-          "observed_at": "2026-12-17T05:10:24.473912-05:00",
+          "observed_at": "2026-12-17T13:10:44.594836-05:00",
           "source": "BALLDONTLIE injury feed",
           "status": "out",
           "team": "ATL"
         }
       ],
-      "injury_observed_at": "2026-12-17T05:10:24.473912-05:00",
+      "injury_observed_at": "2026-12-17T13:10:44.594836-05:00",
       "matchup": "ATL @ DEN",
       "score": 69.9,
       "star_attribution": {
@@ -152,23 +79,113 @@
     },
     {
       "components": {
+        "close_tendency": 50.0,
+        "competitive": 93.4,
+        "form": 59.0,
+        "market_competitiveness": 87.5,
+        "pace_proxy": 56.3,
+        "quality": 51.0,
+        "star_availability": 44.6
+      },
+      "coverage_weight": 100,
+      "game_id": 21718291,
+      "injury_notes": [
+        {
+          "game_specific": false,
+          "name": "Damian Lillard",
+          "observed_at": "2026-12-17T13:10:44.594836-05:00",
+          "source": "BALLDONTLIE injury feed",
+          "status": "out",
+          "team": "POR"
+        },
+        {
+          "game_specific": false,
+          "name": "Tyrese Haliburton",
+          "observed_at": "2026-12-17T13:10:44.594836-05:00",
+          "source": "BALLDONTLIE injury feed",
+          "status": "out",
+          "team": "IND"
+        }
+      ],
+      "injury_observed_at": "2026-12-17T13:10:44.594836-05:00",
+      "matchup": "POR @ IND",
+      "score": 68.2,
+      "star_attribution": {
+        "combined_rating_loss": 7.54,
+        "component_score": 44.6,
+        "players": [
+          {
+            "availability_factor": 1,
+            "marginal_rating_loss": 0.0,
+            "name": "Deni Avdija",
+            "player_id": 3547242,
+            "production": 35.3042,
+            "status": "not_listed",
+            "team": "POR",
+            "weighted_production": 39.5657
+          },
+          {
+            "availability_factor": 1,
+            "marginal_rating_loss": 0.0,
+            "name": "Pascal Siakam",
+            "player_id": 416,
+            "production": 30.192,
+            "status": "not_listed",
+            "team": "IND",
+            "weighted_production": 30.3271
+          },
+          {
+            "availability_factor": 0,
+            "marginal_rating_loss": 3.28,
+            "name": "Damian Lillard",
+            "player_id": 278,
+            "production": 27.3944,
+            "status": "out",
+            "team": "POR",
+            "weighted_production": 0.0
+          },
+          {
+            "availability_factor": 0,
+            "marginal_rating_loss": 4.26,
+            "name": "Tyrese Haliburton",
+            "player_id": 3547245,
+            "production": 31.9375,
+            "status": "out",
+            "team": "IND",
+            "weighted_production": 0.0
+          }
+        ]
+      },
+      "tipoff": "2026-12-18T00:00:00+00:00"
+    },
+    {
+      "components": {
         "close_tendency": 43.7,
         "competitive": 81.0,
         "form": 44.6,
-        "market_competitiveness": 62.5,
+        "market_competitiveness": 57.5,
         "pace_proxy": 49.2,
         "quality": 60.4,
-        "star_availability": 93.8
+        "star_availability": 77.0
       },
       "coverage_weight": 100,
       "game_id": 21718292,
-      "injury_notes": [],
-      "injury_observed_at": "2026-12-17T05:10:24.473912-05:00",
+      "injury_notes": [
+        {
+          "game_specific": false,
+          "name": "Kyrie Irving",
+          "observed_at": "2026-12-17T13:10:44.594836-05:00",
+          "source": "BALLDONTLIE injury feed",
+          "status": "out",
+          "team": "DAL"
+        }
+      ],
+      "injury_observed_at": "2026-12-17T13:10:44.594836-05:00",
       "matchup": "DAL @ PHI",
-      "score": 69.6,
+      "score": 65.3,
       "star_attribution": {
-        "combined_rating_loss": 0.0,
-        "component_score": 93.8,
+        "combined_rating_loss": 3.36,
+        "component_score": 77.0,
         "players": [
           {
             "availability_factor": 1,
@@ -201,14 +218,14 @@
             "weighted_production": 33.0708
           },
           {
-            "availability_factor": 1,
-            "marginal_rating_loss": 0.0,
+            "availability_factor": 0,
+            "marginal_rating_loss": 3.36,
             "name": "Kyrie Irving",
             "player_id": 228,
             "production": 28.72,
-            "status": "not_listed",
+            "status": "out",
             "team": "DAL",
-            "weighted_production": 27.8566
+            "weighted_production": 0.0
           }
         ]
       },
