@@ -1,5 +1,5 @@
 // Bounded cross-invocation history; only sampled score changes, never play-by-play.
-export type Row={game_id:number;matchup:string;score:number;period:number;clock:string;home_score:number;away_score:number;reasons:string[];critical:boolean};
+export type Row={game_id:number;matchup:string;score:number;period:number;clock:string;home_score:number;away_score:number;reasons:string[];critical:boolean;paused?:boolean};
 export type Sample={at:number;t:number;a:number;b:number};
 export type History=Record<string,Sample[]>;
 export function momentum(rows:Row[],previous:History,now:number,clock:(v:unknown)=>number|null){
