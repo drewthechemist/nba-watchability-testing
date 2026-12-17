@@ -26,3 +26,9 @@ assert.equal(reasons({...game,reasons:[milestone,'Player B: triple-double','Play
 assert.equal(reasons({...game,period:4,critical:true,paused:true}).length,0);
 assert.ok(script.includes('if(explanation)c.append(explanation)'));
 console.log('PASS: frontend syntax, ordinary and paused empty panels, ranked contributions, deduplication, legacy fallback, three-reason cap, paused labeling');
+
+const flagg='Cooper Flagg: triple-double watch (11 PTS, 6 REB, 10 AST)';
+assert.deepEqual(reasons({...game,paused:true,reasons:[flagg]}),[{text:flagg,points:null}]);
+assert.deepEqual(reasons({...game,reasons:['Player A: 20 rebounds · 15 assists · triple-double']}),[{text:'Player A: 20 rebounds · 15 assists · triple-double',points:null}]);
+assert.deepEqual(reasons({...game,reasons:['Devin Booker: 40 points']}),[{text:'Devin Booker: 40 points',points:null}]);
+console.log('PASS: detailed player storyline compatibility');
