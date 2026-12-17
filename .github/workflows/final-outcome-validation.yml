@@ -1,0 +1,16 @@
+name: Final outcome validation
+on:
+  push:
+    branches: [final-outcome-v1]
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - run: deno check supabase/final-outcome-v1/index.ts
+      - run: deno test supabase/final-outcome-v1/outcomes_test.ts
