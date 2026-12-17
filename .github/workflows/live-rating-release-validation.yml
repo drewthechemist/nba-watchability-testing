@@ -1,0 +1,28 @@
+name: Live rating release validation
+on:
+  push:
+    branches: [live-rating-explanations]
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - run: deno test supabase/functions/live-collector/release_regression_test.ts
+      - run: |
+          python - <<'PY'
+          from pathlib import Path
+          s=Path("site/index.html").read_text()
+          script=s.split("<script>",1)[1].split("</script>",1)[0]
+          Path("/tmp/hooptensity.js").write_text(script)
+          assert "rows.find(g=>!g.paused)" in script
+          assert "if(g.paused)return;" in script
+          assert "Last Rated Game Situation" in script
+          assert 'mode==="live"?"Heating Up"' not in script
+          print("Frontend pause safeguards present")
+          PY
+          node --check /tmp/hooptensity.js
