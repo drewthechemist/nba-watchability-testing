@@ -42,3 +42,23 @@ Deno.test("late-game standout combinations remain visible after pace watches exp
  eq(playerStorylines(r,history(r,player(26,5,1)),110),[]);
  eq(combinedRankings([r],[],history(r,player(32,7,12)),{},110)[0].score,r.score);
 });
+
+Deno.test("player floors independently elevate compelling performances without stacking",()=>{
+ const r={...row,period:4,clock:"Q4 6:00",paused:false,home_score:100,away_score:125,score:25};
+ const rated=(p:ReturnType<typeof player>,base:Row=r)=>combinedRankings([base],[],history(base,p),{},110,false,true)[0];
+ eq(rated(player(32,7,12)).score,55);
+ eq(rated(player(40,4,4)).score,72);
+ eq(rated(player(60,4,4)).score,96);
+ eq(rated(player(70,4,4)).score,98);
+ eq(rated(player(26,5,1)).score,25);
+ eq(rated(player(32,7,12),{...r,score:85}).score,85);
+ const out=rated(player(32,7,12));
+ eq(out.explanations.find(x=>x.category==="achievement")?.effective_points,30);
+ eq(out.explanations.find(x=>x.category==="achievement")?.text,"Cooper Flagg: 32 points · 12 assists");
+ eq(combinedRankings([r],[],history(r,player(32,7,12)),{},131,false,true)[0].score,25);
+ eq(rated(player(60,4,4),{...r,clock:"Awaiting final",paused:true}).score,25);
+ const momentum={...r,momentum_bonus:8,reasons:["DAL: 8–0 scoring surge in observed window"]};
+ const mixed=combinedRankings([r],[momentum],history(r,player(32,7,12)),{},110,false,true)[0];
+ eq(mixed.score,55);
+ eq(mixed.explanations.find(x=>x.category==="achievement")?.effective_points,22);
+});
