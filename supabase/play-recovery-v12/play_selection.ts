@@ -16,6 +16,8 @@ export function selectPlays(rows:Row[],last:Record<string,number>,now:number,rem
  const order=(a:typeof ranked[number],b:typeof ranked[number])=>b.priority-a.priority||((b.age/b.interval)-(a.age/a.interval))||a.game_id-b.game_id;
  const exploration=ranked.filter(r=>r.age>=90&&r.priority<2).sort((a,b)=>b.age-a.age||a.game_id-b.game_id)[0];
  const chosen=ranked.filter(r=>r.game_id!==exploration?.game_id).sort(order).slice(0,exploration?2:3);
- if(exploration)chosen.push(exploration);
+ // The hosted collector requests one game at a time; reserving the last slot
+ // never actually served exploration. Put overdue games first for that caller.
+ if(exploration){if(allowance===1)chosen.unshift(exploration);else chosen.push(exploration);}
  return chosen.slice(0,allowance).map(({game_id,interval,priority})=>({game_id,interval,priority}));
 }
