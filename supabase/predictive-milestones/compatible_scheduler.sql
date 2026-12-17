@@ -12,7 +12,7 @@ for i in 1..6 loop z:=(f[i]-means[i])/scales[i]; l:=l+z*lc[i]; c:=c+z*cc[i]; end
 mu:=exp(c); term:=exp(-mu); total:=term;
 for i in 1..49-p loop term:=term*mu/i; total:=total+term; end loop;
 return (1/(1+exp(-l))+greatest(0,least(1,1-total)))/2;
-end; $;
+end; $$;
 revoke all on function hooptensity_predictive_private.compatible_probability(integer,double precision,integer) from public,anon,authenticated;
 create or replace function hooptensity_predictive_private.compatible_tick()
 returns jsonb language plpgsql set search_path='' set statement_timeout='5s' as $$
@@ -52,5 +52,5 @@ end loop;
 end loop;
 end loop;
 return jsonb_build_object('status','ok','captured',captured,'alerts',alerts);
-end; $;
+end; $$;
 revoke all on function hooptensity_predictive_private.compatible_tick() from public,anon,authenticated;
