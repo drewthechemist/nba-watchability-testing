@@ -569,31 +569,51 @@ function momentumContext(g){
  for(const r of signals.slice(0,2))panel.append(node("p","",r));
  return panel;
 }
-function ratingExplanationPanel(g){
- const panel=node("div","live-explanations");
- panel.append(node("strong","explanation-heading",g.paused?"Last Rated Game Situation":"Why You Should Watch"));
- const categories=["base","flow","achievement"];
+function meaningfulLiveReasons(g){
  const rows=Array.isArray(g.explanations)?g.explanations:[];
+ const categories=["base","flow","achievement"];
  const valid=rows.length>0&&rows.length<=3&&rows.every(r=>r&&categories.includes(r.category)&&typeof r.text==="string"&&r.text.trim()&&r.text.length<=600&&Number.isFinite(r.effective_points)&&r.effective_points>=0&&r.effective_points<=100)&&new Set(rows.map(r=>r.category)).size===rows.length&&rows.some(r=>r.category==="base")&&Math.abs(rows.reduce((a,r)=>a+r.effective_points,0)-g.score)<0.11;
+ const flow=r=>/scoring surge|erased most of|unanswered points|lead changes/i.test(r);
+ const clean=r=>r.replace(/ in observed window\b/gi,"").trim();
+ const items=[],seen=new Set();
+ const add=(text,points=null)=>{
+  if(typeof text!=="string"||!text.trim())return;
+  text=clean(text);const key=text.toLowerCase();
+  if(seen.has(key)||items.length>=3)return;
+  seen.add(key);items.push({text,points});
+ };
  if(valid){
-  for(const r of rows){
-   const item=node("div","explanation-item"),label=r.category==="base"?"Game situation":r.category==="flow"?"Game-flow signal":"Player milestone";
-   item.append(node("strong","",label),node("p","",r.text));
-   if(r.category!=="base")item.append(node("span","explanation-points","+"+r.effective_points.toFixed(1)+" intensity points"));
-   panel.append(item);
+  for(const r of rows.filter(r=>r.category!=="base"&&r.effective_points>0).sort((a,b)=>b.effective_points-a.effective_points)){
+   if(r.category==="flow"&&flow(r.text)||r.category==="achievement"&&achievementReason(r.text))add(r.text,r.effective_points);
   }
-  return panel;
  }
- // Legacy feeds contain verified reasons but do not expose numerical attribution.
- const reasons=[...new Set(g.reasons.filter(r=>!/^game in progress$/i.test(r)))];
- const selected=[reasons.find(achievementReason),reasons.find(r=>/scoring surge|erased most of|unanswered points|lead changes/i.test(r)),reasons.find(r=>!achievementReason(r)&&!/scoring surge|erased most of|unanswered points|lead changes/i.test(r))].filter(Boolean);
- for(const r of selected)panel.append(node("p","explanation-legacy",r));
- if(!selected.length)panel.append(node("p","explanation-legacy","No standout signal in available data."));
+ // Verified events may still be useful even when they add no incremental score.
+ // Never invent a contribution for a reason lacking numerical attribution.
+ for(const r of g.reasons.filter(achievementReason))add(r);
+ for(const r of g.reasons.filter(flow)){
+  if(items.some(x=>x.text.includes(clean(r))))continue;
+  add(r);
+ }
+ // Explain actual late-game stakes, not the already-visible period or margin.
+ if(!g.paused&&g.period>=4&&g.critical)add("A single possession can tie the game or change the lead.");
+ return items;
+}
+function ratingExplanationPanel(g){
+ const rows=meaningfulLiveReasons(g);
+ if(!rows.length)return null;
+ const panel=node("div","live-explanations");
+ panel.append(node("strong","explanation-heading",g.paused?"Before the Break":"Why You Should Watch"));
+ for(const r of rows){
+  const item=node("div","explanation-item");
+  item.append(node("p","",r.text));
+  if(r.points!==null)item.append(node("span","explanation-points","+"+r.points.toFixed(1)+" intensity points"));
+  panel.append(item);
+ }
  return panel;
 }
 function liveCard(g,first=false,rank=1){
  const c=node("article","panel"+(first?" live-leader":"")+(g.critical?" live-critical":"")+(watching===g.game_id?" live-selected":"")),title=cardHeader(g.paused?"Play Paused":g.critical?"Close Finish":first?"Top Live Game":"In Progress",g.score,"live"),row=node("div","match"),names=liveMatchup(g),score=node("div","score",g.score.toFixed(1));score.style.setProperty("--rating-color",ratingColor(g.score));score.setAttribute("aria-label","Live intensity "+g.score.toFixed(1)+" out of 100");score.append(node("small","","INTENSITY"));row.append(names,score);const rankLabel=node("span","live-rank","#"+rank);rankLabel.setAttribute("aria-label","Intensity rank "+rank);title.prepend(rankLabel);if(first&&heatChanges.get(g.game_id)?.rank>0)title.insertBefore(node("span","leader-change","NEW #1"),title.lastElementChild);c.append(title);c.append(row,heatMeter(g.score),liveClock(g));
- c.append(ratingExplanationPanel(g));
+ const explanation=ratingExplanationPanel(g);if(explanation)c.append(explanation);
  const signals=node("div","live-signals"),trend=heatTrend(g);if(trend)signals.append(trend);if(biggestMover?.id===g.game_id)signals.append(node("span","biggest-mover","↑ Biggest mover · +"+biggestMover.delta.toFixed(1)));if(signals.childElementCount)c.append(signals);const history=intensityHistory(g);if(history)c.append(history);const sustained=sustainedHeat(g);if(sustained&&!g.critical)c.append(sustained);
  const b=node("button","watch",watching===g.game_id?"Watching ✓":"I'm Watching This");b.setAttribute("aria-pressed",String(watching===g.game_id));b.addEventListener("click",()=>chooseGame(g.game_id));c.append(b);return c
 }
