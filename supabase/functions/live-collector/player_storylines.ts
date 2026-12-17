@@ -35,6 +35,21 @@ export function playerStorylines(row:Row,history:History,now:number):string[]{
     add(75,"triple-double watch ("+p.pts+" PTS, "+p.reb+" REB, "+p.ast+" AST)");
    }
   }
+  // Strong combinations remain noteworthy even when a higher milestone is unlikely.
+  // Use existing public descriptor grammar; these are factual totals, not new rating points.
+  if(!labels.length&&row.period>=3){
+   if(p.pts>=30&&(p.ast>=10||p.reb>=10)){
+    add(72,p.pts+" points");
+    if(p.ast>=10)add(72,p.ast+" assists");
+    if(p.reb>=10)add(72,p.reb+" rebounds");
+   }else if(p.reb>=15){
+    add(68,p.reb+" rebounds");
+    if(p.pts>=20)add(68,p.pts+" points");
+   }else if(p.ast>=12){
+    add(68,p.ast+" assists");
+    if(p.pts>=20)add(68,p.pts+" points");
+   }
+  }
   if(labels.length)candidates.push({priority,text:p.name+": "+labels.join(" · ")});
  }
  return candidates.sort((a,b)=>b.priority-a.priority||a.text.localeCompare(b.text)).slice(0,3).map(x=>x.text);
