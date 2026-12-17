@@ -41,23 +41,28 @@ export function analyzeHostedPlays(raw:unknown,row:Row,observed:number,now:numbe
  if(data.length>5000)return reject("oversized_plays");
  const current=elapsed(row.period,row.clock.replace(/^Q[1-4]\s+/,"").replace(/^:/,"0:"));
  if(current===null)return reject("scoreboard_clock");
- const points:Point[]=[];let lastOrder=-1;
+ const points:Point[]=[];let lastOrder=-1,highWater=-Infinity;
  for(const p of data){
   if(!p||p.game_id!==row.game_id)return reject("game_identity");
   if(!integer(p.order)||p.order<=lastOrder)return reject("play_order");
   if(!integer(p.home_score)||!integer(p.away_score))return reject("play_score_type");
   lastOrder=p.order;
   const t=elapsed(p.period,p.clock);
-  if(t===null)continue;
+  if(t===null){points.length=0;continue;}
+  // Quarantine an anomalous interval; do not bridge it or reorder provider events.
+  if(t<highWater){points.length=0;continue;}
+  highWater=t;
   const last=points.at(-1);
-  if(last&&t<last.t)return reject("play_clock_reversal");
   // A correction invalidates earlier transitions, not subsequent verified plays.
   // Never count a run or lead change across a correction boundary.
-  if(last&&(p.home_score<last.home||p.away_score<last.away))points.length=0;
+  if(last){
+   const h=p.home_score-last.home,a=p.away_score-last.away;
+   if(h<0||a<0||h>3||a>3||(h>0&&a>0))points.length=0;
+  }
   points.push({order:p.order,t,home:p.home_score,away:p.away_score});
  }
  const end=points.at(-1);
- if(!end)return reject("no_valid_play_clock");
+ if(!end||end.order!==lastOrder)return reject("unreconciled_tail");
  if(end.home!==row.home_score||end.away!==row.away_score)return reject("score_mismatch");
  if(end.t>current)return reject("plays_ahead");
  if(current-end.t>60)return reject("plays_behind");
