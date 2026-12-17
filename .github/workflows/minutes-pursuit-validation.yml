@@ -1,0 +1,16 @@
+name: Minutes and pursuit validation
+on:
+  push:
+    branches: [minutes-pursuit-v1]
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - run: deno check supabase/player-minutes-v1/index.ts
+      - run: deno test supabase/player-minutes-v1/pursuit_test.ts
