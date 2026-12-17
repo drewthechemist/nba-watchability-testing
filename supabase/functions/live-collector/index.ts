@@ -61,7 +61,27 @@ async function rpc(name:string,body:unknown){
  if(!r.ok)throw Error("database RPC failed");
  return await r.json();
 }
-export {clock,active,rate,snapshot,breakLabel};
+// Read last published ratings only during breaks; this makes no provider request.
+async function previousRatings(){
+ const key=env("SUPABASE_SERVICE_ROLE_KEY"),base=env("SUPABASE_URL");
+ const r=await fetch(base+"/rest/v1/hoop_feed?kind=eq.live&select=observed_at,payload",{headers:{apikey:key,Authorization:"Bearer "+key},signal:AbortSignal.timeout(2500)});
+ if(!r.ok)return [];
+ const rows=await r.json(),prev=rows?.[0];
+ if(!prev||!Array.isArray(prev.payload?.rankings)||Date.now()-Date.parse(prev.observed_at)>20*60*1000||Date.parse(prev.observed_at)>Date.now()+5000)return [];
+ return prev.payload.rankings;
+}
+type HoldRow={game_id:number;matchup:string;score:number;period:number;clock:string;home_score:number;away_score:number;reasons:string[];critical:boolean;paused?:boolean;explanations?:unknown};
+function retainBreakRatings<T extends HoldRow>(rows:T[],previous:HoldRow[]):T[]{
+ return rows.map(row=>{
+  if(!row.paused)return row;
+  const prior=previous.find(p=>p.game_id===row.game_id&&p.period===row.period&&p.home_score===row.home_score&&p.away_score===row.away_score&&Number.isFinite(p.score)&&p.score>=0&&p.score<=100&&Array.isArray(p.reasons)&&p.reasons.every(x=>typeof x==="string"));
+  if(!prior)return row;
+  const reasons=[...new Set([row.clock,...prior.reasons.filter(r=>!["Halftime","Overtime pending","Awaiting final"].includes(r)&&!/^End of Q[1-3]$/.test(r))])];
+  // Held explanations and score describe the last active situation, not new play.
+  return {...row,score:prior.score,reasons,critical:false,explanations:prior.explanations};
+ }).sort((a,b)=>b.score-a.score||a.game_id-b.game_id);
+}
+export {clock,active,rate,snapshot,breakLabel,retainBreakRatings};
 if(import.meta.main)Deno.serve(async(req)=>{
  const secret=env("HOOP_COLLECTOR_SECRET");
  if(req.method!=="POST")return response(405,{error:"method"});
@@ -90,6 +110,11 @@ if(import.meta.main)Deno.serve(async(req)=>{
    const [players,plays]=await Promise.allSettled([rpc("hoop_player_history_read",{}),rpc("hoop_play_history_read",{})]);
    const safe=(r:PromiseSettledResult<any>)=>r.status==="fulfilled"&&r.value&&typeof r.value==="object"&&!Array.isArray(r.value)?r.value:{};
    try{payload={...s.payload,model:"live-v0.5",rankings:combinedRankings(s.payload.rankings,context.enabled===true?m.rankings:[],safe(players),safe(plays),Date.now()/1000,false)};}catch{/* preserve base score feed */}
+  }
+  if(s.payload.rankings.some(r=>r.paused)){
+   let previous:HoldRow[]=[];
+   try{previous=await previousRatings()}catch{/* retain valid boundary score if prior unavailable */}
+   payload={...payload,rankings:retainBreakRatings(payload.rankings,previous)};
   }
   const identity=j.data.filter((g:any)=>active(g)&&Number.isSafeInteger(g.id)&&typeof g.date==="string"&&Number.isSafeInteger(g.home_team?.id)&&Number.isSafeInteger(g.visitor_team?.id)&&Number.isSafeInteger(g.period)&&Number.isSafeInteger(g.home_team_score)&&Number.isSafeInteger(g.visitor_team_score)).map((g:any)=>({id:g.id,date:g.date,period:g.period,home_team:{id:g.home_team.id},visitor_team:{id:g.visitor_team.id},home_team_score:g.home_team_score,visitor_team_score:g.visitor_team_score}));
   if(await rpc("hoop_finish_v3",{p_token:token,p_observed:observed.toISOString(),p_payload:payload,p_delay:s.delay,p_ok:true,p_history:m.history,p_identity:identity})!==true)return response(409,{error:"lease expired"});
