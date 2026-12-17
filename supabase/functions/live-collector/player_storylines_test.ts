@@ -26,3 +26,10 @@ Deno.test("ordinary, stale, future, mismatched and malformed observations do not
  eq(playerStorylines({...row,home_score:56},history(row,player(11,6,10)),110),[]);
  eq(playerStorylines(row,history(row,player(11,6,10,5)),110),[]);
 });
+
+Deno.test("developing pace alerts recognize meaningful first-half performances without claiming probability",()=>{
+ eq(playerStorylines(row,history(row,player(24,2,3)),110),["Cooper Flagg: 40-point pace (24 points)"]);
+ eq(playerStorylines(row,history(row,player(8,3,9)),110),["Cooper Flagg: 15-assist pace (9 assists)"]);
+ eq(playerStorylines(row,history(row,player(8,12,2)),110),["Cooper Flagg: 20-rebound pace (12 rebounds)"]);
+ eq(playerStorylines(row,history(row,player(20,8,7)),110),[]);
+});
