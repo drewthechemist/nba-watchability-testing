@@ -490,7 +490,7 @@ function liveClock(g){
  const period=g.period>4?"OT "+(g.period-4):"Q"+g.period;
  const clean=g.clock.replace(/^Q[1-4]\s+/i,"").replace(/^OT(?:\s+\d+)?\s+/i,"");
  const c=node("div","live-clock");
- const label=/^(?:half(?:time)?|end of|quarter break)/i.test(clean)?clean:period+" "+clean;
+ const label=g.paused||/^(?:half(?:time)?|end of|quarter break|overtime pending|awaiting final)/i.test(clean)?clean:period+" "+clean;
  c.append(node("span","",label.trim()),node("span","",Math.abs(g.home_score-g.away_score)===0?"Tied":Math.abs(g.home_score-g.away_score)+"-point game"));return c;
 }
 function chooseGame(id){watching=watching===id?null:id;lastFocusChange=watching===null?null:Date.now();previousSwitchAlert=null;candidate=null;streak=0;advice=null;const time=Date.parse(liveSnapshot?.observed_at);lastSample=Number.isFinite(time)?time:null;renderLive()}
@@ -505,6 +505,7 @@ function observeHeat(rows,observedAt){
  heatChanges=new Map();biggestMover=null;
  const next=new Map(),history=new Map();
  rows.forEach((g,i)=>{
+  if(g.paused)return;
   const prior=contiguous?heatPrevious.get(g.game_id):null;
   if(prior)heatChanges.set(g.game_id,{delta:Math.round((g.score-prior.score)*10)/10,rank:prior.rank-(i+1)});
   // Sustained heat requires continuous high ratings across distinct samples.
@@ -570,7 +571,7 @@ function momentumContext(g){
 }
 function ratingExplanationPanel(g){
  const panel=node("div","live-explanations");
- panel.append(node("strong","explanation-heading","Why You Should Watch"));
+ panel.append(node("strong","explanation-heading",g.paused?"Last Rated Game Situation":"Why You Should Watch"));
  const categories=["base","flow","achievement"];
  const rows=Array.isArray(g.explanations)?g.explanations:[];
  const valid=rows.length>0&&rows.length<=3&&rows.every(r=>r&&categories.includes(r.category)&&typeof r.text==="string"&&r.text.trim()&&r.text.length<=600&&Number.isFinite(r.effective_points)&&r.effective_points>=0&&r.effective_points<=100)&&new Set(rows.map(r=>r.category)).size===rows.length&&rows.some(r=>r.category==="base")&&Math.abs(rows.reduce((a,r)=>a+r.effective_points,0)-g.score)<0.11;
@@ -591,7 +592,7 @@ function ratingExplanationPanel(g){
  return panel;
 }
 function liveCard(g,first=false,rank=1){
- const c=node("article","panel"+(first?" live-leader":"")+(g.critical?" live-critical":"")+(watching===g.game_id?" live-selected":"")),title=cardHeader(g.critical?"Close Finish":first?"Top Live Game":"In Progress",g.score,"live"),row=node("div","match"),names=liveMatchup(g),score=node("div","score",g.score.toFixed(1));score.style.setProperty("--rating-color",ratingColor(g.score));score.setAttribute("aria-label","Live intensity "+g.score.toFixed(1)+" out of 100");score.append(node("small","","INTENSITY"));row.append(names,score);const rankLabel=node("span","live-rank","#"+rank);rankLabel.setAttribute("aria-label","Intensity rank "+rank);title.prepend(rankLabel);if(first&&heatChanges.get(g.game_id)?.rank>0)title.insertBefore(node("span","leader-change","NEW #1"),title.lastElementChild);c.append(title);c.append(row,heatMeter(g.score),liveClock(g));
+ const c=node("article","panel"+(first?" live-leader":"")+(g.critical?" live-critical":"")+(watching===g.game_id?" live-selected":"")),title=cardHeader(g.paused?"Play Paused":g.critical?"Close Finish":first?"Top Live Game":"In Progress",g.score,"live"),row=node("div","match"),names=liveMatchup(g),score=node("div","score",g.score.toFixed(1));score.style.setProperty("--rating-color",ratingColor(g.score));score.setAttribute("aria-label","Live intensity "+g.score.toFixed(1)+" out of 100");score.append(node("small","","INTENSITY"));row.append(names,score);const rankLabel=node("span","live-rank","#"+rank);rankLabel.setAttribute("aria-label","Intensity rank "+rank);title.prepend(rankLabel);if(first&&heatChanges.get(g.game_id)?.rank>0)title.insertBefore(node("span","leader-change","NEW #1"),title.lastElementChild);c.append(title);c.append(row,heatMeter(g.score),liveClock(g));
  c.append(ratingExplanationPanel(g));
  const signals=node("div","live-signals"),trend=heatTrend(g);if(trend)signals.append(trend);if(biggestMover?.id===g.game_id)signals.append(node("span","biggest-mover","↑ Biggest mover · +"+biggestMover.delta.toFixed(1)));if(signals.childElementCount)c.append(signals);const history=intensityHistory(g);if(history)c.append(history);const sustained=sustainedHeat(g);if(sustained&&!g.critical)c.append(sustained);
  const b=node("button","watch",watching===g.game_id?"Watching ✓":"I'm Watching This");b.setAttribute("aria-pressed",String(watching===g.game_id));b.addEventListener("click",()=>chooseGame(g.game_id));c.append(b);return c
@@ -606,7 +607,7 @@ function liveFreshnessLimit(s){
 // Hot Zone is a presentation filter, not an independent recommendation model.
 function renderHotZone(rows){
  const zone=el("hot-zone"),root=el("hot-zone-games");
- const picks=rows.filter(g=>g.critical||g.score>=90).sort((a,b)=>Number(b.critical)-Number(a.critical)||b.score-a.score||a.game_id-b.game_id);
+ const picks=rows.filter(g=>!g.paused&&(g.critical||g.score>=90)).sort((a,b)=>Number(b.critical)-Number(a.critical)||b.score-a.score||a.game_id-b.game_id);
  zone.classList.toggle("hidden",picks.length===0);
  el("hot-zone-count").textContent=picks.length+" "+(picks.length===1?"game":"games");
  const focused=document.activeElement?.dataset?.hotGame;
@@ -667,7 +668,7 @@ function renderLive(){
  fresh.classList.toggle("live-active",rows.length>0);
  status.textContent=rows.length?rows.length+" live games ranked · last feed update, not broadcast delay":s.live_games?(s.next_poll_seconds===60?"Games at halftime · live recommendations resume after play restarts.":"Live games detected; waiting for usable game clocks."):"No live games in the latest update.";
  observeHeat(rows,observed_at);renderHotZone(rows);if(!rows.length){a.replaceChildren();root.replaceChildren(emptyState(s.live_games?"Waiting for game updates":"No live games right now",s.live_games?"Rankings will resume when usable game-clock data returns.":"Explore the upcoming schedule or spoiler-free replays.","See upcoming games","tonight"));candidate=null;streak=0;advice=null;lastSample=null;previousSwitchAlert=null;return}
- const current=rows.find(g=>g.game_id===watching),top=rows[0];
+ const current=rows.find(g=>g.game_id===watching),top=rows.find(g=>!g.paused);
  const sampleTime=Date.parse(observed_at);
  // Repeated or older observations never advance a switch streak.
  if(lastSample===null||sampleTime>lastSample){
@@ -680,6 +681,7 @@ function renderLive(){
    else{candidate=null;streak=0}
   }else{candidate=null;streak=0}
  }
+ if(advice&&!rows.some(g=>g.game_id===advice.game_id&&!g.paused)){advice=null;candidate=null;streak=0;}
  const decisionFocus=document.activeElement?.dataset?.decision;
  const alertKey=advice&&current?current.game_id+":"+advice.game_id+":"+(advice.critical?"clutch":"standard"):null;
  const newAlert=alertKey!==null&&alertKey!==previousSwitchAlert;
