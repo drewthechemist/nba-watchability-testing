@@ -16,6 +16,12 @@ export function playerStorylines(row:Row,history:History,now:number):string[]{
   const stats=[p.pts,p.reb,p.ast,p.stl,p.blk],doubles=stats.filter(x=>x>=10).length;
   const labels:string[]=[];let priority=0;
   const add=(rank:number,label:string)=>{priority=Math.max(priority,rank);labels.push(label)};
+  if(remaining!==null&&remaining>=6&&row.period>=2&&Math.abs(row.home_score-row.away_score)<=15){
+   const elapsed=48-remaining;
+   if(elapsed>=12&&p.pts>=20&&p.pts<40&&p.pts/elapsed*48>=45)add(65,"40-point pace ("+p.pts+" points)");
+   if(elapsed>=12&&p.ast>=8&&p.ast<15&&p.ast/elapsed*48>=17)add(65,"15-assist pace ("+p.ast+" assists)");
+   if(elapsed>=12&&p.reb>=10&&p.reb<20&&p.reb/elapsed*48>=22)add(65,"20-rebound pace ("+p.reb+" rebounds)");
+  }
   if(p.pts>=40)add(p.pts>=60?100:p.pts>=50?95:80,p.pts+" points");
   if(p.fg3m>=8)add(p.fg3m>=10?90:78,p.fg3m+" made threes");
   if(p.reb>=20)add(85,p.reb+" rebounds");
