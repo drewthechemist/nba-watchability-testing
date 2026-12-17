@@ -76,7 +76,7 @@ function retainBreakRatings<T extends HoldRow>(rows:T[],previous:HoldRow[]):T[]{
   if(!row.paused)return row;
   const prior=previous.find(p=>p.game_id===row.game_id&&p.period===row.period&&p.home_score===row.home_score&&p.away_score===row.away_score&&Number.isFinite(p.score)&&p.score>=0&&p.score<=100&&Array.isArray(p.reasons)&&p.reasons.every(x=>typeof x==="string"));
   if(!prior)return row;
-  const reasons=[...new Set([row.clock,...prior.reasons.filter(r=>!["Halftime","Overtime pending","Awaiting final"].includes(r)&&!/^End of Q[1-3]$/.test(r))])];
+  const reasons=[...new Set([row.clock,...row.reasons,...prior.reasons.filter(r=>!["Halftime","Overtime pending","Awaiting final"].includes(r)&&!/^End of Q[1-3]$/.test(r))])];
   // Held explanations and score describe the last active situation, not new play.
   return {...row,score:prior.score,reasons,critical:false,explanations:prior.explanations};
  }).sort((a,b)=>b.score-a.score||a.game_id-b.game_id);
