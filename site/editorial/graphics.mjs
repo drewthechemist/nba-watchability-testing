@@ -16,7 +16,7 @@ export async function renderGraphic(g,doc=document){
  const scoreColor=s=>s>=90?orange:s>=80?"#ffad42":s>=70?"#e5c27b":"#c4cad5";
  try{const logo=new Image();logo.src="/brand-header.svg";await logo.decode();c.drawImage(logo,76,45,575,100)}catch{text("HOOPTENSITY",76,116,52,orange,900)}
  text(g.title,76,222,58,orange,900);
- text(g.date||g.subtitle||g.matchup||"",76,278,40,muted,750);
+ text(g.date||g.subtitle||(g.type==="heating"?"LIVE GAME SNAPSHOT":g.matchup)||"",76,278,40,muted,750);
  line(315);
  if(g.type==="rankings"){
   if(!Array.isArray(g.rows)||g.rows.length<1||g.rows.length>5)throw Error("Invalid rankings");
@@ -36,7 +36,7 @@ export async function renderGraphic(g,doc=document){
   text(g.matchup,76,388,52,white,850);
   text(g.clock||"",76,440,29,muted,600);
   text(isFeatured?g.score.toFixed(1):g.headline,76,620,isFeatured?180:130,isFeatured?scoreColor(g.score):white,900);
-  if(isFeatured)text("/100",780,620,48,muted,700,220);
+  if(isFeatured){c.font="900 180px system-ui, sans-serif";const width=c.measureText(g.score.toFixed(1)).width;text("/100",Math.min(800,76+width+28),620,48,muted,700,200);}
   text(isFeatured?"PREGAME INTENSITY":g.statline||"",76,691,36,muted,750);
   text(isFeatured?g.headline:g.detail,76,764,36,white,700);
   if(isFeatured&&g.detail!==g.headline)text(g.detail,76,820,30,muted,650);
