@@ -17,3 +17,8 @@ jobs:
         with:
           deno-version: v2.x
       - run: deno test backend/predictive_outcome_gateway_test.ts
+      - name: Verify authenticated hosted gateway without synthetic writes
+        env:
+          HOOP_ANON_JWT: ${{ secrets.HOOP_ANON_JWT }}
+          HOOP_PUBLISH_SECRET: ${{ secrets.HOOP_PUBLISH_SECRET }}
+        run: python3 scripts/publish_predictive_outcomes.py
