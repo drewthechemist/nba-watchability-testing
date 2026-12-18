@@ -27,5 +27,6 @@ jobs:
           name: elo-research-results
           path: |
             elo-results.json
+            elo-seed.json
             historical-input/manifest-*.json
           retention-days: 7
