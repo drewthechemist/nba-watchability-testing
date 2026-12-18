@@ -43,7 +43,7 @@ end;
 $$;
 revoke all on function public.hoop_predictive_shadow_ingest(jsonb) from public,anon,authenticated;
 grant execute on function public.hoop_predictive_shadow_ingest(jsonb) to service_role;
-create function hoop_private.predictive_shadow_report() returns table(policy text,alerts bigint,resolved bigint,true_alerts bigint,false_alerts bigint,unresolved bigint,precision numeric)
+create function hoop_private.predictive_shadow_report() returns table(policy text,alerts bigint,resolved bigint,true_alerts bigint,false_alerts bigint,unresolved bigint,alert_precision numeric)
 language sql stable security invoker set search_path='' as $$
  select a.policy,count(*),count(o.player_id),count(*) filter(where o.final_points>=a.target),count(*) filter(where o.final_points<a.target),count(*) filter(where o.player_id is null),round(count(*) filter(where o.final_points>=a.target)::numeric/nullif(count(o.player_id),0),4)
  from hoop_private.predictive_shadow_alerts a left join hoop_private.predictive_shadow_outcomes o on o.game_id=a.game_id and o.player_id=a.player_id and o.verified_at>=a.first_observed_at
