@@ -1,0 +1,14 @@
+name: Predictive outcome validation
+on:
+  push:
+    branches: [research/predictive-outcomes]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/test_predictive_outcomes.py
