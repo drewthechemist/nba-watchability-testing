@@ -75,7 +75,7 @@ def match(rows,games,roster):
         if len(ts)!=1:rejects["team_identity"]+=1;continue
         ps=people.get((ts[0]["id"],normalize(r["name"])),[])
         if len(ps)!=1:rejects["player_identity"]+=1;continue
-        result[(g["id"],ps[0]["id"])].append(r)
+        result[(g["id"],ps[0]["id"])].append({**r,"team_id":ts[0]["id"]})
     accepted={}
     for key,rs in result.items():
         if len({r["status"] for r in rs})!=1:rejects["conflicting_status"]+=1;continue
@@ -112,7 +112,7 @@ if __name__=="__main__":
             g=dict(id=3,date="2026-12-12",home_team=b,visitor_team=a)
             p=dict(id=4,first_name="Star",last_name="Example",team=a)
             r=dict(date=g["date"],matchup="ATL @ BOS",team=a["full_name"],name="Star Example",status="out")
-            self.assertIn((3,4),match([r],[g],[p])[0])
+            self.assertEqual(match([r],[g],[p])[0][(3,4)]["team_id"],1)
             self.assertFalse(match([r,{**r,"status":"available"}],[g],[p])[0])
             self.assertFalse(match([{**r,"team":"Boston Celtics"}],[g],[p])[0])
     unittest.main()
