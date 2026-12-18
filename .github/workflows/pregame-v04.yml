@@ -373,8 +373,6 @@ jobs:
               paired=[{"game_id":x["game_id"],"matchup":x["matchup"],"tipoff":x["tipoff"],"baseline":x["elo_v2b"],"candidate":x.get("elo_v2d")} for x in frozen]
               (output/"elo-v2d-shadow.json").write_text(json.dumps({"model":"elo-v2d-experimental","captured_at":captured.isoformat(),"date":str(today),"eligible_games":sum(x["candidate"] is not None for x in paired),"predictions":paired},allow_nan=False,indent=2))
           if operating_plan is not None:
-
-          if operating_plan is not None:
               (output/"operating-plan.json").write_text(json.dumps(operating_plan,indent=2))
           # Internal derived game outcomes for later evaluation, with no player records.
           outcomes=[{k:g.get(k) for k in ("id","status","postponed","home_team_score","visitor_team_score")} for g in games if g.get("status")=="Final" and g["date"][:10]<str(today)]
