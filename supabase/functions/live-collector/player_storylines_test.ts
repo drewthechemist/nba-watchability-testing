@@ -103,3 +103,13 @@ Deno.test("expanded opportunity alerts remain score neutral and fail closed on m
  const noMinutes=history(r,player(46,8,10));
  eq(combinedRankings([r],[],noMinutes,{},110,true,true)[0].reasons.some(x=>x.includes("opportunity-adjusted")),false);
 });
+
+Deno.test("40-point floor reflects time and competitiveness while retaining factual descriptor",()=>{
+ const r={...row,period:4,clock:"2:00",paused:false,home_score:100,away_score:130,score:20};
+ const rate=(g:Row)=>combinedRankings([g],[],history(g,player(40,4,4)),{},110,false,true)[0];
+ eq(rate(r).score,45);
+ eq(rate(r).reasons.includes("Cooper Flagg: 40 points"),true);
+ eq(rate({...r,away_score:104}).score,78);
+ eq(rate({...r,period:3,clock:"1:00"}).score,75);
+ eq(rate({...r,clock:"6:00"}).score,72);
+});
