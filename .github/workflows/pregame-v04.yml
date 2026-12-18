@@ -61,6 +61,7 @@ jobs:
           BALLDONTLIE_API_KEY: ${{ secrets.BALLDONTLIE_API_KEY }}
           HOOP_ANON_JWT: ${{ secrets.HOOP_ANON_JWT }}
           HOOP_BUDGET_SECRET: ${{ secrets.HOOP_BUDGET_SECRET }}
+          HOOP_PUBLISH_SECRET: ${{ secrets.HOOP_PUBLISH_SECRET }}
         run: |
           python3 - <<'PY'
           import os,json,time,urllib.request,urllib.parse,statistics,math
@@ -172,6 +173,11 @@ jobs:
           tmp=file.with_suffix(".tmp")
           tmp.write_text(json.dumps({"version":1,"season":season,"through":str(cutoff),"rows":stats},separators=(",",":")))
           tmp.replace(file)
+          try:
+              from publish_predictive_outcomes import publish as publish_outcomes
+              print(json.dumps({"predictive_outcomes":publish_outcomes(eligible,stats,cutoff)}),flush=True)
+          except (Exception,SystemExit) as exc:
+              print("::warning::Predictive outcome ingestion failed: "+type(exc).__name__,flush=True)
           def timestamp(v):
               try:
                   d=datetime.fromisoformat(str(v).replace("Z","+00:00"))
