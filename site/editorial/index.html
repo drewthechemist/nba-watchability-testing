@@ -2,11 +2,13 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Hooptensity | Editorial</title>
 <style>
 :root{color-scheme:dark;font:15px system-ui;background:#101116;color:#f4f4f6}*{box-sizing:border-box}body{margin:0}main{max-width:1050px;margin:auto;padding:24px}header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}h1{font-size:28px;margin:6px 0}h2{font-size:19px}small,.muted{color:#aaaebd}button,input,textarea,select{font:inherit;border:1px solid #444854;background:#20232b;color:inherit;border-radius:8px;padding:10px}button{cursor:pointer}button:disabled{opacity:.5;cursor:default}button.primary{background:#ff783d;color:#18110c;border-color:#ff783d;font-weight:700}section,article{background:#191b22;border:1px solid #333641;border-radius:12px;padding:16px;margin:12px 0}form,.toolbar,.actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}input{min-width:0;flex:1}textarea{width:100%;resize:vertical;min-height:145px;margin:10px 0;line-height:1.5}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:12px}.grid article{margin:0}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit}.tag{color:#ffac80;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.08em}[hidden]{display:none!important}a{color:#ffac80}
+.creative-preview{display:block;width:100%;height:auto;border-radius:8px;margin:12px 0}.creative-note{font-size:12px;color:#aaaebd}.graphic-dialog{max-width:min(94vw,600px);background:#191b22;color:#f4f4f6;border:1px solid #444854;border-radius:12px;padding:16px}.graphic-dialog::backdrop{background:#000b}.graphic-dialog a{display:inline-block;padding:10px;border:1px solid #444854;border-radius:8px;text-decoration:none}
 </style></head><body><main><header><div><small>HOOPTENSITY / PRIVATE</small><h1>Editorial desk</h1><p class="muted">Review the signal. Publish manually.</p></div><button id="signout" hidden>Sign out</button></header>
 <section id="login"><h2>Editor sign in</h2><form id="loginForm"><input id="email" type="email" placeholder="Email" required autocomplete="username"><input id="password" type="password" placeholder="Password" required autocomplete="current-password"><button class="primary">Sign in</button></form><p class="muted">Access requires an approved editor account.</p></section>
 <p id="status" role="status" aria-live="polite"></p>
 <div id="workspace" hidden><section class="toolbar"><label>Content <select id="filter"><option value="all">All drafts</option><option value="pregame">Pregame</option><option value="watch">Milestone watch</option><option value="achieved">Milestone achieved</option><option value="heating">Heating up</option></select></label><button id="refresh">Refresh</button><small id="updated"></small></section><h2>Ready to review <span id="count"></span></h2><div id="drafts" class="grid"></div><h2>Published history</h2><div id="history"></div></div></main>
 <script type="module">
+const {renderGraphic}=await import('./graphics.mjs');
 const $=id=>document.getElementById(id);
 let session=null,data={drafts:[],published:[]},busy=false;
 const edits=new Map();
@@ -17,6 +19,27 @@ const status=t=>{$("status").textContent=t};
 function node(tag,text){const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e}
 function clear(){session=null;edits.clear();data={drafts:[],published:[]};$("drafts").replaceChildren();$("history").replaceChildren();$("workspace").hidden=true;$("signout").hidden=true;$("login").hidden=false}
 async function request(method="GET",body){if(!session)throw Error("Sign in required");const r=await fetch(config.url+"/functions/v1/editorial-workspace",{method,headers:{apikey:config.anonKey,Authorization:"Bearer "+session.access_token,"Content-Type":"application/json"},...(body?{body:JSON.stringify(body)}:{})});if(r.status===401||r.status===403){clear();throw Error("Session expired or editor access not approved")}if(!r.ok)throw Error(r.status===409?"Already recorded; refresh the queue":"Workspace request failed");return r.json()}
+async function showGraphic(d){
+ if(!d.graphic||document.querySelector(".graphic-dialog"))return;
+ const dialog=node("dialog");dialog.className="graphic-dialog";dialog.setAttribute("aria-label","Branded graphic preview");
+ const close=node("button","Close"),body=node("div"),actions=node("div");actions.className="actions";
+ dialog.append(close,body,actions);document.body.append(dialog);let url;
+ dialog.addEventListener("close",()=>{if(url)URL.revokeObjectURL(url);dialog.remove()});
+ close.onclick=()=>dialog.close();dialog.showModal();body.textContent="Preparing graphic…";
+ try{
+  const canvas=await renderGraphic(d.graphic);
+  const blob=await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error("PNG unavailable")),"image/png"));
+  if(!dialog.open)return;
+  url=URL.createObjectURL(blob);const img=node("img");img.className="creative-preview";img.alt=d.graphic.title;img.src=url;body.replaceChildren(img);
+  body.append(node("p","Graphic uses the verified snapshot, not edited draft text. Touch and hold to save on mobile."));
+  const filename="hooptensity-"+d.id.replace(/[^a-z0-9]+/gi,"-").toLowerCase()+".png";
+  const download=node("a","Download PNG");download.href=url;download.download=filename;actions.append(download);
+  const file=new File([blob],filename,{type:"image/png"});
+  if(typeof navigator.share==="function"&&typeof navigator.canShare==="function"&&navigator.canShare({files:[file]})){
+   const share=node("button","Share / save image");share.onclick=async()=>{try{await navigator.share({files:[file]})}catch(e){if(e.name!=="AbortError")status("Use Download PNG or touch and hold.")}};actions.append(share);
+  }
+ }catch{body.textContent="Could not render graphic. Close and try again."}
+}
 function render(){
  const list=data.drafts.filter(d=>$("filter").value==="all"||d.kind===$("filter").value);
  $("count").textContent="("+list.length+")";$("drafts").replaceChildren();$("history").replaceChildren();
@@ -27,7 +50,7 @@ function render(){
   const actions=node("div");actions.className="actions";const copy=node("button","Copy draft"),record=node("button","Mark published");copy.className="primary";
   copy.onclick=async()=>{try{await navigator.clipboard.writeText(area.value);status("Draft copied. Nothing has been posted.")}catch{area.select();status("Select and copy the draft manually.")}};
   record.onclick=async()=>{if(!confirm("Have you already published this exact text manually?"))return;record.disabled=true;try{await request("POST",{action:"record_publication",id:d.id,text:area.value,confirmed:true});edits.delete(d.id);await refresh();status("Publication recorded.")}catch(e){status(e.message)}finally{record.disabled=false}};
-  actions.append(copy,record);card.append(tag,area,actions);$("drafts").append(card);
+  actions.append(copy);if(d.graphic){const graphic=node("button","Preview graphic");graphic.onclick=()=>showGraphic(d);actions.append(graphic)}actions.append(record);card.append(tag,area,actions);$("drafts").append(card);
  }
  if(!data.published.length)$("history").append(node("p","No publications recorded."));
  for(const p of data.published){const card=node("article");card.append(node("small",new Date(p.published_at).toLocaleString()),node("pre",p.body));$("history").append(card)}

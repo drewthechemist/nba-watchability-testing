@@ -1,5 +1,6 @@
 // Private editorial endpoint: verified Auth user plus explicit database allowlist.
 import {pregameDrafts} from "./pregame_drafts.ts";
+import {milestoneDraft,heatingDraft} from "./creative_drafts.ts";
 const env=(k:string)=>Deno.env.get(k)||"";
 const headers={"Content-Type":"application/json","Cache-Control":"no-store","X-Content-Type-Options":"nosniff"};
 const origin="https://hooptensity.com";
@@ -27,12 +28,12 @@ export async function handler(req:Request){
  for(const a of w.alerts){
   const base=[a.game_id,a.player_id,a.milestone].join(":");
   if(a.stage==="watch"&&(achieved.has(base)||now-Date.parse(a.last_seen)>45000||!live||now-Date.parse(live.observed_at)>45000||!live.payload.rankings?.some((g:any)=>g.game_id===a.game_id&&!g.paused)))continue;
-  if(typeof a.event?.draft==="string")drafts.push({id:"milestone:"+base+":"+a.stage,kind:a.stage,text:a.event.draft});
+  const d=milestoneDraft(a);if(d)drafts.push(d);
  }
  if(live&&now-Date.parse(live.observed_at)>=0&&now-Date.parse(live.observed_at)<=45000){
  for(const g of live.payload.rankings||[]){
   if(g.paused||!Number.isSafeInteger(g.game_id)||!Number.isFinite(g.score)||g.score<85||g.score>100||!Number.isFinite(g.home_score)||!Number.isFinite(g.away_score)||Math.abs(g.home_score-g.away_score)>6)continue;
-  drafts.push({id:"heat:"+g.game_id,kind:"heating",text:"🔥 HEATING UP\n\n"+g.matchup+" | "+g.away_score+"–"+g.home_score+"\n"+g.clock+" | Intensity "+g.score.toFixed(1)+"/100\n\nhooptensity.com"});
+  const d=heatingDraft(g);if(d)drafts.push(d);
  }
  }
  const published=new Set(w.published.map((p:any)=>p.draft_id));
