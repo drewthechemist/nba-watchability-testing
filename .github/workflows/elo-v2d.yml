@@ -1,0 +1,16 @@
+name: Elo V2D availability validation
+on:
+  push:
+    branches: [research/elo-v2d]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/test_elo_availability_challenger.py
+      - run: python3 scripts/test_elo_pregame_challenger.py
+      - run: python3 scripts/test_elo_v2.py
