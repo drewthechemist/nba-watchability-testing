@@ -6,19 +6,24 @@
 </style></head><body><main><header><div><small>HOOPTENSITY / PRIVATE</small><h1>Editorial desk</h1><p class="muted">Review the signal. Publish manually.</p></div><button id="signout" hidden>Sign out</button></header>
 <section id="login"><h2>Editor sign in</h2><form id="loginForm"><input id="email" type="email" placeholder="Email" required autocomplete="username"><input id="password" type="password" placeholder="Password" required autocomplete="current-password"><button class="primary">Sign in</button></form><p class="muted">Access requires an approved editor account.</p></section>
 <p id="status" role="status" aria-live="polite"></p>
-<div id="workspace" hidden><section class="toolbar"><label>Content <select id="filter"><option value="all">All drafts</option><option value="pregame">Pregame</option><option value="watch">Milestone watch</option><option value="achieved">Milestone achieved</option><option value="heating">Heating up</option></select></label><button id="refresh">Refresh</button><small id="updated"></small></section><h2>Ready to review <span id="count"></span></h2><div id="drafts" class="grid"></div><section id="engagement"><h2>Social Engagement Assistant</h2><p class="muted">Find relevant NBA conversations. Review each suggestion and adapt it to the conversation before replying manually.</p><div id="replies" class="grid"></div></section><h2>Published history</h2><div id="history"></div></div></main>
+<div id="workspace" hidden><section class="toolbar"><label>Content <select id="filter"><option value="all">All drafts</option><option value="pregame">Pregame</option><option value="watch">Milestone watch</option><option value="achieved">Milestone achieved</option><option value="heating">Heating up</option></select></label><button id="refresh">Refresh</button><small id="updated"></small></section><h2>Ready to review <span id="count"></span></h2><div id="drafts" class="grid"></div><section id="engagement"><h2>Social Engagement Assistant</h2><p class="muted">Find relevant NBA conversations. Review each suggestion and adapt it to the conversation before replying manually.</p><div id="engagement-progress" aria-live="polite"></div><div id="replies" class="grid"></div></section><h2>Published history</h2><div id="history"></div></div></main>
 <script type="module">
 const {renderGraphic}=await import('./graphics.mjs');
 const {replySuggestions}=await import('./engagement.mjs');
 const $=id=>document.getElementById(id);
 let session=null,data={drafts:[],published:[]},busy=false;
 const edits=new Map();
+const engagementDay=()=>new Intl.DateTimeFormat("en-CA",{timeZone:"America/New_York",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+const engagementKey=()=>session?.user?.id?"hoop:engagement:"+session.user.id+":"+engagementDay():null;
+function readEngagement(){try{const key=engagementKey();const a=key?JSON.parse(localStorage.getItem(key)||"[]"):[];return Array.isArray(a)?[...new Set(a.filter(x=>typeof x==="string"))].slice(0,200):[]}catch{return []}}
+function recordEngagement(id,remove=false){const key=engagementKey();if(!key)return false;try{const a=readEngagement();if(!remove&&a.length>=200&&!a.includes(id))return false;localStorage.setItem(key,JSON.stringify(remove?a.filter(x=>x!==id):[...new Set([...a,id])]));return true}catch{return false}}
+function renderEngagementProgress(){const count=readEngagement().length;const panel=$("engagement-progress");panel.replaceChildren(node("p",count+" manually confirmed reply opportunities today • personal target: 15"));const bar=node("progress");bar.max=15;bar.value=Math.min(count,15);bar.setAttribute("aria-label","Daily reply opportunity progress");panel.append(bar,node("p","Device-local counter, not X analytics. Only record relevant replies you have actually posted."))}
 const labels={pregame:"Pregame",watch:"Milestone watch",achieved:"Milestone achieved",heating:"Heating up"};
 // Build-time public config only. Never place service credentials here.
 const config=await fetch("./editorial-config.json",{cache:"no-store"}).then(r=>r.ok?r.json():null).catch(()=>null);
 const status=t=>{$("status").textContent=t};
 function node(tag,text){const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e}
-function clear(){document.querySelector(".graphic-dialog")?.close();$("replies").replaceChildren();session=null;edits.clear();data={drafts:[],published:[]};$("drafts").replaceChildren();$("history").replaceChildren();$("workspace").hidden=true;$("signout").hidden=true;$("login").hidden=false}
+function clear(){document.querySelector(".graphic-dialog")?.close();$("replies").replaceChildren();$("engagement-progress").replaceChildren();session=null;edits.clear();data={drafts:[],published:[]};$("drafts").replaceChildren();$("history").replaceChildren();$("workspace").hidden=true;$("signout").hidden=true;$("login").hidden=false}
 async function request(method="GET",body){if(!session)throw Error("Sign in required");const r=await fetch(config.url+"/functions/v1/editorial-workspace",{method,headers:{apikey:config.anonKey,Authorization:"Bearer "+session.access_token,"Content-Type":"application/json"},...(body?{body:JSON.stringify(body)}:{})});if(r.status===401||r.status===403){clear();throw Error("Session expired or editor access not approved")}if(!r.ok)throw Error(r.status===409?"Already recorded; refresh the queue":"Workspace request failed");return r.json()}
 async function showGraphic(d){
  if(!d.graphic||document.querySelector(".graphic-dialog"))return;
@@ -42,6 +47,8 @@ async function showGraphic(d){
  }catch{body.textContent="Could not render graphic. Close and try again."}
 }
 function renderReplies(){
+ renderEngagementProgress();
+ const done=new Set(readEngagement());
  const panel=$("replies");panel.replaceChildren();
  const suggestions=replySuggestions(data.drafts,Date.now(),Date.parse(data.updated_at));
  if(!suggestions.length){panel.append(node("p","No fresh engagement suggestions right now."));return}
@@ -51,7 +58,10 @@ function renderReplies(){
   const copy=node("button","Copy Reply");copy.className="primary";
   copy.onclick=async()=>{if(!session||Date.now()-Date.parse(data.updated_at)>45000||!replySuggestions(data.drafts,Date.now(),Date.parse(data.updated_at)).some(x=>x.id===s.id&&x.text===s.text)){status("Suggestion expired. Refresh before copying.");return}try{await navigator.clipboard.writeText(s.text);status("Reply copied. Adapt it to a relevant conversation before posting.")}catch{status("Select and copy the suggestion manually.")}};
   const find=node("a","Find Conversations");find.href="https://x.com/search?q="+encodeURIComponent(s.query)+"&f=live";find.target="_blank";find.rel="noopener noreferrer";
-  actions.append(copy,find);card.append(tag,body,actions);panel.append(card);
+  const mark=node("button",done.has(s.id)?"Undo confirmation":"Mark reply posted");
+  mark.onclick=()=>{const removing=readEngagement().includes(s.id);if(!removing&&!confirm("Confirm that you manually posted a relevant reply for this opportunity?"))return;if(!recordEngagement(s.id,removing)){status("Local activity could not be saved.");return}renderReplies();status(removing?"Confirmation removed.":"Reply opportunity recorded locally.")};
+  if(done.has(s.id)){copy.disabled=true;card.append(node("small","Already replied to this opportunity today."))}
+  actions.append(copy,find,mark);card.append(tag,body,actions);panel.append(card);
  }
 }
 function render(){
