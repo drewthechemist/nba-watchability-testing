@@ -1,5 +1,5 @@
 import unittest
-from predictive_outcomes import derive
+from predictive_outcomes import derive,evaluate
 class Test(unittest.TestCase):
     def setUp(self):
         self.g={1:{"status":"Final","date":"2026-12-17","home_team":{"id":1},"visitor_team":{"id":2},"home_team_score":90,"visitor_team_score":90}}
@@ -16,4 +16,14 @@ class Test(unittest.TestCase):
         self.assertEqual(derive(self.g,self.rows,"2026-12-17",{}),[])
     def test_missed_milestone(self):
         self.assertEqual(derive(self.g,self.rows,"2026-12-17",{1:set()})[0]["outcomes"],[{"player_id":10,"final_points":51}])
+    def test_paired_metrics(self):
+        games=derive(self.g,self.rows,"2026-12-17",{1:{20,99}})
+        alerts=[{"policy":policy,"game_id":1,"player_id":pid,"target":50} for policy,pid in [("baseline",20),("baseline",99),("persistent",10),("persistent",10)]]
+        report=evaluate(games,alerts)
+        self.assertEqual(report["baseline"],{"alerts":2,"resolved":1,"true_alerts":0,"false_alerts":1,"unresolved":1,"missed_observed_milestones":1,"precision":0.0,"observed_cohort_recall":0.0})
+        self.assertEqual(report["persistent"]["precision"],1)
+        self.assertEqual(report["persistent"]["observed_cohort_recall"],1)
+        empty=evaluate([],[])
+        self.assertIsNone(empty["baseline"]["precision"])
+        self.assertIsNone(empty["persistent"]["observed_cohort_recall"])
 if __name__=="__main__":unittest.main()
