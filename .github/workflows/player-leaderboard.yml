@@ -8,7 +8,7 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
       - uses: denoland/setup-deno@v2
@@ -21,3 +21,9 @@ jobs:
         run: |
           python3 -c 'from pathlib import Path; s=Path("site/index.html").read_text(); Path("/tmp/hoop-player-ui.js").write_text(s.split("<script>")[1].split("</script>")[0])'
           node --check /tmp/hoop-player-ui.js
+      - run: npm install --no-save --package-lock=false playwright@1.58.2
+      - run: npx playwright install --with-deps chromium
+      - run: |
+          python3 -m http.server 8765 --directory site >/tmp/hoop-http.log 2>&1 &
+          for i in {1..20}; do curl -fsS http://127.0.0.1:8765/ >/dev/null && break; sleep 1; done
+          node scripts/player_leaderboard_browser_test.mjs
