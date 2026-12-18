@@ -1,0 +1,3 @@
+create or replace function public.hoop_editorial_published_ids(p_ids text[]) returns jsonb language sql stable security invoker set search_path to '' as $$ select coalesce(jsonb_agg(draft_id),'[]'::jsonb) from hoop_private.editorial_published where current_user='service_role' and draft_id=any(p_ids) $$;
+revoke all on function public.hoop_editorial_published_ids(text[]) from public,anon,authenticated;
+grant execute on function public.hoop_editorial_published_ids(text[]) to service_role;
