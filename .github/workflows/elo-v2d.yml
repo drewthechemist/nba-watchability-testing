@@ -14,3 +14,15 @@ jobs:
       - run: python3 scripts/test_elo_availability_challenger.py
       - run: python3 scripts/test_elo_pregame_challenger.py
       - run: python3 scripts/test_elo_v2.py
+      - name: Validate embedded pregame Python and private artifact isolation
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import textwrap
+          s=Path(".github/workflows/pregame-v04.yml").read_text()
+          code=s.split("python3 - <<'PY'")[-1].split("\n          PY")[0]
+          compile(textwrap.dedent(code),"<pregame>","exec")
+          assert 'elo-v2d-shadow.json' in code
+          public=next(l for l in code.splitlines() if 'public={"schema"' in l)
+          assert "elo_v2d" not in public and "elo_v2b" not in public
+          PY
