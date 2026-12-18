@@ -1,0 +1,34 @@
+name: Predictive outcome validation
+on:
+  push:
+    branches: [research/predictive-outcomes]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/test_predictive_outcomes.py
+      - run: python3 scripts/test_reconcile_predictive_snapshot.py
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - run: deno test backend/predictive_outcome_gateway_test.ts
+      - run: python3 scripts/test_publish_predictive_outcomes.py
+      - name: Validate embedded pregame code
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import textwrap
+          code=Path(".github/workflows/pregame-v04.yml").read_text().split("python3 - <<'PY'")[-1].split("\n          PY")[0]
+          compile(textwrap.dedent(code),"<pregame>","exec")
+          assert "publish_outcomes(eligible,stats,cutoff)" in code
+          PY
+      - name: Verify authenticated hosted gateway without synthetic writes
+        env:
+          HOOP_ANON_JWT: ${{ secrets.HOOP_ANON_JWT }}
+          HOOP_PUBLISH_SECRET: ${{ secrets.HOOP_PUBLISH_SECRET }}
+        run: python3 scripts/publish_predictive_outcomes.py
