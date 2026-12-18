@@ -34,7 +34,7 @@ def update(home, away, hs, vs, policy):
     delta=policy.k*multiplier*(y-p)
     return home+delta,away-delta
 
-def replay(games, policy):
+def replay(games, policy, *, return_ratings=False):
     ratings=defaultdict(lambda:1500.0)
     current=None
     seen=set()
@@ -62,7 +62,7 @@ def replay(games, policy):
             nh,na=update(ratings[h],ratings[a],g["hs"],g["vs"],policy)
             deltas[h]+=nh-ratings[h];deltas[a]+=na-ratings[a]
         for t,d in deltas.items(): ratings[t]+=d
-    return result
+    return (result,dict(ratings),current) if return_ratings else result
 
 def metrics(rows):
     if not rows:return None
