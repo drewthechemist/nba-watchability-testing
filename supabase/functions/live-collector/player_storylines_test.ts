@@ -75,3 +75,18 @@ Deno.test("verified player pursuit survives ordinary score-feed advances without
  eq(rate({...r,period:4}).score,62);
  eq(rate(r,131).score,62);
 });
+
+Deno.test("public 50-point watch is descriptive, fresh, score-neutral and independently gated",()=>{
+ const r={...row,period:3,clock:"Q3 6:00",paused:false,home_score:85,away_score:80,score:60};
+ const h=history(r,player(36,4,4));
+ h["1"].previous={...h["1"].current,observed_at:90,players:[player(34,4,4)]};
+ const out=(enabled:boolean,now=110,base=r)=>combinedRankings([base],[],h,{},now,enabled,true)[0];
+ const label="Cooper Flagg: 50-point game watch";
+ eq(out(true).reasons.includes(label),true);
+ eq(out(false).reasons.includes(label),false);
+ eq(out(true).score,out(false).score);
+ eq(out(true,131).reasons.includes(label),false);
+ eq(out(true,110,{...r,home_score:86}).reasons.includes(label),false);
+ eq(out(true,110,{...r,paused:true}).reasons.includes(label),false);
+ eq(out(true).reasons.some(x=>/high-confidence pursuit|game imminent/.test(x)),false);
+});
