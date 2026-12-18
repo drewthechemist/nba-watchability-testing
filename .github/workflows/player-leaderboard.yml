@@ -15,3 +15,9 @@ jobs:
         with:
           deno-version: v2.x
       - run: deno test supabase/functions/live-collector/player_leaderboard_test.ts
+      - run: deno check supabase/functions/live-collector/index.ts
+      - run: deno test supabase/functions/live-collector/collector.test.ts supabase/functions/live-collector/player_storylines_test.ts supabase/functions/live-collector/release_regression_test.ts
+      - name: Validate frontend syntax
+        run: |
+          python3 -c 'from pathlib import Path; s=Path("site/index.html").read_text(); Path("/tmp/hoop-player-ui.js").write_text(s.split("<script>")[1].split("</script>")[0])'
+          node --check /tmp/hoop-player-ui.js
