@@ -267,7 +267,7 @@ async function recommendationGraphic(g,mode,archive=false){
  const canvas=document.createElement("canvas");canvas.width=1080;canvas.height=1080;
  const ctx=canvas.getContext("2d");if(!ctx)throw Error("Canvas unavailable");
  const names=g.matchup.split(" @ ").map(t=>teams[t]||t);
- const kind=mode==="replay"?"SPOILER-FREE REPLAY":archive?"ARCHIVED PREDICTION":"PREGAME PREDICTION";
+ const kind=mode==="live"?"LIVE GAME SNAPSHOT":mode==="replay"?"SPOILER-FREE REPLAY":archive?"ARCHIVED PREDICTION":"PREGAME PREDICTION";
  const date=mode==="replay"?g.date:(Number.isFinite(Date.parse(g.tipoff))?new Intl.DateTimeFormat("en-US",{month:"short",day:"numeric",year:"numeric",timeZone:"America/New_York"}).format(new Date(g.tipoff)):"");
  const bg=ctx.createLinearGradient(0,0,1080,1080);bg.addColorStop(0,"#242632");bg.addColorStop(1,"#101116");ctx.fillStyle=bg;ctx.fillRect(0,0,1080,1080);
  function label(value,x,y,size,color="#f5f5f5",weight=800,max=920){
@@ -278,13 +278,13 @@ async function recommendationGraphic(g,mode,archive=false){
  ctx.fillStyle="#ff682d";ctx.fillRect(0,0,1080,14);
  try{const logo=new Image();logo.src="/brand-header.svg";await logo.decode();ctx.drawImage(logo,76,45,690,120)}catch{label("HOOPTENSITY",76,110,56,"#ff682d",900);}
  label(kind,76,184,30,"#a9adba");
- label(names[0]||"",76,325,76);label("AT",76,389,28,"#a9adba");label(names[1]||"",76,480,76);
+ label((names[0]||"")+(mode==="live"?"  "+g.away_score:""),76,325,76);label(mode==="live"?(g.period>4?"OT":"Q"+g.period)+" · "+g.clock:"AT",76,389,28,"#a9adba");label((names[1]||"")+(mode==="live"?"  "+g.home_score:""),76,480,76);
  ctx.fillStyle="#30333f";ctx.fillRect(76,535,928,3);
  label(g.score.toFixed(1),76,750,186,ratingColor(g.score),900,700);
  label("/ 100",780,744,46,"#a9adba",700,210);
- label(ratingTier(g.score,mode==="replay"?"replay":"pregame").textContent,82,824,48);
+ label(mode==="live"?"LIVE INTENSITY":ratingTier(g.score,mode==="replay"?"replay":"pregame").textContent,82,824,48);
  ctx.fillStyle="#30333f";ctx.fillRect(82,870,916,12);ctx.fillStyle=ratingColor(g.score);ctx.fillRect(82,870,916*Math.max(0,Math.min(100,g.score))/100,12);
- label(date||"",82,955,30,"#a9adba",600);label("Never miss a great game.",82,1015,30,"#f5f5f5",700);
+ label(mode==="live"?(g.reasons.filter(achievementReason)[0]||"Live game snapshot"):date||"",82,955,30,"#a9adba",600);label("Never miss a great game.",82,1015,30,"#f5f5f5",700);
  return canvas;
 }
 function shareRecommendation(g,mode,archive=false){
@@ -321,8 +321,8 @@ function shareRecommendation(g,mode,archive=false){
  b.onclick=async()=>{
   const matchup=g.matchup.split(" @ ").map(t=>teams[t]||t).join(" @ ");
   const date=mode==="replay"?g.date:(Number.isFinite(Date.parse(g.tipoff))?new Intl.DateTimeFormat("en-US",{month:"short",day:"numeric",year:"numeric",timeZone:"America/New_York"}).format(new Date(g.tipoff)):"");
-  const kind=mode==="replay"?"Spoiler-free replay pick":archive?"Archived prediction":"Pregame prediction";
-  const message="HOOPTENSITY | "+kind+"\n"+matchup+" · "+g.score.toFixed(1)+"/100"+(date?"\n"+date:"");
+  const kind=mode==="live"?"Live intensity":mode==="replay"?"Spoiler-free replay pick":archive?"Archived prediction":"Pregame prediction";
+  const message="HOOPTENSITY | "+kind+"\n"+matchup+" · "+g.score.toFixed(1)+"/100"+(mode==="live"?"\n"+g.away_score+"–"+g.home_score+" · "+g.clock+"\n"+(g.reasons.filter(achievementReason)[0]||""):date?"\n"+date:"");
   const url=new URL(location.pathname,location.origin).href;
   status.textContent="";
   try{
@@ -552,7 +552,7 @@ function heatTrend(g){
 // Match only the collector's existing achievement label grammar, not generic game reasons.
 function achievementReason(r){
  const parts=r.split(": ");if(parts.length<2||!parts[0].trim())return false;
- return parts.slice(1).join(": ").split(" · ").every(x=>/^(?:\d+ points(?:, approaching 50)?|\d+ made threes|\d+ rebounds|\d+ assists|40-point pace \(\d+ points\)|15-assist pace \(\d+ assists\)|20-rebound pace \(\d+ rebounds\)|triple-double watch \(\d+ PTS, \d+ REB, \d+ AST\)|\d+-point triple-double|triple-double|four double-digit categories|within two of a third double-digit category|(?:50|60|70)-point game (?:watch|imminent|high-confidence pursuit)|(?:10|15)-three game (?:watch|imminent)|20-assist game (?:watch|imminent)|30-rebound game (?:watch|imminent)|(?:triple|quadruple)-double watch)$/.test(x));
+ return parts.slice(1).join(": ").split(" · ").every(x=>/^(?:\d+ points(?:, approaching 50)?|\d+ made threes|\d+ rebounds|\d+ assists|40-point pace \(\d+ points\)|15-assist pace \(\d+ assists\)|20-rebound pace \(\d+ rebounds\)|(?:opportunity-adjusted )?triple-double watch \(\d+ PTS, \d+ REB, \d+ AST\)|\d+-point triple-double|triple-double|four double-digit categories|within two of a third double-digit category|(?:50|60|70)-point game (?:watch(?: \(\d+ points\))?|imminent|high-confidence pursuit)|(?:10|15)-three game (?:watch|imminent)|20-assist game (?:watch|imminent)|30-rebound game (?:watch|imminent)|(?:triple|quadruple)-double watch)$/.test(x));
 }
 function achievementContext(g){
  const reasons=g.reasons.filter(achievementReason);if(!reasons.length)return null;
@@ -615,7 +615,7 @@ function liveCard(g,first=false,rank=1){
  const c=node("article","panel"+(first?" live-leader":"")+(g.critical?" live-critical":"")+(watching===g.game_id?" live-selected":"")),title=cardHeader(g.paused?"Play Paused":g.critical?"Close Finish":first?"Top Live Game":"In Progress",g.score,"live"),row=node("div","match"),names=liveMatchup(g),score=node("div","score",g.score.toFixed(1));score.style.setProperty("--rating-color",ratingColor(g.score));score.setAttribute("aria-label","Live intensity "+g.score.toFixed(1)+" out of 100");score.append(node("small","","INTENSITY"));row.append(names,score);const rankLabel=node("span","live-rank","#"+rank);rankLabel.setAttribute("aria-label","Intensity rank "+rank);title.prepend(rankLabel);if(first&&heatChanges.get(g.game_id)?.rank>0)title.insertBefore(node("span","leader-change","NEW #1"),title.lastElementChild);c.append(title);c.append(row,heatMeter(g.score),liveClock(g));
  const explanation=ratingExplanationPanel(g);if(explanation)c.append(explanation);
  const signals=node("div","live-signals"),trend=heatTrend(g);if(trend)signals.append(trend);if(biggestMover?.id===g.game_id)signals.append(node("span","biggest-mover","↑ Biggest mover · +"+biggestMover.delta.toFixed(1)));if(signals.childElementCount)c.append(signals);const history=intensityHistory(g);if(history)c.append(history);const sustained=sustainedHeat(g);if(sustained&&!g.critical)c.append(sustained);
- const b=node("button","watch",watching===g.game_id?"Watching ✓":"I'm Watching This");b.setAttribute("aria-pressed",String(watching===g.game_id));b.addEventListener("click",()=>chooseGame(g.game_id));c.append(b);return c
+ const b=node("button","watch",watching===g.game_id?"Watching ✓":"I'm Watching This");b.setAttribute("aria-pressed",String(watching===g.game_id));b.addEventListener("click",()=>chooseGame(g.game_id));c.append(b);if(!g.paused)c.append(shareRecommendation(g,"live"));return c
 }
 function liveFreshnessLimit(s){
  // Longer freshness windows apply only to explicitly empty feeds, never actionable rankings.
@@ -744,7 +744,7 @@ async function refreshLive(){
 // Poll only while viewing Live. Cadence follows verified feed hints within fixed bounds.
 let lastLiveAttempt=0;
 function liveRefreshInterval(s){
- if(s?.model==="live-v0.5"&&s.next_poll_seconds===5)return 5000;
+ if(["live-v0.5","live-v0.6-player-floor"].includes(s?.model)&&s.next_poll_seconds===5)return 5000;
  if(s?.rankings?.length===0&&[60,300].includes(s.next_poll_seconds))return 60000;
  return 15000;
 }
