@@ -1,7 +1,7 @@
 name: Predictive outcome validation
 on:
   push:
-    branches: [research/predictive-outcomes]
+    branches: [research/predictive-outcomes, launch/consolidated-evaluation]
   workflow_dispatch:
 permissions:
   contents: read

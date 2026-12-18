@@ -676,16 +676,31 @@ let previousSwitchAlert=null,lastFocusChange=null;
 // A voluntary focus change starts a short standard-switch cooldown. Clutch upgrades remain eligible.
 const STANDARD_SWITCH_COOLDOWN_MS=60000;
 function standardSwitchCooling(now=Date.now()){return lastFocusChange!==null&&now-lastFocusChange<STANDARD_SWITCH_COOLDOWN_MS;}
+let playerTrendPrevious=new Map(),playerTrendChanges=new Map(),playerTrendSample=null;
 function renderPlayerBoard(){
  const list=el("player-board-list"),status=el("player-board-status"),s=liveSnapshot?.payload;
  const age=(Date.now()-Date.parse(liveSnapshot?.observed_at))/1000;
  const source=Array.isArray(s?.player_leaderboard)&&Number.isFinite(age)&&age>=-5&&age<=liveFreshnessLimit(s)?s.player_leaderboard:[];
  const rows=source.filter(p=>p&&typeof p.name==="string"&&typeof p.matchup==="string"&&typeof p.clock==="string"&&typeof p.reason==="string"&&Number.isFinite(p.score)&&p.score>=0&&p.score<=100&&Number.isFinite(p.observed_at)&&Date.now()/1000-p.observed_at>=-5&&Date.now()/1000-p.observed_at<=45&&[p.pts,p.reb,p.ast,p.stl,p.blk].every(v=>Number.isSafeInteger(v)&&v>=0)).sort((a,b)=>b.score-a.score).slice(0,25);
+ const stamp=Date.parse(liveSnapshot?.observed_at);
+ if(!rows.length){playerTrendPrevious.clear();playerTrendChanges.clear();playerTrendSample=null}
+ else if(Number.isFinite(stamp)&&(playerTrendSample===null||stamp>playerTrendSample)){
+  const next=new Map(),changes=new Map(),contiguous=playerTrendSample!==null&&stamp-playerTrendSample<=45000;
+  rows.forEach((p,i)=>{const key=p.game_id+":"+p.player_id,old=playerTrendPrevious.get(key);
+   next.set(key,{score:p.score,rank:i+1,observed:p.observed_at});
+   if(contiguous&&old&&p.observed_at>old.observed){changes.set(key,{rating:Math.round((p.score-old.score)*10)/10,rank:old.rank-i-1});}
+   else if(contiguous&&old&&p.observed_at===old.observed&&playerTrendChanges.has(key))changes.set(key,playerTrendChanges.get(key));
+  });
+  playerTrendPrevious=next;playerTrendChanges=changes;playerTrendSample=stamp;
+ }
  list.replaceChildren();status.textContent=rows.length?rows.length+" standout live players · experimental ratings":"Waiting for fresh standout player performances.";
  const node=(tag,cls,value)=>{const e=document.createElement(tag);e.className=cls;e.textContent=value;return e};
  rows.forEach((p,i)=>{const row=node("div","player-row",""),info=node("div","","");
  info.append(node("strong","",p.name),node("div","small",p.matchup+" · Q"+p.period+" · "+p.clock.replace(/^Q[1-4] +/,"")),node("div","",p.pts+" PTS · "+p.reb+" REB · "+p.ast+" AST"+(p.stl?" · "+p.stl+" STL":"")+(p.blk?" · "+p.blk+" BLK":"")),node("div","player-reason",p.reason));
- row.append(node("span","small",String(i+1)),info,node("span","player-rating",p.score.toFixed(1)));list.append(row)});
+ const trend=playerTrendChanges.get(p.game_id+":"+p.player_id),rating=node("div","player-rating",p.score.toFixed(1));
+ if(trend&&Math.abs(trend.rating)>=1){const label=node("div","small",(trend.rating>0?"↑ +":"↓ ")+trend.rating.toFixed(1));label.style.color=trend.rating>0?"#81d6a5":"#e6a19b";label.title="Rating change since previous distinct player observation";rating.append(label)}
+ if(trend&&trend.rank!==0)info.append(node("div","small",(trend.rank>0?"↑ Up ":"↓ Down ")+Math.abs(trend.rank)+" position"+(Math.abs(trend.rank)===1?"":"s")));
+ row.append(node("span","small",String(i+1)),info,rating);list.append(row)});
 }
 function renderLive(){
  renderPlayerBoard();
