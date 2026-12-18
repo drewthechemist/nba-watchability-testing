@@ -298,10 +298,10 @@ jobs:
                       expect(page.locator("#hot-zone .hot-zone-jump").first).to_have_attribute("data-hot-game","1")
                       expect(page.locator("#hot-zone .hot-zone-jump").nth(1)).to_have_attribute("data-hot-game","2")
                       expect(page.locator("#hot-zone .hot-zone-situation").first).to_contain_text("2-point game")
-                      expect(page.locator('#live-list [data-live-id="1"] .momentum-title')).to_have_text("Comeback Watch")
-                      expect(page.locator('#live-list [data-live-id="2"] .momentum-title')).to_have_text("Momentum Surge")
-                      expect(page.locator('#live-list [data-live-id="3"] .momentum-context')).to_have_count(0)
-                      expect(page.locator('#live-list [data-live-id="1"] .live-context')).not_to_contain_text("erased most")
+                      expect(page.locator('#live-list [data-live-id="1"] .live-explanations')).to_contain_text("BOS: erased most of a 14-point deficit")
+                      expect(page.locator('#live-list [data-live-id="2"] .live-explanations')).to_contain_text("LAL: 12–2 scoring surge")
+                      expect(page.locator('#live-list [data-live-id="3"] .live-explanations')).to_have_count(0)
+                      expect(page.locator('#live-list [data-live-id="1"] .explanation-item').filter(has_text="erased most")).to_have_count(1)
                       assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), ("overflow",width,"multi-game hot zone")
                       # Spotlight recognizes the collector's achievement grammar, not ordinary reasons.
                       page.evaluate("""() => {
@@ -313,27 +313,27 @@ jobs:
                         updateLiveCards(el("live-list"),rows);
                         window.spotlightFixture=game;
                       }""")
-                      expect(page.locator(".achievement-title")).to_have_text("Player Spotlight")
-                      expect(page.locator(".achievement-context p")).to_have_count(2)
-                      expect(page.locator(".achievement-context")).to_contain_text("Example Player: 60 points")
-                      expect(page.locator(".achievement-context")).to_contain_text("Another Player: 10 made threes")
-                      expect(page.locator(".achievement-context")).not_to_contain_text("defensive pressure")
-                      expect(page.locator(".momentum-title")).to_have_text("Momentum Surge")
-                      expect(page.locator(".live-context")).not_to_contain_text("Example Player")
-                      expect(page.locator(".sustained-heat")).to_have_count(0)
+                      expect(page.locator(".explanation-heading")).to_have_text("Why You Should Watch")
+                      expect(page.locator(".explanation-item")).to_have_count(3)
+                      expect(page.locator(".live-explanations")).to_contain_text("Example Player: 60 points")
+                      expect(page.locator(".live-explanations")).to_contain_text("Another Player: 10 made threes")
+                      expect(page.locator(".live-explanations")).not_to_contain_text("defensive pressure")
+                      expect(page.locator(".live-explanations")).to_contain_text("BOS: 12–2 scoring surge")
+                      expect(page.locator(".explanation-item").filter(has_text="Example Player")).to_have_count(1)
+                      expect(page.locator(".sustained-heat")).to_have_count(1)
                       assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), ("overflow",width,"player spotlight")
                       page.evaluate("""() => {
                         const game={...window.spotlightFixture,reasons:["Late fourth quarter","Example Player: 60 points"]};
                         updateLiveCards(el("live-list"),[game]);
                       }""")
-                      expect(page.locator(".momentum-context")).to_have_count(0)
-                      expect(page.locator(".achievement-context")).to_have_count(1)
-                      expect(page.locator(".sustained-heat")).to_have_count(0)
+                      expect(page.locator(".explanation-item").filter(has_text="scoring surge")).to_have_count(0)
+                      expect(page.locator(".explanation-item")).to_have_count(1)
+                      expect(page.locator(".sustained-heat")).to_have_count(1)
                       page.evaluate("""() => {
                         const game={...window.spotlightFixture,reasons:["Late fourth quarter","BOS: defensive pressure"]};
                         updateLiveCards(el("live-list"),[game]);
                       }""")
-                      expect(page.locator(".achievement-context")).to_have_count(0)
+                      expect(page.locator(".live-explanations")).to_have_count(0)
                       expect(page.locator(".sustained-heat")).to_have_count(1)
                       # Sustained Heat is earned by observations, not render count or wall-clock timers.
                       page.evaluate("""() => {
