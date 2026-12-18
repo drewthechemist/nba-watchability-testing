@@ -12,3 +12,4 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: python3 scripts/test_predictive_outcomes.py
+      - run: python3 scripts/test_reconcile_predictive_snapshot.py
