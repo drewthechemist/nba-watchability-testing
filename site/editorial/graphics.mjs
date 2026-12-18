@@ -16,7 +16,7 @@ export async function renderGraphic(g,doc=document){
  const scoreColor=s=>s>=90?orange:s>=80?"#ffad42":s>=70?"#e5c27b":"#c4cad5";
  try{const logo=new Image();logo.src="/brand-header.svg";await logo.decode();c.drawImage(logo,76,45,575,100)}catch{text("HOOPTENSITY",76,116,52,orange,900)}
  text(g.title,76,222,58,orange,900);
- text(g.date||g.subtitle||g.matchup||"",76,278,34,muted,600);
+ text(g.date||g.subtitle||g.matchup||"",76,278,40,muted,750);
  line(315);
  if(g.type==="rankings"){
   if(!Array.isArray(g.rows)||g.rows.length<1||g.rows.length>5)throw Error("Invalid rankings");
@@ -27,16 +27,17 @@ export async function renderGraphic(g,doc=document){
    if(i===0){c.fillStyle="#352b29";c.fillRect(76,y-57,928,90);c.fillStyle=orange;c.fillRect(76,y-57,6,90)}
    text(String(i+1).padStart(2,"0"),100,y,34,orange,900,60);
    text(r.matchup,180,y,46,white,850,590);
-   text(r.time,180,y+32,23,muted,600,590);
+   text(r.time,180,y+32,27,muted,600,590);
    text(r.score.toFixed(1),975,y,50,scoreColor(r.score),900,200,"right");
   });
  }else{
   if(!Number.isFinite(g.score)||g.score<0||g.score>100)throw Error("Invalid rating");
   const isMilestone=g.type==="milestone",isFeatured=g.type==="featured";
-  text(isMilestone?g.matchup:g.matchup,76,388,52,white,850);
+  text(g.matchup,76,388,52,white,850);
   text(g.clock||"",76,440,29,muted,600);
   text(isFeatured?g.score.toFixed(1):g.headline,76,620,isFeatured?180:130,isFeatured?scoreColor(g.score):white,900);
-  text(isFeatured?"PREGAME INTENSITY":g.statline||g.detail||"",76,691,36,muted,750);
+  if(isFeatured)text("/100",780,620,48,muted,700,220);
+  text(isFeatured?"PREGAME INTENSITY":g.statline||"",76,691,36,muted,750);
   text(isFeatured?g.headline:g.detail,76,764,36,white,700);
   if(isFeatured&&g.detail!==g.headline)text(g.detail,76,820,30,muted,650);
   if(!isFeatured)text("INTENSITY "+g.score.toFixed(1)+"/100",76,842,40,scoreColor(g.score),850);
