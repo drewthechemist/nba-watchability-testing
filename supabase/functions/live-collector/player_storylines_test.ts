@@ -23,7 +23,7 @@ Deno.test("ordinary, stale, future, mismatched and malformed observations do not
  eq(playerStorylines(row,history(row,player(8,3,2)),110),[]);
  eq(playerStorylines(row,history(row,player(11,6,10)),131),[]);
  eq(playerStorylines(row,history(row,player(11,6,10),111),110),[]);
- eq(playerStorylines({...row,home_score:56},history(row,player(11,6,10)),110),[]);
+ eq(playerStorylines({...row,home_score:54},history(row,player(11,6,10)),110),[]);
  eq(playerStorylines(row,history(row,player(11,6,10,5)),110),[]);
 });
 
@@ -61,4 +61,17 @@ Deno.test("player floors independently elevate compelling performances without s
  const mixed=combinedRankings([r],[momentum],history(r,player(32,7,12)),{},110,false,true)[0];
  eq(mixed.score,55);
  eq(mixed.explanations.find(x=>x.category==="achievement")?.effective_points,22);
+});
+
+Deno.test("verified player pursuit survives ordinary score-feed advances without oscillation",()=>{
+ const r={...row,period:3,clock:"Q3 3:54",paused:false,home_score:82,away_score:76,score:62};
+ const h=history(r,player(15,8,10));
+ const rate=(base:Row,now=110)=>combinedRankings([base],[],h,{},now,false,true)[0];
+ eq(rate(r).score,75);
+ eq(rate({...r,home_score:84}).score,75);
+ eq(rate({...r,home_score:84,away_score:79}).score,75);
+ eq(rate({...r,home_score:81}).score,62);
+ eq(rate({...r,home_score:95}).score,62);
+ eq(rate({...r,period:4}).score,62);
+ eq(rate(r,131).score,62);
 });
