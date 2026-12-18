@@ -1,0 +1,17 @@
+name: Player leaderboard validation
+on:
+  push:
+    branches: [launch/player-leaderboard]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - run: deno test supabase/functions/live-collector/player_leaderboard_test.ts
