@@ -1,0 +1,14 @@
+name: Elo V2 research
+on:
+  push:
+    branches: [research/elo-v2]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/test_elo_v2.py
