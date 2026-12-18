@@ -9,10 +9,10 @@ try {
   const {renderGraphic}=await import('/editorial/graphics.mjs');
   const fixtures=[
    ['rankings',{type:'rankings',title:'TOP 5 TO WATCH',date:'2026-12-18',rows:['LAL @ MIN','NYK @ WAS','OKC @ CHA','GSW @ TOR','HOU @ MEM'].map((matchup,i)=>({matchup,score:79.3-i*2.7,time:'8:00 PM ET'}))}],
-   ['featured',{type:'featured',title:'GAME OF THE NIGHT',date:'2026-12-18',matchup:'LAL @ MIN',clock:'8:00 PM ET',score:79.3,headline:'Projected close matchup',detail:'Injury report: Luka Doncic: questionable'}],
-   ['watch',{type:'milestone',title:'MILESTONE WATCH',subtitle:'Example Player With An Exceptionally Long Name',matchup:'DAL @ PHI',clock:'Q4 7:24',score:92.1,headline:'46 POINTS',statline:'46 PTS · 8 REB · 6 AST',detail:'4 more for 50 points'}],
-   ['achieved',{type:'milestone',title:'MILESTONE ACHIEVED',subtitle:'Example Player',matchup:'DAL @ PHI',clock:'Q4 2:10',score:97.8,headline:'QUADRUPLE-DOUBLE',statline:'25 PTS · 12 REB · 11 AST · 10 STL · 10 BLK',detail:'Milestone reached'}],
-   ['heating',{type:'heating',title:'HEATING UP',matchup:'DAL @ PHI',clock:'Q4 2:15',score:94.2,headline:'104 – 102',detail:'One-possession game'}]
+   ['featured',{type:'featured',title:'GAME OF THE NIGHT',date:'2026-12-18',matchup:'LAL @ MIN',clock:'8:00 PM ET',score:79.3,headline:'Projected Close Matchup',detail:'Injury Report: Luka Doncic: Questionable'}],
+   ['watch',{type:'milestone',title:'MILESTONE WATCH',subtitle:'Example Player With An Exceptionally Long Name',matchup:'DAL @ PHI',clock:'Q4 7:24',score:92.1,headline:'46 POINTS',statline:'46 PTS · 8 REB · 6 AST',detail:'4 More for 50 Points'}],
+   ['achieved',{type:'milestone',title:'MILESTONE ACHIEVED',subtitle:'Example Player',matchup:'DAL @ PHI',clock:'Q4 2:10',score:97.8,headline:'QUADRUPLE-DOUBLE',statline:'25 PTS · 12 REB · 11 AST · 10 STL · 10 BLK',detail:'Milestone Reached'}],
+   ['heating',{type:'heating',title:'HEATING UP',matchup:'DAL @ PHI',clock:'Q4 2:15',score:94.2,headline:'104 – 102',detail:'One-Possession Game'}]
   ];
   const out=[];
   for(const [name,g] of fixtures){
