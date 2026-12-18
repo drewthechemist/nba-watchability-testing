@@ -24,6 +24,13 @@ if __name__=="__main__":
     games=[];coverage=[]
     for year in (2024,2025,2026):
         rows,audit=load(year);games.extend(rows);coverage.append(audit)
+    from elo_pregame_challenger import prior_ratings
+    import hashlib
+    manifests=[json.loads(pathlib.Path(f"historical-input/manifest-{year}.json").read_text()) for year in (2024,2025,2026)]
+    prior=prior_ratings(games,2027)
+    seed=dict(model="elo-v2b",season=2027,ratings=prior,coverage=coverage,archive_sha256={str(m["season"]):m["sha256"] for m in manifests})
+    pathlib.Path("elo-seed.json").write_text(json.dumps(seed,sort_keys=True,allow_nan=False))
+    print("ELO_SEED="+json.dumps(seed,sort_keys=True,allow_nan=False),flush=True)
     report=dict(coverage=coverage,metrics=evaluate(games),limitations="Regular season archive only; fixed exploratory policies; no injuries, rest or market data. 2024 warmup, 2025 comparison, 2026 holdout.")
     pathlib.Path("elo-results.json").write_text(json.dumps(report,indent=2))
     print(json.dumps(report,indent=2))
