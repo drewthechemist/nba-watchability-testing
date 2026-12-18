@@ -3,8 +3,9 @@
 import type {Row} from "./momentum.ts";
 import type {History} from "./player_collection.ts";
 export function playerStorylineCandidates(row:Row,history:History,now:number):{priority:number;text:string;floor:number}[]{
+ // Independent feeds need not arrive simultaneously. Accept bounded, forward-only score lag; never future or stale data.
  const c=history?.[String(row.game_id)]?.current;
- if(!c||c.game_id!==row.game_id||c.period!==row.period||c.home_score!==row.home_score||c.away_score!==row.away_score||!Number.isFinite(c.observed_at)||now<c.observed_at||now-c.observed_at>30||!Array.isArray(c.players))return [];
+ if(!c||c.game_id!==row.game_id||c.period!==row.period||!Number.isSafeInteger(c.home_score)||!Number.isSafeInteger(c.away_score)||c.home_score<0||c.away_score<0||c.home_score>row.home_score||c.away_score>row.away_score||(row.home_score-c.home_score)+(row.away_score-c.away_score)>12||!Number.isFinite(c.observed_at)||now<c.observed_at||now-c.observed_at>30||!Array.isArray(c.players))return [];
  if(new Set(c.players.map(p=>p.player_id)).size!==c.players.length)return [];
  const raw=row.clock.replace(/^Q[1-4] +/i,"").trim();
  const m=raw.match(/^(\d{0,2}):(\d{2}(?:\.\d+)?)$/)||raw.match(/^PT(?:(\d+)M)?(\d+(?:\.\d+)?)S$/);
