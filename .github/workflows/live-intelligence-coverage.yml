@@ -1,30 +1,56 @@
 name: Live intelligence coverage validation
 on:
   push:
-    branches: [live-intelligence-coverage, developing-intelligence-v2, observed-standout-v3, player-intensity-v1, fix/player-feed-stability, launch/50-point-watch-only, launch/50-point-watch-stable, launch/slate-milestone-utility, launch/editorial-batch, launch/editorial-creative]
+    branches: [live-intelligence-coverage, developing-intelligence-v2, observed-standout-v3, player-intensity-v1, fix/player-feed-stability, launch/50-point-watch-only, launch/50-point-watch-stable, launch/slate-milestone-utility, launch/editorial-batch, launch/editorial-creative, launch/editorial-integration]
+  workflow_dispatch:
+concurrency:
+  group: live-validation-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
   regression:
     runs-on: ubuntu-24.04
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Determine whether graphics changed
+        id: graphics
+        env:
+          BEFORE: ${{ github.event.before }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          if [ "$EVENT" = workflow_dispatch ] || ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            echo 'changed=true' >> "$GITHUB_OUTPUT"
+          elif git diff --quiet "$BEFORE" HEAD -- site/editorial/ site/brand-header.svg scripts/editorial_graphics_browser_test.mjs; then
+            echo 'changed=false' >> "$GITHUB_OUTPUT"
+          else
+            echo 'changed=true' >> "$GITHUB_OUTPUT"
+          fi
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
-      - run: deno test supabase/functions/live-collector/player_storylines_test.ts supabase/functions/live-collector/release_regression_test.ts supabase/functions/live-collector/editorial_events_test.ts supabase/editorial-batch/pregame_drafts_test.ts
+      - run: deno test --allow-env=SUPABASE_URL,SUPABASE_ANON_KEY,SUPABASE_SERVICE_ROLE_KEY supabase/functions/live-collector/player_storylines_test.ts supabase/functions/live-collector/release_regression_test.ts supabase/functions/live-collector/editorial_events_test.ts supabase/editorial-batch/pregame_drafts_test.ts scripts/editorial_pipeline_test.ts scripts/editorial_publication_test.ts
       - run: node scripts/meaningful_live_reasons_test.mjs
+      - run: node scripts/editorial_engagement_test.mjs
 
       - run: node -e 'const fs=require("fs");new Function(fs.readFileSync("site/index.html","utf8").split("<script>")[1].split("</script>")[0])'
       - run: deno check supabase/editorial-batch/workspace.ts
       - run: node --input-type=module -e 'import fs from "node:fs"; import vm from "node:vm"; new vm.Script("(async()=>{"+fs.readFileSync("site/editorial/index.html","utf8").split("<script type=\"module\">")[1].split("</script>")[0]+"})()")'
-      - run: npm install --no-save --package-lock=false playwright@1.58.2
-      - run: npx playwright install --with-deps chromium
-      - run: |
+      - if: steps.graphics.outputs.changed == 'true'
+        run: npm install --no-save --package-lock=false playwright@1.58.2
+      - if: steps.graphics.outputs.changed == 'true'
+        run: npx playwright install --with-deps chromium
+      - if: steps.graphics.outputs.changed == 'true'
+        run: |
           python3 -m http.server 8765 --directory site > /tmp/hoop-http.log 2>&1 &
           for i in {1..20}; do curl -fsS http://127.0.0.1:8765/editorial/ >/dev/null && break; sleep 1; done
           node scripts/editorial_graphics_browser_test.mjs
-      - uses: actions/upload-artifact@v4
+      - if: steps.graphics.outputs.changed == 'true'
+        uses: actions/upload-artifact@v4
         with:
           name: editorial-graphic-previews
           path: graphic-previews/
+          retention-days: 7
