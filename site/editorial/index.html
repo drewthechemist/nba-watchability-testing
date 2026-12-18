@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Hooptensity | Editorial</title>
+<style>
+:root{color-scheme:dark;font:15px system-ui;background:#101116;color:#f4f4f6}*{box-sizing:border-box}body{margin:0}main{max-width:1050px;margin:auto;padding:24px}header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}h1{font-size:28px;margin:6px 0}h2{font-size:19px}small,.muted{color:#aaaebd}button,input,textarea,select{font:inherit;border:1px solid #444854;background:#20232b;color:inherit;border-radius:8px;padding:10px}button{cursor:pointer}button:disabled{opacity:.5;cursor:default}button.primary{background:#ff783d;color:#18110c;border-color:#ff783d;font-weight:700}section,article{background:#191b22;border:1px solid #333641;border-radius:12px;padding:16px;margin:12px 0}form,.toolbar,.actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}input{min-width:0;flex:1}textarea{width:100%;resize:vertical;min-height:145px;margin:10px 0;line-height:1.5}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:12px}.grid article{margin:0}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit}.tag{color:#ffac80;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.08em}[hidden]{display:none!important}a{color:#ffac80}
+</style></head><body><main><header><div><small>HOOPTENSITY / PRIVATE</small><h1>Editorial desk</h1><p class="muted">Review the signal. Publish manually.</p></div><button id="signout" hidden>Sign out</button></header>
+<section id="login"><h2>Editor sign in</h2><form id="loginForm"><input id="email" type="email" placeholder="Email" required autocomplete="username"><input id="password" type="password" placeholder="Password" required autocomplete="current-password"><button class="primary">Sign in</button></form><p class="muted">Access requires an approved editor account.</p></section>
+<p id="status" role="status" aria-live="polite"></p>
+<div id="workspace" hidden><section class="toolbar"><label>Content <select id="filter"><option value="all">All drafts</option><option value="pregame">Pregame</option><option value="watch">Milestone watch</option><option value="achieved">Milestone achieved</option><option value="heating">Heating up</option></select></label><button id="refresh">Refresh</button><small id="updated"></small></section><h2>Ready to review <span id="count"></span></h2><div id="drafts" class="grid"></div><h2>Published history</h2><div id="history"></div></div></main>
+<script type="module">
+const $=id=>document.getElementById(id);
+let session=null,data={drafts:[],published:[]},busy=false;
+const edits=new Map();
+const labels={pregame:"Pregame",watch:"Milestone watch",achieved:"Milestone achieved",heating:"Heating up"};
+// Build-time public config only. Never place service credentials here.
+const config=await fetch("./editorial-config.json",{cache:"no-store"}).then(r=>r.ok?r.json():null).catch(()=>null);
+const status=t=>{$("status").textContent=t};
+function node(tag,text){const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e}
+function clear(){session=null;edits.clear();data={drafts:[],published:[]};$("drafts").replaceChildren();$("history").replaceChildren();$("workspace").hidden=true;$("signout").hidden=true;$("login").hidden=false}
+async function request(method="GET",body){if(!session)throw Error("Sign in required");const r=await fetch(config.url+"/functions/v1/editorial-workspace",{method,headers:{apikey:config.anonKey,Authorization:"Bearer "+session.access_token,"Content-Type":"application/json"},...(body?{body:JSON.stringify(body)}:{})});if(r.status===401||r.status===403){clear();throw Error("Session expired or editor access not approved")}if(!r.ok)throw Error(r.status===409?"Already recorded; refresh the queue":"Workspace request failed");return r.json()}
+function render(){
+ const list=data.drafts.filter(d=>$("filter").value==="all"||d.kind===$("filter").value);
+ $("count").textContent="("+list.length+")";$("drafts").replaceChildren();$("history").replaceChildren();
+ if(!list.length)$("drafts").append(node("p","No eligible drafts right now."));
+ for(const d of list){
+  const card=node("article"),tag=node("span",labels[d.kind]||d.kind);tag.className="tag";
+  const area=node("textarea");area.value=edits.get(d.id)??d.text;area.maxLength=600;area.setAttribute("aria-label","Editable draft");area.oninput=()=>edits.set(d.id,area.value);
+  const actions=node("div");actions.className="actions";const copy=node("button","Copy draft"),record=node("button","Mark published");copy.className="primary";
+  copy.onclick=async()=>{try{await navigator.clipboard.writeText(area.value);status("Draft copied. Nothing has been posted.")}catch{area.select();status("Select and copy the draft manually.")}};
+  record.onclick=async()=>{if(!confirm("Have you already published this exact text manually?"))return;record.disabled=true;try{await request("POST",{action:"record_publication",id:d.id,text:area.value,confirmed:true});edits.delete(d.id);await refresh();status("Publication recorded.")}catch(e){status(e.message)}finally{record.disabled=false}};
+  actions.append(copy,record);card.append(tag,area,actions);$("drafts").append(card);
+ }
+ if(!data.published.length)$("history").append(node("p","No publications recorded."));
+ for(const p of data.published){const card=node("article");card.append(node("small",new Date(p.published_at).toLocaleString()),node("pre",p.body));$("history").append(card)}
+}
+async function refresh(){if(busy||!session)return;busy=true;try{data=await request();$("updated").textContent="Updated "+new Date(data.updated_at).toLocaleTimeString();render();status("")}catch(e){status(e.message)}finally{busy=false}}
+$("loginForm").onsubmit=async e=>{e.preventDefault();if(!config?.url||!config?.anonKey){status("Editorial configuration not installed.");return}try{const r=await fetch(config.url+"/auth/v1/token?grant_type=password",{method:"POST",headers:{apikey:config.anonKey,"Content-Type":"application/json"},body:JSON.stringify({email:$("email").value,password:$("password").value})});$("password").value="";if(!r.ok)throw Error("Sign in failed");session=await r.json();$("login").hidden=true;$("workspace").hidden=false;$("signout").hidden=false;await refresh()}catch(e){clear();status(e.message)}};
+$("signout").onclick=async()=>{const token=session?.access_token;clear();status("Signed out.");if(token)await fetch(config.url+"/auth/v1/logout",{method:"POST",headers:{apikey:config.anonKey,Authorization:"Bearer "+token}}).catch(()=>{})};
+$("refresh").onclick=refresh;$("filter").onchange=render;
+setInterval(()=>{if(session&&!document.hidden&&document.activeElement?.tagName!=="TEXTAREA")refresh()},15000);
+</script></body></html>
