@@ -1,7 +1,7 @@
 name: Live intelligence coverage validation
 on:
   push:
-    branches: [live-intelligence-coverage, developing-intelligence-v2, observed-standout-v3, player-intensity-v1, fix/player-feed-stability, launch/50-point-watch-only, launch/50-point-watch-stable]
+    branches: [live-intelligence-coverage, developing-intelligence-v2, observed-standout-v3, player-intensity-v1, fix/player-feed-stability, launch/50-point-watch-only, launch/50-point-watch-stable, launch/slate-milestone-utility]
 permissions:
   contents: read
 jobs:
@@ -14,3 +14,5 @@ jobs:
           deno-version: v2.x
       - run: deno test supabase/functions/live-collector/player_storylines_test.ts supabase/functions/live-collector/release_regression_test.ts
       - run: node scripts/meaningful_live_reasons_test.mjs
+
+      - run: node -e 'const fs=require("fs");new Function(fs.readFileSync("site/index.html","utf8").split("<script>")[1].split("</script>")[0])'
