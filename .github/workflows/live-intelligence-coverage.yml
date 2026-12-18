@@ -1,7 +1,7 @@
 name: Live intelligence coverage validation
 on:
   push:
-    branches: [live-intelligence-coverage, developing-intelligence-v2, observed-standout-v3, player-intensity-v1, fix/player-feed-stability, launch/50-point-watch-only, launch/50-point-watch-stable, launch/slate-milestone-utility, launch/editorial-batch]
+    branches: [live-intelligence-coverage, developing-intelligence-v2, observed-standout-v3, player-intensity-v1, fix/player-feed-stability, launch/50-point-watch-only, launch/50-point-watch-stable, launch/slate-milestone-utility, launch/editorial-batch, launch/editorial-creative]
 permissions:
   contents: read
 jobs:
@@ -18,3 +18,13 @@ jobs:
       - run: node -e 'const fs=require("fs");new Function(fs.readFileSync("site/index.html","utf8").split("<script>")[1].split("</script>")[0])'
       - run: deno check supabase/editorial-batch/workspace.ts
       - run: node --input-type=module -e 'import fs from "node:fs"; import vm from "node:vm"; new vm.Script("(async()=>{"+fs.readFileSync("site/editorial/index.html","utf8").split("<script type=\"module\">")[1].split("</script>")[0]+"})()")'
+      - run: npm install --no-save --package-lock=false playwright@1.58.2
+      - run: npx playwright install --with-deps chromium
+      - run: |
+          python3 -m http.server 8765 --directory site > /tmp/hoop-http.log 2>&1 &
+          for i in {1..20}; do curl -fsS http://127.0.0.1:8765/editorial/ >/dev/null && break; sleep 1; done
+          node scripts/editorial_graphics_browser_test.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: editorial-graphic-previews
+          path: graphic-previews/
