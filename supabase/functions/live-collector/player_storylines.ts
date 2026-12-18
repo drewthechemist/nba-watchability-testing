@@ -23,7 +23,11 @@ export function playerStorylineCandidates(row:Row,history:History,now:number):{p
    if(elapsed>=12&&p.ast>=8&&p.ast<15&&p.ast/elapsed*48>=17)add(65,"15-assist pace ("+p.ast+" assists)");
    if(elapsed>=12&&p.reb>=10&&p.reb<20&&p.reb/elapsed*48>=22)add(65,"20-rebound pace ("+p.reb+" rebounds)");
   }
-  if(p.pts>=40)add(p.pts>=60?100:p.pts>=50?95:80,p.pts+" points",p.pts>=70?98:p.pts>=60?96:p.pts>=50?90:72);
+  if(p.pts>=40){
+   const margin=Math.abs(row.home_score-row.away_score);
+   const fortyFloor=remaining===null?0:row.period>=4&&remaining<=3&&margin>=20?45:row.period>=4&&margin<=6?78:row.period<=3?75:72;
+   add(p.pts>=60?100:p.pts>=50?95:80,p.pts+" points",p.pts>=70?98:p.pts>=60?96:p.pts>=50?90:fortyFloor);
+  }
   if(p.fg3m>=8)add(p.fg3m>=10?90:78,p.fg3m+" made threes");
   if(p.reb>=20)add(85,p.reb+" rebounds");
   if(p.ast>=15)add(85,p.ast+" assists");
