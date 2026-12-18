@@ -1,0 +1,29 @@
+name: Player leaderboard validation
+on:
+  push:
+    branches: [launch/player-leaderboard]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - run: deno test supabase/functions/live-collector/player_leaderboard_test.ts
+      - run: deno check supabase/functions/live-collector/index.ts
+      - run: deno test supabase/functions/live-collector/collector.test.ts supabase/functions/live-collector/player_storylines_test.ts supabase/functions/live-collector/release_regression_test.ts
+      - name: Validate frontend syntax
+        run: |
+          python3 -c 'from pathlib import Path; s=Path("site/index.html").read_text(); Path("/tmp/hoop-player-ui.js").write_text(s.split("<script>")[1].split("</script>")[0])'
+          node --check /tmp/hoop-player-ui.js
+      - run: npm install --no-save --package-lock=false playwright@1.58.2
+      - run: npx playwright install --with-deps chromium
+      - run: |
+          python3 -m http.server 8765 --directory site >/tmp/hoop-http.log 2>&1 &
+          for i in {1..20}; do curl -fsS http://127.0.0.1:8765/ >/dev/null && break; sleep 1; done
+          node scripts/player_leaderboard_browser_test.mjs
