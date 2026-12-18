@@ -1,4 +1,4 @@
-import {playerLeaderboard} from "./player_leaderboard.ts";
+import {playerLeaderboard,milestonePursuits} from "./player_leaderboard.ts";
 import type {Row} from "./momentum.ts";
 import type {History} from "./player_collection.ts";
 const row=(id:number,period:number,clock:string):Row=>({game_id:id,matchup:"BOS @ NYK",period,clock,score:70,home_score:period===1?30:110,away_score:period===1?28:108,paused:false,critical:false,reasons:[]});
@@ -12,4 +12,14 @@ Deno.test("early scoring can outrank late scoring, and stale or malformed rows f
  if(playerLeaderboard([{...a,paused:true}],h,110).length)throw Error("paused");
  if(playerLeaderboard([{...a,home_score:31}],h,110).length)throw Error("mismatch");
  if(playerLeaderboard([{...a,clock:"Q1 11:00"}],h,110).length)throw Error("small sample");
+});
+
+Deno.test("milestone pursuit reports observed gaps, never probability or rating uplift",()=>{
+ const p={pts:46,reb:10,ast:9,stl:0,blk:0,fg3m:6};
+ const out=milestonePursuits(p,39,9,4);
+ if(!out.some(x=>x.label==="50 points"&&x.needed===4)||!out.some(x=>x.label==="Triple-double"&&x.needed===1&&x.unit==="assists"))throw Error(JSON.stringify(out));
+ for(const args of [[39,9,20],[39,.5,4],[12,36,4]])if(milestonePursuits(p,args[0],args[1],args[2]).length)throw Error("ineligible pursuit");
+ const r=row(1,4,"Q4 9:00"),h:History={"1":sample(r,46)};
+ const a=playerLeaderboard([r],h,110)[0];if(!a.pursuits.some(x=>x.target===50))throw Error("missing player pursuit");
+ if(playerLeaderboard([r],h,131).length)throw Error("stale pursuit");
 });
