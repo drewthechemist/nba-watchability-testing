@@ -1,3 +1,4 @@
+import {runPredictiveShadow} from "./predictive_shadow_runner.ts";
 import {editorialEvents} from "./editorial_events.ts";
 import { momentum, type History } from "./momentum.ts";
 import {combinedRankings} from "./combined_rankings.ts";
@@ -107,11 +108,13 @@ if(import.meta.main)Deno.serve(async(req)=>{
   const m=momentum(s.payload.rankings.filter(r=>!r.paused),context.history as History,observed.getTime()/1000,clock);
   let payload=context.enabled===true?{...s.payload,model:"live-v0.3",rankings:[...m.rankings,...s.payload.rankings.filter(r=>r.paused)].sort((a,b)=>b.score-a.score||a.game_id-b.game_id)}:s.payload;
   let editorial:ReturnType<typeof editorialEvents>=[];
+  let shadowPlayers:import("./player_collection.ts").History={};
   // Optional data cannot interrupt the base score feed.
   if(context.profile==="goat"){
    const [players,plays]=await Promise.allSettled([rpc("hoop_player_history_read",{}),rpc("hoop_play_history_read",{})]);
    const safe=(r:PromiseSettledResult<any>)=>r.status==="fulfilled"&&r.value&&typeof r.value==="object"&&!Array.isArray(r.value)?r.value:{};
    try{payload={...s.payload,model:"live-v0.6-player-floor",rankings:combinedRankings(s.payload.rankings,context.enabled===true?m.rankings:[],safe(players),safe(plays),Date.now()/1000,true,true)};}catch{/* preserve base score feed */}
+   shadowPlayers=safe(players);
    try{editorial=editorialEvents(payload.rankings,safe(players),Date.now()/1000);}catch{/* editorial is optional */}
   }
   if(s.payload.rankings.some(r=>r.paused)){
@@ -122,6 +125,7 @@ if(import.meta.main)Deno.serve(async(req)=>{
   const identity=j.data.filter((g:any)=>active(g)&&Number.isSafeInteger(g.id)&&typeof g.date==="string"&&Number.isSafeInteger(g.home_team?.id)&&Number.isSafeInteger(g.visitor_team?.id)&&Number.isSafeInteger(g.period)&&Number.isSafeInteger(g.home_team_score)&&Number.isSafeInteger(g.visitor_team_score)).map((g:any)=>({id:g.id,date:g.date,period:g.period,home_team:{id:g.home_team.id},visitor_team:{id:g.visitor_team.id},home_team_score:g.home_team_score,visitor_team_score:g.visitor_team_score}));
   if(await rpc("hoop_finish_v3",{p_token:token,p_observed:observed.toISOString(),p_payload:payload,p_delay:s.delay,p_ok:true,p_history:m.history,p_identity:identity})!==true)return response(409,{error:"lease expired"});
   if(editorial.length){try{await rpc("hoop_editorial_ingest",{p_observed:observed.toISOString(),p_events:editorial});}catch{console.warn("editorial ingest unavailable");}}
+  if(context.profile==="goat"&&s.payload.rankings.length&&Object.keys(shadowPlayers).length){try{await runPredictiveShadow(s.payload.rankings,shadowPlayers,rpc,()=>Date.now()/1000);}catch{console.warn("predictive shadow unavailable");}}
   return response(200,{status:"published",count:s.payload.rankings.length});
  }catch{
   try{await rpc("hoop_finish_v3",{p_token:token,p_observed:new Date().toISOString(),p_payload:null,p_delay:60,p_ok:false,p_history:{},p_identity:[]});}catch{/* lease expires */}
