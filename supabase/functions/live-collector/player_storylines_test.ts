@@ -90,3 +90,16 @@ Deno.test("public 50-point watch is descriptive, fresh, score-neutral and indepe
  eq(out(true,110,{...r,paused:true}).reasons.includes(label),false);
  eq(out(true).reasons.some(x=>/high-confidence pursuit|game imminent/.test(x)),false);
 });
+
+
+Deno.test("expanded opportunity alerts remain score neutral and fail closed on missing minutes",()=>{
+ const r={...row,period:3,clock:"Q3 6:00",paused:false,home_score:85,away_score:80,score:60};
+ const h=history(r,{...player(46,8,10),minutes_played:24} as ReturnType<typeof player>);
+ const a=combinedRankings([r],[],h,{},110,true,true)[0],b=combinedRankings([r],[],h,{},110,false,true)[0];
+ eq(a.score,b.score);
+ eq(a.reasons.some(x=>x.includes("60-point game watch")),true);
+ eq(a.reasons.some(x=>x.includes("opportunity-adjusted triple-double watch")),true);
+ eq(combinedRankings([r],[],h,{},131,true,true)[0].reasons.some(x=>x.includes("opportunity-adjusted")),false);
+ const noMinutes=history(r,player(46,8,10));
+ eq(combinedRankings([r],[],noMinutes,{},110,true,true)[0].reasons.some(x=>x.includes("opportunity-adjusted")),false);
+});
