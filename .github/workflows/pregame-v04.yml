@@ -247,6 +247,7 @@ jobs:
               if game["id"] in completed_ids:
                   for side in ("home_team","visitor_team"):
                       recent_games[game[side]["id"]].append(game["id"])
+          elo_availability_recent={tid:ids[-20:] for tid,ids in recent_games.items()}
           recent_games={tid:ids[-10:] for tid,ids in recent_games.items()}
           appearances=defaultdict(set)
           player=defaultdict(list); possessions=defaultdict(lambda:[0,0,0,0,0])
@@ -342,6 +343,13 @@ jobs:
                       slate[-1]["elo_v2b"]=elo_v2_challenger({"components":factors},elo_v2_ratings,canonical(g["home_team"]["abbreviation"]),canonical(g["visitor_team"]["abbreviation"]))
                   except Exception as exc:
                       print(json.dumps({"elo_v2_game_error":g["id"],"error":type(exc).__name__}),flush=True)
+              if "elo_v2b" in slate[-1]:
+                  try:
+                      from elo_availability_challenger import evaluate as elo_v2d_evaluate
+                      candidate=elo_v2d_evaluate({"components":factors},elo_v2_ratings,g["id"],canonical(g["home_team"]["abbreviation"]),canonical(g["visitor_team"]["abbreviation"]),(h,a),tip,datetime.now(ZoneInfo("America/New_York")),official_records,official_published,stars,elo_availability_recent,appearances)
+                      if candidate is not None:slate[-1]["elo_v2d"]=candidate
+                  except Exception as exc:
+                      print(json.dumps({"elo_v2d_game_error":g["id"],"error":type(exc).__name__}),flush=True)
               if attribution is not None:
                   injury_baselines[g['id']]=make_baseline(slate[-1],factors,top,scoring_model)
           report={"season":season,"date":str(today),"season_games":len(games),"completed_games_before_today":sum(map(len,hist.values()))//2,"standings_teams":len(teams),"active_players":len(roster),"injury_records":len(injuries),"player_stat_rows":len(stats),"player_cache":cache_report,"teams_with_pace_proxy":len(pace),"odds_audit":audits,"rankings":sorted(slate,key=lambda x:-x["score"])}
@@ -355,6 +363,9 @@ jobs:
           if frozen and all("elo_v2b" in x for x in frozen) and snapshot["complete_remaining_slate"]:
               (output/"elo-v2b-shadow.json").write_text(json.dumps({"model":"elo-v2b","captured_at":captured.isoformat(),"date":str(today),"predictions":[{"game_id":x["game_id"],"matchup":x["matchup"],"tipoff":x["tipoff"],"baseline_score":x["score"],"baseline_balance":x["components"]["competitive"],**x["elo_v2b"]} for x in frozen]},allow_nan=False,indent=2))
 
+          if frozen and all("elo_v2b" in x for x in frozen) and snapshot["complete_remaining_slate"]:
+              paired=[{"game_id":x["game_id"],"matchup":x["matchup"],"tipoff":x["tipoff"],"baseline":x["elo_v2b"],"candidate":x.get("elo_v2d")} for x in frozen]
+              (output/"elo-v2d-shadow.json").write_text(json.dumps({"model":"elo-v2d-experimental","captured_at":captured.isoformat(),"date":str(today),"eligible_games":sum(x["candidate"] is not None for x in paired),"predictions":paired},allow_nan=False,indent=2))
           if operating_plan is not None:
               (output/"operating-plan.json").write_text(json.dumps(operating_plan,indent=2))
           # Internal derived game outcomes for later evaluation, with no player records.
