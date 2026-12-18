@@ -16,3 +16,5 @@ jobs:
       - run: node scripts/meaningful_live_reasons_test.mjs
 
       - run: node -e 'const fs=require("fs");new Function(fs.readFileSync("site/index.html","utf8").split("<script>")[1].split("</script>")[0])'
+      - run: deno check supabase/editorial-batch/workspace.ts
+      - run: node --input-type=module -e 'import fs from "node:fs"; import vm from "node:vm"; new vm.Script("(async()=>{"+fs.readFileSync("site/editorial/index.html","utf8").split("<script type=\"module\">")[1].split("</script>")[0]+"})()")'
