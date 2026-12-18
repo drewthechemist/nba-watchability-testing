@@ -50,10 +50,11 @@ function renderReplies(){
  renderEngagementProgress();
  const done=new Set(readEngagement());
  const panel=$("replies");panel.replaceChildren();
- const suggestions=replySuggestions(data.drafts,Date.now(),Date.parse(data.updated_at));
+ const suggestions=replySuggestions(data.drafts,Date.now(),Date.parse(data.updated_at)).sort((a,b)=>Number(done.has(a.id))-Number(done.has(b.id))||b.priority-a.priority);
  if(!suggestions.length){panel.append(node("p","No fresh engagement suggestions right now."));return}
  for(const s of suggestions){
   const card=node("article"),tag=node("span",s.context);tag.className="tag";
+  const priority=node("small","Editorial priority "+s.priority+"/100 · "+s.priorityReason);priority.style.display="block";
   const body=node("p",s.text),actions=node("div");actions.className="actions";
   const copy=node("button","Copy Reply");copy.className="primary";
   copy.onclick=async()=>{if(!session||Date.now()-Date.parse(data.updated_at)>45000||!replySuggestions(data.drafts,Date.now(),Date.parse(data.updated_at)).some(x=>x.id===s.id&&x.text===s.text)){status("Suggestion expired. Refresh before copying.");return}try{await navigator.clipboard.writeText(s.text);status("Reply copied. Adapt it to a relevant conversation before posting.")}catch{status("Select and copy the suggestion manually.")}};
@@ -61,7 +62,7 @@ function renderReplies(){
   const mark=node("button",done.has(s.id)?"Undo confirmation":"Mark reply posted");
   mark.onclick=()=>{const removing=readEngagement().includes(s.id);if(!removing&&!confirm("Confirm that you manually posted a relevant reply for this opportunity?"))return;if(!recordEngagement(s.id,removing)){status("Local activity could not be saved.");return}renderReplies();status(removing?"Confirmation removed.":"Reply opportunity recorded locally.")};
   if(done.has(s.id)){copy.disabled=true;card.append(node("small","Already replied to this opportunity today."))}
-  actions.append(copy,find,mark);card.append(tag,body,actions);panel.append(card);
+  actions.append(copy,find,mark);card.append(tag,priority,body,actions);panel.append(card);
  }
 }
 function render(){
