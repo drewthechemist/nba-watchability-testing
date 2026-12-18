@@ -8,7 +8,23 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - run: python3 scripts/test_elo_v2.py
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install pyarrow==19.0.1
+      - run: |
+          for season in 2024 2025 2026; do
+            python supabase/predictive-milestones/acquire.py --season "$season" --output historical-input
+          done
+      - run: python scripts/elo_archive_eval.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: elo-research-results
+          path: |
+            elo-results.json
+            historical-input/manifest-*.json
+          retention-days: 7
