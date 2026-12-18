@@ -13,7 +13,7 @@ def team_adjustment(gid,tid,abbr,stars,recent,appearances,official,*,half_life=1
     total=0;details=[]
     for value,_,pid in sorted(stars.get(tid,[]),key=lambda x:(-x[0],x[2]))[:5]:
         record=official.get((gid,pid))
-        if not record or record.get("team")!=abbr or record.get("status") not in FACTORS or not isfinite(value):continue
+        if not record or record.get("team_id")!=tid or record.get("status") not in FACTORS or not isfinite(value):continue
         observed=sum(w for g,w in zip(reversed(games),weights) if g in appearances.get(pid,set()))/sum(weights)
         expected=FACTORS[record["status"]]
         impact=min(65,max(0,value-10)*scale)
