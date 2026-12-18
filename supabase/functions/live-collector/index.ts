@@ -109,7 +109,7 @@ if(import.meta.main)Deno.serve(async(req)=>{
   if(context.profile==="goat"){
    const [players,plays]=await Promise.allSettled([rpc("hoop_player_history_read",{}),rpc("hoop_play_history_read",{})]);
    const safe=(r:PromiseSettledResult<any>)=>r.status==="fulfilled"&&r.value&&typeof r.value==="object"&&!Array.isArray(r.value)?r.value:{};
-   try{payload={...s.payload,model:"live-v0.6-player-floor",rankings:combinedRankings(s.payload.rankings,context.enabled===true?m.rankings:[],safe(players),safe(plays),Date.now()/1000,false,true)};}catch{/* preserve base score feed */}
+   try{payload={...s.payload,model:"live-v0.6-player-floor",rankings:combinedRankings(s.payload.rankings,context.enabled===true?m.rankings:[],safe(players),safe(plays),Date.now()/1000,true,true)};}catch{/* preserve base score feed */}
   }
   if(s.payload.rankings.some(r=>r.paused)){
    let previous:HoldRow[]=[];
