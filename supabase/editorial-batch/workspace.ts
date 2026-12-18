@@ -36,7 +36,10 @@ export async function handler(req:Request){
   const d=heatingDraft(g);if(d)drafts.push(d);
  }
  }
- const published=new Set(w.published.map((p:any)=>p.draft_id));
+ const ids=[...new Set(drafts.map(d=>d.id))];
+ const recorded=ids.length?await rpc("hoop_editorial_published_ids",{p_ids:ids}):[];
+ if(!Array.isArray(recorded)||recorded.some((id:unknown)=>typeof id!=="string"||!ids.includes(id)))throw Error("invalid publication lookup");
+ const published=new Set<string>(recorded);
  if(req.method==="POST"){
   const raw=await req.text();if(raw.length>2048)return reply(413,{error:"too large"});
   let b;try{b=JSON.parse(raw)}catch{return reply(400,{error:"invalid JSON"});}
