@@ -32,7 +32,7 @@ jobs:
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
-      - run: deno test --allow-env=SUPABASE_URL,SUPABASE_ANON_KEY,SUPABASE_SERVICE_ROLE_KEY supabase/functions/live-collector/player_storylines_test.ts supabase/functions/live-collector/release_regression_test.ts supabase/functions/live-collector/editorial_events_test.ts supabase/editorial-batch/pregame_drafts_test.ts scripts/editorial_pipeline_test.ts scripts/editorial_publication_test.ts
+      - run: deno test --allow-env=SUPABASE_URL,SUPABASE_ANON_KEY,SUPABASE_SERVICE_ROLE_KEY supabase/functions/live-collector/predictive_shadow_test.ts supabase/functions/live-collector/player_storylines_test.ts supabase/functions/live-collector/release_regression_test.ts supabase/functions/live-collector/editorial_events_test.ts supabase/editorial-batch/pregame_drafts_test.ts scripts/editorial_pipeline_test.ts scripts/editorial_publication_test.ts
       - run: node scripts/meaningful_live_reasons_test.mjs
       - run: node scripts/editorial_engagement_test.mjs
 
