@@ -1,0 +1,15 @@
+name: Player shadow report tests
+on:
+  push:
+    branches: [research/player-shadow-report]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - run: deno test supabase/functions/live-collector/player_benchmark_descriptors_test.ts supabase/functions/live-collector/player_benchmarks_test.ts supabase/functions/live-collector/player_leaderboard_test.ts
