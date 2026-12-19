@@ -1,0 +1,14 @@
+name: Native career backfill validation
+on:
+  push:
+    branches: [research/career-context]
+    paths: ['scripts/backfill_career_bdl.py','.github/workflows/career-bdl-backfill.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/backfill_career_bdl.py
