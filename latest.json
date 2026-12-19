@@ -1,5 +1,5 @@
 {
-  "captured_at": "2026-12-19T05:10:40.580650-05:00",
+  "captured_at": "2026-12-19T13:10:45.905600-05:00",
   "complete_remaining_slate": true,
   "date": "2026-12-19",
   "model": "v0.4-star-v2",
@@ -17,7 +17,7 @@
       "coverage_weight": 100,
       "game_id": 21718310,
       "injury_notes": [],
-      "injury_observed_at": "2026-12-19T05:10:40.332366-05:00",
+      "injury_observed_at": "2026-12-19T13:10:45.668017-05:00",
       "matchup": "LAL @ DEN",
       "score": 76.4,
       "star_attribution": {
@@ -73,7 +73,7 @@
         "close_tendency": 39.8,
         "competitive": 89.7,
         "form": 52.2,
-        "market_competitiveness": 77.5,
+        "market_competitiveness": 75.0,
         "pace_proxy": 46.6,
         "quality": 46.3,
         "star_availability": 54.1
@@ -84,15 +84,15 @@
         {
           "game_specific": false,
           "name": "Damian Lillard",
-          "observed_at": "2026-12-19T05:10:40.332366-05:00",
+          "observed_at": "2026-12-19T13:10:45.668017-05:00",
           "source": "BALLDONTLIE injury feed",
           "status": "out",
           "team": "POR"
         }
       ],
-      "injury_observed_at": "2026-12-19T05:10:40.332366-05:00",
+      "injury_observed_at": "2026-12-19T13:10:45.668017-05:00",
       "matchup": "POR @ CHA",
-      "score": 64.6,
+      "score": 64.1,
       "star_attribution": {
         "combined_rating_loss": 3.28,
         "component_score": 54.1,
@@ -157,7 +157,7 @@
         {
           "game_specific": false,
           "name": "Caleb Wilson",
-          "observed_at": "2026-12-19T05:10:40.332366-05:00",
+          "observed_at": "2026-12-19T13:10:45.668017-05:00",
           "source": "BALLDONTLIE injury feed",
           "status": "out",
           "team": "CHI"
@@ -165,13 +165,13 @@
         {
           "game_specific": false,
           "name": "Kyrie Irving",
-          "observed_at": "2026-12-19T05:10:40.332366-05:00",
+          "observed_at": "2026-12-19T13:10:45.668017-05:00",
           "source": "BALLDONTLIE injury feed",
           "status": "out",
           "team": "DAL"
         }
       ],
-      "injury_observed_at": "2026-12-19T05:10:40.332366-05:00",
+      "injury_observed_at": "2026-12-19T13:10:45.668017-05:00",
       "matchup": "CHI @ DAL",
       "score": 61.1,
       "star_attribution": {
@@ -238,7 +238,7 @@
         {
           "game_specific": false,
           "name": "Franz Wagner",
-          "observed_at": "2026-12-19T05:10:40.332366-05:00",
+          "observed_at": "2026-12-19T13:10:45.668017-05:00",
           "source": "BALLDONTLIE injury feed",
           "status": "out",
           "team": "ORL"
@@ -246,13 +246,13 @@
         {
           "game_specific": false,
           "name": "Jalen Johnson",
-          "observed_at": "2026-12-19T05:10:40.332366-05:00",
+          "observed_at": "2026-12-19T13:10:45.668017-05:00",
           "source": "BALLDONTLIE injury feed",
           "status": "out",
           "team": "ATL"
         }
       ],
-      "injury_observed_at": "2026-12-19T05:10:40.332366-05:00",
+      "injury_observed_at": "2026-12-19T13:10:45.668017-05:00",
       "matchup": "ORL @ ATL",
       "score": 60.2,
       "star_attribution": {
