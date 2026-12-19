@@ -23,3 +23,15 @@ jobs:
           name: career-source-audit
           path: career-audit.json
           retention-days: 30
+      - uses: actions/cache/restore@v4
+        with:
+          path: .nba-player-cache
+          key: career-identity-read-only-${{ github.run_id }}
+          restore-keys: nba-player-v1-2026-
+          fail-on-cache-miss: true
+      - run: python scripts/match_career_identities.py .nba-player-cache/2026.json career-input/2027.parquet
+      - uses: actions/upload-artifact@v4
+        with:
+          name: career-identity-research
+          path: career-identity-research.json
+          retention-days: 30
