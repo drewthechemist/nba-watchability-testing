@@ -36,7 +36,9 @@ export async function handler(req:Request){
   const d=heatingDraft(g);if(d)drafts.push(d);
  }
  }
- drafts.push(...playerSpotlightDrafts(live,now));
+ let context:unknown=[];
+ if(live){try{const result=await rpc("hoop_live_season_descriptors",{});context=result?.rows??[];}catch{/* Optional context must never break editorial drafts. */}}
+ drafts.push(...playerSpotlightDrafts(live,now,context));
  const ids=[...new Set(drafts.map(d=>d.id))];
  const recorded=ids.length?await rpc("hoop_editorial_published_ids",{p_ids:ids}):[];
  if(!Array.isArray(recorded)||recorded.some((id:unknown)=>typeof id!=="string"||!ids.includes(id)))throw Error("invalid publication lookup");
