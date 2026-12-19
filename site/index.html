@@ -676,15 +676,32 @@ let previousSwitchAlert=null,lastFocusChange=null;
 // A voluntary focus change starts a short standard-switch cooldown. Clutch upgrades remain eligible.
 const STANDARD_SWITCH_COOLDOWN_MS=60000;
 function standardSwitchCooling(now=Date.now()){return lastFocusChange!==null&&now-lastFocusChange<STANDARD_SWITCH_COOLDOWN_MS;}
-let playerTrendPrevious=new Map(),playerTrendChanges=new Map(),playerTrendSample=null;
+let playerTrendPrevious=new Map(),playerTrendChanges=new Map(),playerTrendSample=null,playerLastGood=[],playerRenderKey=null;
 function renderPlayerBoard(){
  const list=el("player-board-list"),status=el("player-board-status"),s=liveSnapshot?.payload;
  const age=(Date.now()-Date.parse(liveSnapshot?.observed_at))/1000;
  const source=Array.isArray(s?.player_leaderboard)&&Number.isFinite(age)&&age>=-5&&age<=liveFreshnessLimit(s)?s.player_leaderboard:[];
- const rows=source.filter(p=>p&&typeof p.name==="string"&&typeof p.matchup==="string"&&typeof p.clock==="string"&&typeof p.reason==="string"&&Number.isFinite(p.score)&&p.score>=0&&p.score<=100&&Number.isFinite(p.observed_at)&&Date.now()/1000-p.observed_at>=-5&&Date.now()/1000-p.observed_at<=45&&[p.pts,p.reb,p.ast,p.stl,p.blk].every(v=>Number.isSafeInteger(v)&&v>=0)).sort((a,b)=>b.score-a.score).slice(0,25);
+ let rows=source.filter(p=>p&&typeof p.name==="string"&&typeof p.matchup==="string"&&typeof p.clock==="string"&&typeof p.reason==="string"&&Number.isFinite(p.score)&&p.score>=0&&p.score<=100&&Number.isFinite(p.observed_at)&&Date.now()/1000-p.observed_at>=-5&&Date.now()/1000-p.observed_at<=45&&[p.pts,p.reb,p.ast,p.stl,p.blk].every(v=>Number.isSafeInteger(v)&&v>=0)).sort((a,b)=>b.score-a.score).slice(0,25);
  const stamp=Date.parse(liveSnapshot?.observed_at);
+ const active=new Set((Array.isArray(s?.rankings)?s.rankings:[]).filter(g=>!g.paused).map(g=>g.game_id));
+ const feedFresh=Number.isFinite(age)&&age>=-5&&age<=45;
+ const freshRows=rows.length>0;
+ // Retain a bounded last-good snapshot through transient empty player updates.
+ // Never retain completed/paused games, or present cached pursuits as current.
+ if(!feedFresh||!active.size)playerLastGood=[];
+ else {
+  const prior=playerLastGood.filter(p=>active.has(p.game_id)&&Date.now()/1000-p.observed_at<=45&&Date.now()/1000-p.observed_at>=-5);
+  const keys=new Set(rows.map(p=>p.game_id+":"+p.player_id));
+  const covered=new Set(rows.map(p=>p.game_id));
+  const held=prior.filter(p=>!keys.has(p.game_id+":"+p.player_id)&&!covered.has(p.game_id)).map(p=>({...p,pursuits:[],held:true}));
+  rows=[...rows,...held].sort((a,b)=>b.score-a.score).slice(0,25);
+  playerLastGood=rows;
+ }
+ const renderKey=JSON.stringify(rows);
+ if(renderKey===playerRenderKey)return;
+ playerRenderKey=renderKey;
  if(!rows.length){playerTrendPrevious.clear();playerTrendChanges.clear();playerTrendSample=null}
- else if(Number.isFinite(stamp)&&(playerTrendSample===null||stamp>playerTrendSample)){
+ else if(freshRows&&Number.isFinite(stamp)&&(playerTrendSample===null||stamp>playerTrendSample)){
   const next=new Map(),changes=new Map(),contiguous=playerTrendSample!==null&&stamp-playerTrendSample<=45000;
   rows.forEach((p,i)=>{const key=p.game_id+":"+p.player_id,old=playerTrendPrevious.get(key);
    next.set(key,{score:p.score,rank:i+1,observed:p.observed_at});
@@ -693,10 +710,10 @@ function renderPlayerBoard(){
   });
   playerTrendPrevious=next;playerTrendChanges=changes;playerTrendSample=stamp;
  }
- list.replaceChildren();status.textContent=rows.length?rows.length+" standout live players · experimental ratings":"Waiting for fresh standout player performances.";
+ list.replaceChildren();status.textContent=rows.length?rows.length+" standout live players · experimental ratings"+(rows.some(p=>p.held)?" · updating player data":""):"Waiting for fresh standout player performances.";
  const node=(tag,cls,value)=>{const e=document.createElement(tag);e.className=cls;e.textContent=value;return e};
  rows.forEach((p,i)=>{const row=node("div","player-row",""),info=node("div","","");
- info.append(node("strong","",p.name),node("div","small",p.matchup+" · Q"+p.period+" · "+p.clock.replace(/^Q[1-4] +/,"")),node("div","",p.pts+" PTS · "+p.reb+" REB · "+p.ast+" AST"+(p.stl?" · "+p.stl+" STL":"")+(p.blk?" · "+p.blk+" BLK":"")),node("div","player-reason",p.reason));
+ info.append(node("strong","",p.name),node("div","small",p.matchup+" · Q"+p.period+" · "+p.clock.replace(/^Q[1-4] +/,"")),node("div","",p.pts+" PTS · "+p.reb+" REB · "+p.ast+" AST"+(p.stl?" · "+p.stl+" STL":"")+(p.blk?" · "+p.blk+" BLK":"")),node("div","player-reason",p.reason));if(p.held)info.append(node("div","small","Last observed · updating"));
  if(Array.isArray(p.pursuits))for(const m of p.pursuits.slice(0,2)){
   if(!m||typeof m.label!=="string"||m.label.length>40||!["points","rebounds","assists","steals","blocks","made threes"].includes(m.unit)||![m.current,m.target,m.needed].every(Number.isSafeInteger)||m.current<0||m.target>100||m.needed<=0||m.target-m.current!==m.needed||!Number.isFinite(m.remaining_minutes)||m.remaining_minutes<1||m.remaining_minutes>48)continue;
   const stat={points:p.pts,rebounds:p.reb,assists:p.ast,steals:p.stl,blocks:p.blk,"made threes":p.fg3m}[m.unit];if(stat!==m.current)continue;
@@ -772,7 +789,7 @@ async function refreshLive(){
   // Retain the newest accepted snapshot when a delayed response arrives.
   if(!Number.isFinite(previous)||incoming>previous)liveSnapshot=row;
  }}
- catch{liveSnapshot=null;candidate=null;streak=0;advice=null;lastSample=null}
+ catch{if(!liveSnapshot||Date.now()-Date.parse(liveSnapshot.observed_at)>liveFreshnessLimit(liveSnapshot.payload)*1000)liveSnapshot=null;candidate=null;streak=0;advice=null;lastSample=null}
  finally{busy=false;if(selected==="live")renderLive()}
 }
 // Poll only while viewing Live. Cadence follows verified feed hints within fixed bounds.
