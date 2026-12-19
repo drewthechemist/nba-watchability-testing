@@ -1,3 +1,4 @@
+import {seasonDescriptorShadow} from "./season_descriptor_shadow.ts";
 import {benchmarkShadow} from "./player_benchmark_shadow.ts";
 const env=(k:string)=>Deno.env.get(k)||"";
 const reply=(status:number,data:unknown)=>new Response(JSON.stringify(data),{status,headers:{"Content-Type":"application/json"}});
@@ -8,14 +9,14 @@ Deno.serve(async(req)=>{
  try{
  const raw=await req.text();if(raw.length>150000)return reply(413,{error:"size"});
  const body=JSON.parse(raw);
- if(body?.mode==="publish"){
+ if(body?.mode==="publish"||body?.mode==="publish_season"){
  if(!await equal(env("HOOP_PUBLISH_SECRET"),req.headers.get("x-publish-secret")||""))return reply(401,{error:"unauthorized"});
- const count=await rpc("hoop_ingest_player_benchmarks",{p:body.snapshot});return reply(200,{status:"published",count});
+ const count=await rpc(body.mode==="publish_season"?"hoop_ingest_player_season_context":"hoop_ingest_player_benchmarks",{p:body.snapshot});return reply(200,{status:"published",count});
  }
  if(body?.mode==="sample"){
  if(!await equal(env("SUPABASE_SERVICE_ROLE_KEY"),(req.headers.get("Authorization")||"").replace(/^Bearer /,""))&&!await equal(env("HOOP_COLLECTOR_SECRET"),req.headers.get("x-collector-secret")||""))return reply(401,{error:"unauthorized"});
  const input=await rpc("hoop_player_benchmark_shadow_input");if(!input.snapshot||!input.rows?.length)return reply(200,{status:"idle",snapshot:!!input.snapshot});
- const rows=benchmarkShadow(input.rows,input.history,input.snapshot,input.now,input.slate_date);const count=rows.length?await rpc("hoop_record_player_benchmark_shadow",{p:rows}):0;return reply(200,{status:"sampled",count,candidates:rows.length});
+ const rows=benchmarkShadow(input.rows,input.history,input.snapshot,input.now,input.slate_date);const count=rows.length?await rpc("hoop_record_player_benchmark_shadow",{p:rows}):0;let descriptors=0;try{const season=await rpc("hoop_get_player_season_context",{p_date:input.slate_date});const items=seasonDescriptorShadow(input.rows,input.history,season,input.now,input.slate_date);if(items.length)descriptors=await rpc("hoop_record_player_season_descriptors",{p:items});}catch(e){console.error("season descriptor:",String(e));}return reply(200,{status:"sampled",count,candidates:rows.length,descriptors});
  }
  return reply(400,{error:"mode"});
  }catch(e){console.error(String(e));return reply(500,{error:"benchmark operation failed"});}

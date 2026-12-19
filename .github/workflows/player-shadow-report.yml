@@ -1,0 +1,53 @@
+name: Player shadow report tests
+on:
+  push:
+    branches: [research/player-shadow-report]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - run: deno test supabase/functions/live-collector/player_season_context_test.ts supabase/functions/live-collector/player_benchmark_descriptors_test.ts supabase/functions/live-collector/player_benchmarks_test.ts supabase/functions/live-collector/player_leaderboard_test.ts
+      - name: Determine season and cutoff
+        id: season
+        run: |
+          python3 - <<'PY'
+          import os
+          from datetime import datetime
+          from zoneinfo import ZoneInfo
+          d=datetime.now(ZoneInfo("America/New_York")).date()
+          with open(os.environ["GITHUB_OUTPUT"],"a") as f:
+              print(f"season={d.year if d.month>=10 else d.year-1}",file=f)
+              print(f"cutoff={d}",file=f)
+          PY
+      - uses: actions/cache/restore@v4
+        with:
+          path: .nba-player-cache
+          key: season-context-readonly-${{ github.run_id }}
+          restore-keys: nba-player-v1-${{ steps.season.outputs.season }}-
+          fail-on-cache-miss: true
+      - run: deno run --allow-read=.nba-player-cache --allow-write=benchmark-output supabase/functions/live-collector/player_benchmark_cache.ts ".nba-player-cache/${{ steps.season.outputs.season }}.json" "${{ steps.season.outputs.cutoff }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: season-player-context
+          path: benchmark-output/season-context.json
+          retention-days: 30
+      - name: Publish verified season context to private Supabase
+        env:
+          HOOP_ANON_JWT: ${{ secrets.HOOP_ANON_JWT }}
+          HOOP_PUBLISH_SECRET: ${{ secrets.HOOP_PUBLISH_SECRET }}
+        run: |
+          python3 - <<'PY'
+          import json,os,urllib.request
+          snapshot=json.load(open("benchmark-output/season-context.json"))
+          key=os.environ["HOOP_ANON_JWT"]
+          req=urllib.request.Request("https://icgtfxtfuhgcnwvldghv.supabase.co/functions/v1/player-benchmark-shadow",data=json.dumps({"mode":"publish_season","snapshot":snapshot},allow_nan=False).encode(),headers={"Authorization":"Bearer "+key,"apikey":key,"x-publish-secret":os.environ["HOOP_PUBLISH_SECRET"],"Content-Type":"application/json"})
+          with urllib.request.urlopen(req,timeout=25) as response: result=json.load(response)
+          assert result=={"status":"published","count":len(snapshot["players"])},result
+          print(json.dumps({"season_context":result}))
+          PY

@@ -1,6 +1,6 @@
 import {collectPlayerStats} from "../supabase/functions/live-collector/player_collection.ts";
 import {editorialEvents} from "../supabase/functions/live-collector/editorial_events.ts";
-import {milestoneDraft,heatingDraft} from "../supabase/editorial-batch/creative_drafts.ts";
+import {milestoneDraft,heatingDraft,playerSpotlightDrafts} from "../supabase/editorial-batch/creative_drafts.ts";
 function check(v:unknown,msg:string){if(!v)throw Error(msg)}
 Deno.test("normalized provider-shaped box scores reach branded editorial drafts",async()=>{
  const now=1797600000;
@@ -30,4 +30,17 @@ Deno.test("normalized provider-shaped box scores reach branded editorial drafts"
  check(denied.status==="budget denied"&&calls===3,"budget protection");
  const heat=heatingDraft(row);
  check(heat?.graphic?.detail==="One-Possession Game"&&heat.graphic.headline==="98 – 100","live score order");
+});
+
+Deno.test("player spotlight requires fresh synchronized high-intensity data",()=>{
+ const now=1797600000000;
+ const g={game_id:123,matchup:"DAL @ PHI",period:4,clock:"Q4 7:24",paused:false};
+ const p={...g,player_id:7,name:"Example Player",observed_at:now/1000,score:94.2,pts:46,reb:10,ast:9,stl:0,blk:0,fg3m:6,pursuits:[{unit:"points",current:46,target:50,needed:4}]};
+ const live={observed_at:new Date(now).toISOString(),payload:{rankings:[g],player_leaderboard:[p,p]}};
+ const out=playerSpotlightDrafts(live,now);
+ check(out.length===1&&out[0].id==="spotlight:123:7"&&out[0].graphic?.type==="player"&&out[0].graphic?.detail==="4 points away from 50","valid spotlight");
+ check(playerSpotlightDrafts(live,now+31000).length===0,"stale player");
+ check(playerSpotlightDrafts(live,now-1000).length===0,"future feed");
+ check(playerSpotlightDrafts({...live,payload:{...live.payload,rankings:[{...g,paused:true}]}},now).length===0,"paused");
+ check(playerSpotlightDrafts({...live,payload:{...live.payload,player_leaderboard:[{...p,score:79}]}},now).length===0,"weak performance");
 });

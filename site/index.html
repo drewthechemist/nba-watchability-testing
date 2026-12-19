@@ -699,6 +699,24 @@ let previousSwitchAlert=null,lastFocusChange=null;
 const STANDARD_SWITCH_COOLDOWN_MS=60000;
 function standardSwitchCooling(now=Date.now()){return lastFocusChange!==null&&now-lastFocusChange<STANDARD_SWITCH_COOLDOWN_MS;}
 let playerTrendPrevious=new Map(),playerTrendChanges=new Map(),playerTrendSample=null,playerLastGood=[],playerRenderKey=null;
+// Season descriptors are optional and must match the exact live player observation.
+let seasonDescriptorSnapshot=null,seasonDescriptorAttempt=0;
+function freshSeasonReasons(p,game,now,snapshot=seasonDescriptorSnapshot){
+ if(p.held||!game||game.paused||!Number.isFinite(now)||!snapshot||!Array.isArray(snapshot.rows)||now-p.observed_at<0||now-p.observed_at>30||p.period!==game.period||p.clock!==game.clock)return [];
+ const row=snapshot.rows.find(x=>x.game_id===p.game_id&&x.player_id===p.player_id&&x.observed_at===p.observed_at&&x.period===p.period&&x.clock===p.clock);
+ if(!row||!Array.isArray(row.descriptors))return [];
+ return row.descriptors.filter(x=>typeof x==="string"&&x.length>0&&x.length<=160).slice(0,2);
+}
+async function refreshSeasonDescriptors(){
+ if(!config?.url||!config?.key||Date.now()-seasonDescriptorAttempt<15000)return;
+ seasonDescriptorAttempt=Date.now();
+ try{
+  const u=new URL("/rest/v1/rpc/hoop_live_season_descriptors",config.url);
+  if(u.protocol!=="https:")return;
+  const snapshot=await getJSON(u,{apikey:config.key});
+  seasonDescriptorSnapshot=Array.isArray(snapshot?.rows)?snapshot:null;
+ }catch{seasonDescriptorSnapshot=null}
+}
 function renderPlayerBoard(){
  const list=el("player-board-list"),status=el("player-board-status"),s=liveSnapshot?.payload;
  const age=(Date.now()-Date.parse(liveSnapshot?.observed_at))/1000;
@@ -719,6 +737,8 @@ function renderPlayerBoard(){
   rows=[...rows,...held].sort((a,b)=>b.score-a.score).slice(0,25);
   playerLastGood=rows;
  }
+ const games=new Map((Array.isArray(s?.rankings)?s.rankings:[]).map(g=>[g.game_id,g]));
+ rows=rows.map(p=>({...p,seasonReasons:freshSeasonReasons(p,games.get(p.game_id),Date.now()/1000)}));
  const renderKey=JSON.stringify(rows);
  if(renderKey===playerRenderKey)return;
  playerRenderKey=renderKey;
@@ -736,6 +756,7 @@ function renderPlayerBoard(){
  const node=(tag,cls,value)=>{const e=document.createElement(tag);e.className=cls;e.textContent=value;return e};
  rows.forEach((p,i)=>{const row=node("div","player-row",""),info=node("div","","");
  info.append(node("strong","",p.name),node("div","small",p.matchup+" · Q"+p.period+" · "+p.clock.replace(/^Q[1-4] +/,"")),node("div","",p.pts+" PTS · "+p.reb+" REB · "+p.ast+" AST"+(p.stl?" · "+p.stl+" STL":"")+(p.blk?" · "+p.blk+" BLK":"")),node("div","player-reason",p.reason));if(p.held)info.append(node("div","small","Last observed · updating"));
+ for(const reason of p.seasonReasons)info.append(node("div","player-reason",reason));
  if(Array.isArray(p.pursuits))for(const m of p.pursuits.slice(0,2)){
   if(!m||typeof m.label!=="string"||m.label.length>40||!["points","rebounds","assists","steals","blocks","made threes"].includes(m.unit)||![m.current,m.target,m.needed].every(Number.isSafeInteger)||m.current<0||m.target>100||m.needed<=0||m.target-m.current!==m.needed||!Number.isFinite(m.remaining_minutes)||m.remaining_minutes<1||m.remaining_minutes>48)continue;
   const stat={points:p.pts,rebounds:p.reb,assists:p.ast,steals:p.stl,blocks:p.blk,"made threes":p.fg3m}[m.unit];if(stat!==m.current)continue;
@@ -805,7 +826,7 @@ async function refreshLive(){
  if(busy||document.hidden||selected!=="live")return;
  busy=true;lastLiveAttempt=Date.now();
  if(!el("live-list").children.length){el("live-status").textContent="Checking live games…";loadingState(el("live-list"),"Checking the court") }
- try{const row=await feed("live");if(selected==="live"){
+ try{const [row]=await Promise.all([feed("live"),refreshSeasonDescriptors()]);if(selected==="live"){
   const incoming=Date.parse(row.observed_at),previous=Date.parse(liveSnapshot?.observed_at);
   if(!Number.isFinite(incoming))throw Error("Invalid observation");
   // Retain the newest accepted snapshot when a delayed response arrives.
