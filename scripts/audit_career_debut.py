@@ -18,6 +18,7 @@ def build():
         status="draft_not_verified"
         if year is not None:
             if year<2003:status="draft_predates_archive"
+            elif year==first:status="draft_end_year_alignment_candidate"
             elif year+1>first:status="inconsistent_draft"
             elif year+1==first:status="draft_and_first_season_agree"
             else:status="draft_before_first_appearance"
