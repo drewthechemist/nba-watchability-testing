@@ -32,18 +32,20 @@ export function heatingDraft(g:any):Draft|null{
  return {id:"heat:"+g.game_id,kind:"heating",text:"🔥 HEATING UP\n\n"+g.matchup+" | "+scoreboard+"\n"+g.clock+" · "+detail+"\nIntensity: "+g.score.toFixed(1)+"/100\n\nThis one is worth a look: hooptensity.com",graphic:{type:"heating",title:"HEATING UP",matchup:g.matchup,clock:g.clock,score:g.score,headline:scoreboard,detail}};
 }
 
-export function playerSpotlightDrafts(live:any,now:number):Draft[]{
+export function playerSpotlightDrafts(live:any,now:number,context:unknown=[]):Draft[]{
  const age=now-Date.parse(live?.observed_at);
  if(!Number.isFinite(age)||age<0||age>45000||!Array.isArray(live?.payload?.player_leaderboard)||!Array.isArray(live?.payload?.rankings))return [];
  const eligible=live.payload.player_leaderboard.filter((p:any)=>{
   const a=now/1000-p?.observed_at;
   return Number.isFinite(a)&&a>=0&&a<=30&&validScore(p.score)&&p.score>=80&&Number.isSafeInteger(p.game_id)&&p.game_id>0&&Number.isSafeInteger(p.player_id)&&p.player_id>0&&typeof p.name==="string"&&p.name.trim()&&p.name.length<=100&&validMatch(p.matchup)&&typeof p.clock==="string"&&p.clock.length<=40&&["pts","reb","ast","stl","blk","fg3m"].every(k=>Number.isSafeInteger(p[k])&&p[k]>=0)&&p.fg3m*3<=p.pts&&live.payload.rankings.some((g:any)=>g.game_id===p.game_id&&!g.paused&&g.period===p.period&&g.clock===p.clock&&g.matchup===p.matchup);
  }).sort((a:any,b:any)=>b.score-a.score||a.game_id-b.game_id||a.player_id-b.player_id);
- const unique=[...new Map<string,any>(eligible.map((p:any)=>[p.game_id+":"+p.player_id,p])).values()];
+ const seen=new Set<string>();const unique=eligible.filter((p:any)=>{const k=p.game_id+":"+p.player_id;if(seen.has(k))return false;seen.add(k);return true;});
  return unique.slice(0,3).map(p=>{
   const statline=p.pts+" PTS · "+p.reb+" REB · "+p.ast+" AST"+(p.stl?" · "+p.stl+" STL":"")+(p.blk?" · "+p.blk+" BLK":"");
   const m=Array.isArray(p.pursuits)?p.pursuits.find((m:any)=>m&&["points","rebounds","assists","steals","blocks","made threes"].includes(m.unit)&&Number.isSafeInteger(m.target)&&m.target>0&&m.target<=100&&Number.isSafeInteger(m.needed)&&m.needed>0&&m.target-m.current===m.needed&&m.current===p[({points:"pts",rebounds:"reb",assists:"ast",steals:"stl",blocks:"blk","made threes":"fg3m"} as Record<string,string>)[m.unit]]):null;
-  const detail=m?m.needed+" "+m.unit+" away from "+m.target:"Standout live performance";
+  const match=Array.isArray(context)?context.find(d=>d&&d.game_id===p.game_id&&d.player_id===p.player_id&&d.observed_at===p.observed_at&&d.period===p.period&&d.clock===p.clock):null;
+  const season=Array.isArray(match?.descriptors)?match.descriptors.find((v:unknown)=>typeof v==="string"&&v.length<=160&&/season (high|average)/i.test(v)):null;
+  const detail=season|| (m?m.needed+" "+m.unit+" away from "+m.target:"Standout live performance");
   return {id:"spotlight:"+p.game_id+":"+p.player_id,kind:"spotlight",text:"🔥 LIVE PLAYER SPOTLIGHT\n\n"+p.name+"\n"+statline+"\n"+detail+"\n"+p.matchup+" | "+p.clock+"\nPlayer intensity: "+p.score.toFixed(1)+"/100\n\nFollow live: hooptensity.com",graphic:{type:"player",title:"LIVE PLAYER SPOTLIGHT",subtitle:p.name,matchup:p.matchup,clock:p.clock,score:p.score,headline:p.pts+" POINTS",statline,detail}};
  });
 }
