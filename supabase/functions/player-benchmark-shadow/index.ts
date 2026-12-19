@@ -1,3 +1,4 @@
+import {careerLiveObservationShadow} from "./career_live_observation_shadow.ts";
 import {seasonDescriptorShadow} from "./season_descriptor_shadow.ts";
 import {benchmarkShadow} from "./player_benchmark_shadow.ts";
 const env=(k:string)=>Deno.env.get(k)||"";
@@ -16,7 +17,7 @@ Deno.serve(async(req)=>{
  if(body?.mode==="sample"){
  if(!await equal(env("SUPABASE_SERVICE_ROLE_KEY"),(req.headers.get("Authorization")||"").replace(/^Bearer /,""))&&!await equal(env("HOOP_COLLECTOR_SECRET"),req.headers.get("x-collector-secret")||""))return reply(401,{error:"unauthorized"});
  const input=await rpc("hoop_player_benchmark_shadow_input");if(!input.snapshot||!input.rows?.length)return reply(200,{status:"idle",snapshot:!!input.snapshot});
- const rows=benchmarkShadow(input.rows,input.history,input.snapshot,input.now,input.slate_date);const count=rows.length?await rpc("hoop_record_player_benchmark_shadow",{p:rows}):0;let descriptors=0;try{const season=await rpc("hoop_get_player_season_context",{p_date:input.slate_date});const items=seasonDescriptorShadow(input.rows,input.history,season,input.now,input.slate_date);if(items.length)descriptors=await rpc("hoop_record_player_season_descriptors",{p:items});}catch(e){console.error("season descriptor:",String(e));}return reply(200,{status:"sampled",count,candidates:rows.length,descriptors});
+ const rows=benchmarkShadow(input.rows,input.history,input.snapshot,input.now,input.slate_date);const count=rows.length?await rpc("hoop_record_player_benchmark_shadow",{p:rows}):0;let descriptors=0,careerDescriptors=0;try{const season=await rpc("hoop_get_player_season_context",{p_date:input.slate_date});const items=seasonDescriptorShadow(input.rows,input.history,season,input.now,input.slate_date);if(items.length)descriptors=await rpc("hoop_record_player_season_descriptors",{p:items});}catch(e){console.error("season descriptor:",String(e));}try{const career=await rpc("hoop_get_certified_career_context",{p_date:input.slate_date});if(career){const season=await rpc("hoop_get_player_season_context",{p_date:input.slate_date});const items=careerLiveObservationShadow(input.rows,input.history,season,input.now,input.slate_date,career);if(items.length)careerDescriptors=await rpc("hoop_record_career_descriptor_observations",{p:items});}}catch(e){console.error("career shadow:",String(e));}return reply(200,{status:"sampled",count,candidates:rows.length,descriptors,careerDescriptors});
  }
  return reply(400,{error:"mode"});
  }catch(e){console.error(String(e));return reply(500,{error:"benchmark operation failed"});}
