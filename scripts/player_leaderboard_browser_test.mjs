@@ -10,7 +10,7 @@ try{
   const now=Date.now(),stamp=new Date(now).toISOString();
   const g={game_id:1,matchup:"BOS @ NYK",period:1,clock:"Q1 0:42",score:70,home_score:30,away_score:28,paused:false,critical:false,reasons:["Game in progress"]};
   const p={game_id:1,player_id:1,name:"Early Scorer",matchup:g.matchup,period:1,clock:g.clock,score:75.5,pts:20,reb:2,ast:2,stl:0,blk:0,fg3m:2,reason:"Explosive first-quarter scoring",observed_at:now/1000-(stale?60:0)};
-  const payload=r.request().url().includes("eq.live")?{schema:1,model:"live-v0.6-player-floor",rankings:[g],live_games:1,next_poll_seconds:5,player_leaderboard:[{...p,player_id:2,name:"Late Scorer",score:moved?85:50,pts:40,period:4,clock:"Q4 1:32"},p]}:{schema:1,date:new Intl.DateTimeFormat("en-CA",{timeZone:"America/New_York",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date()),captured_at:stamp,predictions:[],complete_remaining_slate:false};
+  const payload=r.request().url().includes("eq.live")?{schema:1,model:"live-v0.6-player-floor",rankings:[g],live_games:1,next_poll_seconds:5,player_leaderboard:[{...p,player_id:2,name:"Late Scorer",score:moved?85:50,pts:46,period:4,clock:"Q4 1:32",pursuits:[{label:"50 points",current:46,target:50,unit:"points",needed:4,remaining_minutes:1.5},{label:"Invalid",current:99,target:100,unit:"points",needed:1,remaining_minutes:1.5}]},p]}:{schema:1,date:new Intl.DateTimeFormat("en-CA",{timeZone:"America/New_York",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date()),captured_at:stamp,predictions:[],complete_remaining_slate:false};
   return r.fulfill({json:[{observed_at:stamp,payload}],headers:{"access-control-allow-origin":"*"}});
  });
  await page.goto("http://127.0.0.1:8765/");
@@ -23,7 +23,7 @@ try{
  moved=true;
  await page.waitForFunction(()=>document.querySelector(".player-row")?.textContent.includes("Late Scorer"),{},{timeout:20000});
  const changed=await page.locator(".player-row").first().innerText();
- assert.match(changed,/85.0/);assert.match(changed,/Up 1 position/);assert.match(changed,/\+35.0/);
+ assert.match(changed,/50 points pursuit/);assert.match(changed,/4 points away/);assert.equal(await page.locator(".player-pursuit").count(),1);assert.equal(await page.locator(".player-pursuit progress").getAttribute("aria-label"),"50 points: 46 of 50 points");assert.match(changed,/85.0/);assert.match(changed,/Up 1 position/);assert.match(changed,/\+35.0/);
  assert.match(await page.locator(".player-row").nth(1).innerText(),/Down 1 position/);
  stale=true;
  await page.waitForFunction(()=>document.querySelectorAll(".player-row").length===0,{},{timeout:20000});
