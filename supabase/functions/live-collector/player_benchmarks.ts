@@ -26,3 +26,15 @@ export function individualized(p:Production,elapsed:number,remaining:number,marg
  const candidate=.35*paceScore+.25*achieved+.15*opportunity+.20*deviation+.05*context;
  return {baseline,score:clamp(baseline+confidence*Math.max(-8,Math.min(12,candidate-baseline))),deviation};
 }
+
+// Centered additive challenger: preserve the absolute rating scale.
+// A routine outing (z=0) receives no uplift; exceptional deviations must clear a deadband.
+export function calibratedIndividualized(p:Production,elapsed:number,remaining:number,margin:number,b?:Benchmark,cap=8,deadband=1){
+ const original=individualized(p,elapsed,remaining,margin,b);
+ if(!original)return null;
+ if(original.deviation===null||!b)return {baseline:original.baseline,score:original.baseline,deviation:null};
+ const fraction=Math.min(1,elapsed/48),z=(production(p)-b.mean*fraction)/Math.max(8,b.sd)*Math.sqrt(fraction);
+ const confidence=Math.min(1,b.games/25)*Math.min(1,elapsed/24);
+ const delta=Math.sign(z)*Math.min(cap,Math.max(0,Math.abs(z)-deadband)*4)*confidence;
+ return {baseline:original.baseline,score:clamp(original.baseline+delta),deviation:z};
+}
