@@ -1,0 +1,10 @@
+import {certifyCareer,type CareerEvidence} from "./player_career_certification.ts";
+import {seasonProfiles,type Appearance} from "./player_season_context.ts";
+const asOf="2026-12-19";
+const rows:Appearance[]=Array.from({length:20},(_,i)=>({player_id:1,game_id:i+1,date:"2026-11-"+String(i+1).padStart(2,"0"),minutes:30,pts:i+10,reb:4,ast:3,stl:1,blk:0}));
+const evidence:CareerEvidence={player_id:1,as_of:asOf,source:"synthetic independent ledger",game_ids:rows.map(r=>r.game_id),complete_regular_season_history:true};
+const season=seasonProfiles(rows.slice(-10),asOf)[1];
+Deno.test("certifies exact independent appearance ledger",()=>{const c=certifyCareer(rows,evidence,asOf,season);if(!c||c.career.games!==20||c.career.high.pts!==29)throw Error("certification failed");});
+Deno.test("rejects incomplete or duplicated coverage",()=>{for(const r of [rows.slice(1),[...rows.slice(1),rows[1]],rows.map((p,i)=>i? p:{...p,game_id:99})])if(certifyCareer(r,evidence,asOf,season))throw Error("false certification");});
+Deno.test("rejects stale provenance, future games, wrong identities and invalid statistics",()=>{if(certifyCareer(rows,{...evidence,as_of:"2026-12-18"},asOf,season))throw Error("stale ledger");for(const patch of [{date:asOf},{player_id:2},{pts:-1},{date:"2026-11-31"},{minutes:0}])if(certifyCareer([{...rows[0],...patch},...rows.slice(1)],evidence,asOf,season))throw Error("invalid appearance");});
+Deno.test("rejects incompatible season maximum",()=>{if(certifyCareer(rows,evidence,asOf,{...season,high:{...season.high,pts:99}}))throw Error("inconsistent season");});
