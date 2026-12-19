@@ -1,9 +1,9 @@
-import {benchmarks,individualized,production,type HistoricalGame} from "./player_benchmarks.ts";
+import {benchmarks,individualized,calibratedIndividualized,production,type HistoricalGame} from "./player_benchmarks.ts";
 type CacheRow={game:{id:number;date:string};player:{id:number};team:{id:number};min:unknown;pts:unknown;reb:unknown;ast:unknown;stl:unknown;blk:unknown};
 const validId=(x:unknown)=>typeof x==="number"&&Number.isSafeInteger(x)&&x>0;
 const validDate=(x:unknown):x is string=>typeof x==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(x)&&Number.isFinite(Date.parse(x))&&new Date(x).toISOString().slice(0,10)===x;
 function minutes(x:unknown){if(typeof x==="number")return x;if(typeof x!=="string")return NaN;const m=x.match(/^(\d+):(\d{2})$/);if(m)return +m[2]<60?+m[1]+ +m[2]/60:NaN;return /^\d+(?:\.\d+)?$/.test(x)?+x:NaN;}
-export function evaluateCache(cache:{version:number;season:number;through:string;rows:CacheRow[]},asOf:string){
+export function evaluateCache(cache:{version:number;season:number;through:string;rows:CacheRow[]},asOf:string,policy="original"){
  if(cache.version!==1||!validDate(cache.through)||!validDate(asOf)||cache.through>=asOf||!Array.isArray(cache.rows)||!Number.isInteger(cache.season))throw Error("Invalid verified cache envelope");
  const rows:HistoricalGame[]=[];const games=new Map<number,{date:string;teams:Map<number,{pts:number;n:number;minutes:number}>;players:Set<number>}>();
  const seen=new Set<string>();let excluded=0;
@@ -33,7 +33,8 @@ export function evaluateCache(cache:{version:number;season:number;through:string
   for(const p of rows.filter(x=>x.date===date)){
    const g=games.get(p.game_id)!;const teams=[...g.teams.values()];
    if(teams.some(t=>Math.abs(t.minutes-240)>6)){skipped.add(p.game_id);continue;}selected.add(p.game_id);
-   const v=individualized(p,48,0,Math.abs(teams[0].pts-teams[1].pts),prior[p.player_id])!;
+   const args=[p,48,0,Math.abs(teams[0].pts-teams[1].pts),prior[p.player_id]] as const;
+   const v=(policy==="original"?individualized(...args):calibratedIndividualized(...args,policy==="strict"?6:8,policy==="strict"?1.5:1))!;
    // Match incumbent admission/rounding; compare membership on the same eligible cohort.
    const base=Math.round(v.baseline*10)/10,score=Math.round(v.score*10)/10;
    if(production(p)<10)continue;
@@ -48,6 +49,6 @@ export function evaluateCache(cache:{version:number;season:number;through:string
   const top=(key:"baseline"|"score")=>scored.slice().sort((a,b)=>b[key]-a[key]||a.game_id-b.game_id||a.player_id-b.player_id).slice(0,5).map(x=>x.game_id+":"+x.player_id);
   const a=top("baseline"),b=new Set(top("score"));if(a.length){slates++;topN+=a.length;topOverlap+=a.filter(x=>b.has(x)).length;}
  }
- return {benchmarks:current,report:{source:"verified pregame cache v1",as_of:asOf,through:cache.through,cache_rows:cache.rows.length,completed_games:games.size,usable_player_games:rows.length,excluded_player_rows:excluded,players_with_benchmarks:Object.keys(current).length,comparison:"last 14 observed dates; regulation-final statline proxy, not live replay or predictive accuracy",dates,regulation_games:regulation,excluded_uncertain_or_ot_games:excludedGames,union_eligible_player_games:union,new_threshold_entrants:entrants,threshold_exits:exits,eligible_player_games:eligible,individualized_player_games:covered,up,down,unchanged,mean_absolute_rating_change:eligible?absShift/eligible:null,top5_overlap:topN?topOverlap/topN:null,slates,largest_gains:gains.sort((a,b)=>b.delta-a.delta).slice(0,10)}};
+ return {benchmarks:current,report:{policy,source:"verified pregame cache v1",as_of:asOf,through:cache.through,cache_rows:cache.rows.length,completed_games:games.size,usable_player_games:rows.length,excluded_player_rows:excluded,players_with_benchmarks:Object.keys(current).length,comparison:"last 14 observed dates; regulation-final statline proxy, not live replay or predictive accuracy",dates,regulation_games:regulation,excluded_uncertain_or_ot_games:excludedGames,union_eligible_player_games:union,new_threshold_entrants:entrants,threshold_exits:exits,eligible_player_games:eligible,individualized_player_games:covered,up,down,unchanged,mean_absolute_rating_change:eligible?absShift/eligible:null,top5_overlap:topN?topOverlap/topN:null,slates,largest_gains:gains.sort((a,b)=>b.delta-a.delta).slice(0,10)}};
 }
-if(import.meta.main){const [path,asOf]=Deno.args;if(!path||!asOf)throw Error("Expected cache path and cutoff");const out=evaluateCache(JSON.parse(await Deno.readTextFile(path)),asOf);if(!Object.keys(out.benchmarks).length||!out.report.eligible_player_games)throw Error("No benchmark/evaluation coverage");await Deno.mkdir("benchmark-output",{recursive:true});await Deno.writeTextFile("benchmark-output/player-benchmarks.json",JSON.stringify({as_of:asOf,through:out.report.through,players:out.benchmarks}));await Deno.writeTextFile("benchmark-output/evaluation.json",JSON.stringify(out.report,null,2));console.log(JSON.stringify(out.report));}
+if(import.meta.main){const [path,asOf]=Deno.args;if(!path||!asOf)throw Error("Expected cache path and cutoff");const cache=JSON.parse(await Deno.readTextFile(path));const out=evaluateCache(cache,asOf);const comparisons=[out.report,evaluateCache(cache,asOf,"centered").report,evaluateCache(cache,asOf,"strict").report];if(!Object.keys(out.benchmarks).length||!out.report.eligible_player_games)throw Error("No benchmark/evaluation coverage");await Deno.mkdir("benchmark-output",{recursive:true});await Deno.writeTextFile("benchmark-output/player-benchmarks.json",JSON.stringify({as_of:asOf,through:out.report.through,players:out.benchmarks}));await Deno.writeTextFile("benchmark-output/evaluation.json",JSON.stringify(comparisons,null,2));for(const report of comparisons)console.log(JSON.stringify(report));}
