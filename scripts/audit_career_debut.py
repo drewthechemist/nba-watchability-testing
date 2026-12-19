@@ -1,0 +1,29 @@
+"""Use independent draft history as a lower bound on possible NBA debut; never infer debut from draft alone."""
+import collections,json,pathlib
+from reconcile_career_totals import acquire
+import pyarrow.parquet as pq
+def build():
+    ids=json.loads(pathlib.Path("career-identity-research.json").read_text())["mapping"]
+    eligible=json.loads(pathlib.Path("career-eligibility.json").read_text())["players"]
+    wanted={x["nba_id"] for x in ids.values()};draft=collections.defaultdict(set);fingerprints={}
+    for year in range(1996,2027):
+        path,sha=acquire("nba_stats_draft","draft",year);fingerprints[year]=sha
+        for r in pq.read_table(path,columns=["person_id","season"]).to_pylist():
+            if r["person_id"] in wanted and r["season"]==year:draft[r["person_id"]].add(year)
+    out={};counts=collections.Counter()
+    for pid,p in eligible.items():
+        years=draft[p["nba_id"]];first=p["first_observed_season"]
+        year=next(iter(years)) if len(years)==1 else None
+        status="draft_not_verified"
+        if year is not None:
+            if year<2003:status="draft_predates_archive"
+            elif year+1>first:status="inconsistent_draft"
+            elif year+1==first:status="draft_and_first_season_agree"
+            else:status="draft_before_first_appearance"
+        counts[status]+=1
+        if status=="draft_and_first_season_agree" and p["historical_totals_reconciled"]:counts["reconciled_draft_aligned"]+=1
+        out[pid]={"nba_id":p["nba_id"],"draft_year":year,"first_observed_season":first,"status":status,"career_complete":False}
+    report={"players":len(out),**counts,"certified_careers":0,"note":"Draft history is corroboration, not proof of debut; undrafted players require independent evidence."}
+    pathlib.Path("career-debut-evidence.json").write_text(json.dumps({"report":report,"players":out,"source_sha256":fingerprints}))
+    print(json.dumps(report))
+if __name__=="__main__":build()
