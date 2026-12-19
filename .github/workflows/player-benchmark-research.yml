@@ -13,3 +13,30 @@ jobs:
         with:
           deno-version: v2.x
       - run: deno test supabase/functions/live-collector/player_benchmarks_test.ts supabase/functions/live-collector/player_leaderboard_test.ts
+      - name: Determine current season and cutoff
+        id: season
+        run: |
+          python3 - <<'PY'
+          import os
+          from datetime import datetime
+          from zoneinfo import ZoneInfo
+          d=datetime.now(ZoneInfo("America/New_York")).date()
+          with open(os.environ["GITHUB_OUTPUT"],"a") as f:
+              print(f"season={d.year if d.month>=10 else d.year-1}",file=f)
+              print(f"cutoff={d}",file=f)
+          PY
+      - name: Restore verified main-branch player cache (read only)
+        uses: actions/cache/restore@v4
+        with:
+          path: .nba-player-cache
+          key: benchmark-read-only-${{ steps.season.outputs.season }}-${{ github.run_id }}
+          restore-keys: nba-player-v1-${{ steps.season.outputs.season }}-
+          fail-on-cache-miss: true
+      - name: Generate real player benchmarks and evaluate challenger
+        run: deno run --allow-read=.nba-player-cache --allow-write=benchmark-output supabase/functions/live-collector/player_benchmark_cache.ts ".nba-player-cache/${{ steps.season.outputs.season }}.json" "${{ steps.season.outputs.cutoff }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: player-benchmark-research-${{ github.run_id }}
+          path: benchmark-output/
+          retention-days: 30
+          if-no-files-found: error
