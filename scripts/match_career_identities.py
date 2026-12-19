@@ -36,7 +36,27 @@ def match(bdl,nba):
         tentative[pid]={"nba_id":n,"matched_appearances":len(seq),"informative_matches":count,"runner_up_matches":other}
     reverse=collections.Counter(x["nba_id"] for x in tentative.values())
     result={pid:x for pid,x in tentative.items() if reverse[x["nba_id"]]==1}
-    return result,{"bdl_players":len(bdl),"nba_players":len(nba),"common_dates":len(common),"matched":len(result),"ambiguous_or_mismatch":ambiguous,"insufficient":insufficient,"collision_rejected":len(tentative)-len(result)}
+    # Secondary tier: exact sequence with at least three informative dates,
+    # unique candidate across every overlapping dated signature (including low production).
+    # Remains separately labeled research-only until independent identity verification.
+    full_index=collections.defaultdict(set)
+    for nid,rows in nba.items():
+        for s in rows:
+            if s[0] in common:full_index[s].add(nid)
+    secondary={}
+    for pid,rows in bdl.items():
+        if pid in result:continue
+        seq={s for s in rows if s[0] in common}
+        if len(seq)<5 or len({s[0] for s in seq if sum(s[1:])>=10})<3:continue
+        candidates=set.intersection(*(full_index[s] for s in seq))
+        candidates={nid for nid in candidates if {s for s in nba[nid] if s[0] in common}==seq}
+        if len(candidates)!=1:continue
+        nid=next(iter(candidates))
+        if nid in {x["nba_id"] for x in result.values()}:continue
+        secondary[pid]={"nba_id":nid,"matched_appearances":len(seq),"informative_matches":sum(sum(s[1:])>=10 for s in seq),"tier":"secondary_requires_independent_verification"}
+    counts=collections.Counter(x["nba_id"] for x in secondary.values())
+    secondary={pid:x for pid,x in secondary.items() if counts[x["nba_id"]]==1}
+    return result,{"secondary_candidates":secondary,"bdl_players":len(bdl),"nba_players":len(nba),"common_dates":len(common),"matched":len(result),"ambiguous_or_mismatch":ambiguous,"insufficient":insufficient,"collision_rejected":len(tentative)-len(result)}
 def load(cache,path):
     b=collections.defaultdict(set);n=collections.defaultdict(set);names=collections.defaultdict(set)
     raw=json.loads(pathlib.Path(cache).read_text());cutoff=raw["through"]
@@ -63,6 +83,8 @@ if __name__=="__main__":
     test()
     p=argparse.ArgumentParser();p.add_argument("cache");p.add_argument("parquet");a=p.parse_args()
     b,n,names=load(a.cache,a.parquet);m,report=match(b,n)
-    for x in m.values():x["nba_names"]=sorted(names[x["nba_id"]])
-    pathlib.Path("career-identity-research.json").write_text(json.dumps({"report":report,"mapping":m},indent=2))
+    secondary=report.pop("secondary_candidates")
+    report["secondary_candidates_count"]=len(secondary)
+    for x in [*m.values(),*secondary.values()]:x["nba_names"]=sorted(names[x["nba_id"]])
+    pathlib.Path("career-identity-research.json").write_text(json.dumps({"report":report,"mapping":m,"secondary_candidates":secondary},indent=2))
     print(json.dumps(report))
