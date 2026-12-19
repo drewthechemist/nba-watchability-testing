@@ -35,3 +35,9 @@ jobs:
           name: career-identity-research
           path: career-identity-research.json
           retention-days: 30
+      - run: python scripts/build_career_research_profiles.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: career-profile-research
+          path: career-profile-research.json
+          retention-days: 30
