@@ -1,7 +1,7 @@
 name: Live intelligence coverage validation
 on:
   push:
-    branches: [live-intelligence-coverage, developing-intelligence-v2, observed-standout-v3, player-intensity-v1, fix/player-feed-stability, launch/50-point-watch-only, launch/50-point-watch-stable, launch/slate-milestone-utility, launch/editorial-batch, launch/editorial-creative, launch/editorial-integration]
+    branches: [live-intelligence-coverage, developing-intelligence-v2, observed-standout-v3, player-intensity-v1, fix/player-feed-stability, launch/50-point-watch-only, launch/50-point-watch-stable, launch/slate-milestone-utility, launch/editorial-batch, launch/editorial-creative, launch/editorial-integration, launch/player-social-graphics]
   workflow_dispatch:
 concurrency:
   group: live-validation-${{ github.ref }}
@@ -22,7 +22,7 @@ jobs:
           BEFORE: ${{ github.event.before }}
           EVENT: ${{ github.event_name }}
         run: |
-          if [ "$EVENT" = workflow_dispatch ] || ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+          if [ "${GITHUB_REF_NAME}" = launch/player-social-graphics ] || [ "$EVENT" = workflow_dispatch ] || ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
             echo 'changed=true' >> "$GITHUB_OUTPUT"
           elif git diff --quiet "$BEFORE" HEAD -- site/editorial/ site/brand-header.svg scripts/editorial_graphics_browser_test.mjs; then
             echo 'changed=false' >> "$GITHUB_OUTPUT"
