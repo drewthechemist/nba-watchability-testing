@@ -1,0 +1,19 @@
+name: Predictive excitement research
+on:
+  pull_request:
+    paths:
+      - 'supabase/predictive-milestones/excitement_*'
+      - '.github/workflows/excitement-trajectory.yml'
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - run: deno test supabase/predictive-milestones/excitement_*_test.ts
