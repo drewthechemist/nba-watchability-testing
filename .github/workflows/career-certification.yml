@@ -4,6 +4,7 @@ on:
     paths:
       - 'supabase/functions/live-collector/player_career_certification*'
       - 'supabase/functions/live-collector/player_career_coverage_report*'
+      - 'supabase/functions/live-collector/player_career_acquisition*'
       - 'supabase/functions/live-collector/player_season_context*'
       - '.github/workflows/career-certification.yml'
 permissions:
@@ -18,4 +19,4 @@ jobs:
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
-      - run: deno test supabase/functions/live-collector/player_career_certification_test.ts supabase/functions/live-collector/player_season_context_test.ts supabase/functions/live-collector/player_career_coverage_report_test.ts
+      - run: deno test supabase/functions/live-collector/player_career_certification_test.ts supabase/functions/live-collector/player_season_context_test.ts supabase/functions/live-collector/player_career_coverage_report_test.ts supabase/functions/live-collector/player_career_acquisition_test.ts
