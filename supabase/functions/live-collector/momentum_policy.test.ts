@@ -34,3 +34,14 @@ test("challenger preserves genuine comeback and caps score",()=>{
 test("challenger never boosts beyond existing maximum surge margin",()=>assert.equal(replay(run(88,80,96,80),challenger).boosted,0));
 test("lead changes are not automatically treated as tighter games",()=>assert.equal(replay(run(80,82,88,82),challenger).events[0].bonus,4));
 test("context challenger explicit false preserves incumbent output",()=>assert.deepEqual(replay(run(82,80,90,80),{...d,contextSensitive:false}),replay(run(82,80,90,80))));
+
+test("sustained challenger recognizes a longer tightening run without changing incumbent",()=>{
+ const a={...row(50,60,"8:00")},b={...row(65,66,"4:00")};
+ const samples=[{observed_at:"2026-01-01T00:00:00Z",rankings:[a]},{observed_at:"2026-01-01T00:00:35Z",rankings:[b]}];
+ assert.equal(replay(samples,d).boosted,0);
+ const out=replay(samples,{...d,sustained:true});
+ assert.equal(out.events[0].bonus,6);
+ assert.match(out.events[0].reasons[0],/sustained scoring surge/);
+ const reverse={...b,away_score:66,home_score:75};
+ assert.equal(replay([samples[0],{...samples[1],rankings:[reverse]}],{...d,sustained:true}).boosted,0);
+});
