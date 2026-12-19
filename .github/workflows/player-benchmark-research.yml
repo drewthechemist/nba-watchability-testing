@@ -65,3 +65,17 @@ jobs:
           assert result=={"status":"published","count":len(snapshot["players"])},result
           print(json.dumps(result))
           PY
+      - name: Publish verified season context to private Supabase
+        env:
+          HOOP_ANON_JWT: ${{ secrets.HOOP_ANON_JWT }}
+          HOOP_PUBLISH_SECRET: ${{ secrets.HOOP_PUBLISH_SECRET }}
+        run: |
+          python3 - <<'PY'
+          import json,os,urllib.request
+          snapshot=json.load(open("benchmark-output/season-context.json"))
+          key=os.environ["HOOP_ANON_JWT"]
+          req=urllib.request.Request("https://icgtfxtfuhgcnwvldghv.supabase.co/functions/v1/player-benchmark-shadow",data=json.dumps({"mode":"publish_season","snapshot":snapshot},allow_nan=False).encode(),headers={"Authorization":"Bearer "+key,"apikey":key,"x-publish-secret":os.environ["HOOP_PUBLISH_SECRET"],"Content-Type":"application/json"})
+          with urllib.request.urlopen(req,timeout=25) as response: result=json.load(response)
+          assert result=={"status":"published","count":len(snapshot["players"])},result
+          print(json.dumps({"season_context":result}))
+          PY
