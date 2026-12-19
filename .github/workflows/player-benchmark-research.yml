@@ -2,13 +2,21 @@ name: Player benchmark research
 on:
   push:
     branches: [research/player-benchmarks]
+  workflow_run:
+    workflows: [NBA pregame v04 and odds audit]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
   test:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
@@ -41,6 +49,7 @@ jobs:
           retention-days: 30
           if-no-files-found: error
       - name: Publish verified benchmark snapshot to private Supabase worker
+        if: github.event_name != 'workflow_run' || github.event.workflow_run.head_branch == 'main'
         env:
           HOOP_ANON_JWT: ${{ secrets.HOOP_ANON_JWT }}
           HOOP_PUBLISH_SECRET: ${{ secrets.HOOP_PUBLISH_SECRET }}
