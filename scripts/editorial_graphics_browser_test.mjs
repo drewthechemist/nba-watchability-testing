@@ -12,6 +12,7 @@ try {
    ['featured',{type:'featured',title:'GAME OF THE NIGHT',date:'2026-12-18',matchup:'LAL @ MIN',clock:'8:00 PM ET',score:79.3,headline:'Projected Close Matchup',detail:'Injury Report: Luka Doncic: Questionable'}],
    ['watch',{type:'milestone',title:'MILESTONE WATCH',subtitle:'Example Player With An Exceptionally Long Name',matchup:'DAL @ PHI',clock:'Q4 7:24',score:92.1,headline:'46 POINTS',statline:'46 PTS · 8 REB · 6 AST',detail:'4 More for 50 Points'}],
    ['achieved',{type:'milestone',title:'MILESTONE ACHIEVED',subtitle:'Example Player',matchup:'DAL @ PHI',clock:'Q4 2:10',score:97.8,headline:'QUADRUPLE-DOUBLE',statline:'25 PTS · 12 REB · 11 AST · 10 STL · 10 BLK',detail:'Milestone Reached'}],
+   ['player',{type:'player',title:'LIVE PLAYER SPOTLIGHT',subtitle:'Example Player With An Exceptionally Long Name',matchup:'DAL @ PHI',clock:'Q4 7:24',score:94.2,headline:'46 POINTS',statline:'46 PTS · 10 REB · 9 AST',detail:'4 points away from 50'}],
    ['heating',{type:'heating',title:'HEATING UP',matchup:'DAL @ PHI',clock:'Q4 2:15',score:94.2,headline:'104 – 102',detail:'One-Possession Game'}]
   ];
   const out=[];
