@@ -40,6 +40,7 @@ export function contextualDescriptors(p:Statline,c:Context,elapsed:number,remain
  else if(s.average[k]>=(k==="pts"?8:k==="reb"||k==="ast"?3:1)&&v>=2*s.average[k])add(50,v+" "+label+" — at least twice his season average ("+s.average[k].toFixed(1)+")");
  else if(elapsed<24&&v>=s.average[k]+(k==="pts"?5:2))add(40,v+" "+label+" — above his season average ("+s.average[k].toFixed(1)+") before halftime");
  else if(career&&career.average[k]>=(k==="pts"?8:k==="reb"||k==="ast"?3:1)&&v>=2*career.average[k])add(35,v+" "+label+" — at least twice his regular-season career average ("+career.average[k].toFixed(1)+")");
+ else if(career&&elapsed<24&&career.average[k]>=(k==="pts"?8:k==="reb"||k==="ast"?3:1)&&v>=career.average[k]+(k==="pts"?5:2))add(30,v+" "+label+" — above his regular-season career average ("+career.average[k].toFixed(1)+") before halftime");
  }
  return candidates.sort((a,b)=>b.priority-a.priority||a.message.localeCompare(b.message)).slice(0,2).map(x=>x.message);
 }
