@@ -4,12 +4,12 @@ import assert from 'node:assert/strict';
 const html=fs.readFileSync('site/index.html','utf8');
 const script=html.split('<script>')[1].split('</script>')[0];
 new vm.Script(script);
-const code=['achievementReason','meaningfulLiveReasons','ratingExplanationPanel'].map(name=>{
+const code=['achievementReason','observedPlayerReasons','meaningfulLiveReasons','ratingExplanationPanel'].map(name=>{
  const start=script.indexOf('function '+name+'('),end=script.indexOf('\nfunction ',start+1);
  assert.ok(start>=0&&end>start,name);return script.slice(start,end);
 }).join('\n');
 const node=(tag,cls,text)=>({tag,cls,text,children:[],append(...items){this.children.push(...items)}});
-const ctx=vm.createContext({node});vm.runInContext(code,ctx);
+const ctx=vm.createContext({node,liveSnapshot:null});vm.runInContext(code,ctx);
 const reasons=g=>JSON.parse(JSON.stringify(ctx.meaningfulLiveReasons(g)));
 const game={score:63,period:2,home_score:42,away_score:37,critical:false,paused:false,reasons:['Two-possession game'],explanations:[{category:'base',text:'5-point margin',effective_points:63}]};
 assert.deepEqual(reasons(game),[]);
@@ -36,3 +36,20 @@ console.log('PASS: detailed player storyline compatibility');
 const dual='Cooper Flagg: 15-assist pace (10 assists) · triple-double watch (11 PTS, 6 REB, 10 AST)';
 assert.deepEqual(reasons({...game,reasons:[dual]}),[{text:dual,points:null}]);
 for(const r of ['Player A: 40-point pace (24 points)','Player B: 20-rebound pace (12 rebounds)'])assert.deepEqual(reasons({...game,reasons:[r]}),[{text:r,points:null}]);
+
+const now=Date.now();
+const g={...game,game_id:1,matchup:'LAL @ MIN',clock:'Q2 10:33'};
+const p={game_id:1,matchup:g.matchup,period:2,clock:g.clock,name:'Example Player',observed_at:now/1000,pts:12,reb:2,ast:5,stl:1,blk:0};
+const s={observed_at:new Date(now).toISOString(),player_leaderboard:[p]};
+ctx.liveSnapshot={observed_at:s.observed_at,payload:s};
+assert.match(reasons(g)[0].text,/12 PTS · 2 REB · 5 AST/);
+assert.equal(reasons(g)[0].points,null);
+assert.deepEqual(reasons({...g,paused:true}),[]);
+assert.deepEqual(reasons({...g,clock:'Q2 10:32'}),[]);
+assert.equal(ctx.observedPlayerReasons(g,s,now+31000).length,0);
+ctx.liveSnapshot.payload={...s,player_leaderboard:[{...p,pts:2,reb:2,ast:1,blk:3,stl:2}]};
+assert.match(reasons(g)[0].text,/3 blocks and 2 steals/);
+const q={...g,period:3,clock:'Q3 3:27'};
+ctx.liveSnapshot.payload={...s,player_leaderboard:[{...p,period:3,clock:q.clock,pts:18,reb:13,ast:3}]};
+assert.match(reasons(q)[0].text,/double-double already/);
+console.log('PASS: observed player evidence, stale/mismatched/paused rejection, no invented points');

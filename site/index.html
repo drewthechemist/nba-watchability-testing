@@ -569,6 +569,27 @@ function momentumContext(g){
  for(const r of signals.slice(0,2))panel.append(node("p","",r));
  return panel;
 }
+// Descriptive evidence from fresh player observations; never assign unearned intensity points.
+function observedPlayerReasons(g,s,now){
+ if(g.paused||!Array.isArray(s?.player_leaderboard))return [];
+ const feedAge=now/1000-Date.parse(s.observed_at||liveSnapshot?.observed_at)/1000;
+ if(!Number.isFinite(feedAge)||feedAge< -5||feedAge>45)return [];
+ const raw=g.clock.replace(/^Q[1-4] +/i,"").trim(),m=raw.match(/^(\d{0,2}):(\d{2}(?:\.\d+)?)$/);
+ if(!m||Number(m[2])>=60||g.period<1||g.period>4)return [];
+ const left=Number(m[1])+Number(m[2])/60;if(left<0||left>12)return [];
+ const elapsed=g.period*12-left;if(elapsed<6)return [];
+ const out=[];
+ for(const p of s.player_leaderboard){
+  if(p.game_id!==g.game_id||p.period!==g.period||p.clock!==g.clock||p.matchup!==g.matchup||typeof p.name!=="string"||!p.name.trim()||p.name.length>100||!Number.isFinite(p.observed_at)||now/1000-p.observed_at<0||now/1000-p.observed_at>30||![p.pts,p.reb,p.ast,p.stl,p.blk].every(v=>Number.isSafeInteger(v)&&v>=0))continue;
+  const stats=p.pts+" PTS · "+p.reb+" REB · "+p.ast+" AST";
+  if(p.blk+p.stl>=5&&p.blk+p.stl>=elapsed/4)out.push({priority:85,text:p.name+": "+p.blk+" blocks and "+p.stl+" steals"});
+  else if(p.pts>=15&&p.reb>=10&&elapsed<=38)out.push({priority:80,text:p.name+": "+stats+" — double-double already"});
+  else if(p.pts>=10&&p.ast>=5&&elapsed<=18)out.push({priority:75,text:p.name+": "+stats+" in the opening "+Math.ceil(elapsed)+" game minutes"});
+  else if(p.pts>=16&&elapsed<=18&&p.pts/elapsed>=1.15)out.push({priority:78,text:p.name+": "+p.pts+" points in the opening "+Math.ceil(elapsed)+" game minutes"});
+  else if(p.reb>=10&&elapsed<=24)out.push({priority:72,text:p.name+": "+p.reb+" rebounds before halftime"});
+ }
+ return out.sort((a,b)=>b.priority-a.priority||a.text.localeCompare(b.text)).slice(0,2).map(x=>x.text);
+}
 function meaningfulLiveReasons(g){
  const rows=Array.isArray(g.explanations)?g.explanations:[];
  const categories=["base","flow","achievement"];
@@ -596,6 +617,7 @@ function meaningfulLiveReasons(g){
  }
  // Explain actual late-game stakes, not the already-visible period or margin.
  if(!g.paused&&g.period>=4&&g.critical)add("A single possession can tie the game or change the lead.");
+ for(const reason of observedPlayerReasons(g,liveSnapshot?.payload,Date.now()))add(reason);
  return items;
 }
 function ratingExplanationPanel(g){

@@ -1,7 +1,7 @@
 name: Live intelligence coverage validation
 on:
   push:
-    branches: [live-intelligence-coverage, developing-intelligence-v2, observed-standout-v3, player-intensity-v1, fix/player-feed-stability, launch/50-point-watch-only, launch/50-point-watch-stable, launch/slate-milestone-utility, launch/editorial-batch, launch/editorial-creative, launch/editorial-integration]
+    branches: [live-intelligence-coverage, developing-intelligence-v2, observed-standout-v3, player-intensity-v1, fix/player-feed-stability, launch/50-point-watch-only, launch/50-point-watch-stable, launch/slate-milestone-utility, launch/editorial-batch, launch/editorial-creative, launch/editorial-integration, fix/meaningful-live-storylines]
   workflow_dispatch:
 concurrency:
   group: live-validation-${{ github.ref }}
