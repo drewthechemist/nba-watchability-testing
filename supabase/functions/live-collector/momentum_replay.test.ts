@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {replay,type Snapshot} from "./momentum_replay.ts";
 import {momentum} from "./momentum.ts";
 import {clock} from "./index.ts";
-const row=(a:number,b:number,c:string,score=70,period=4,id=1)=>({game_id:id,matchup:"ATL @ BOS",period,clock:c,away_score:a,home_score:b,score,reasons:[],critical:false});
+const row=(a:number,b:number,c:string,score=70,period=4,id=1)=>({game_id:id,matchup:"ATL @ BOS",period,clock:c,away_score:a,home_score:b,score,reasons:[] as string[],critical:false});
 const sample=(at:number,...rankings:ReturnType<typeof row>[]):Snapshot=>({observed_at:new Date(1800000000000+at*1000).toISOString(),rankings});
 test("actual engine detects run and changes leader",()=>{
  const r=replay([sample(0,row(80,80,"Q4 8:00"),row(90,91,"Q4 8:00",75,4,2)),sample(20,row(88,80,"Q4 7:00"),row(90,91,"Q4 7:00",75,4,2))]);
