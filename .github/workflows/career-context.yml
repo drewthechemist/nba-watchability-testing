@@ -59,3 +59,9 @@ jobs:
           name: career-debut-evidence
           path: career-debut-evidence.json
           retention-days: 30
+      - run: python scripts/career_certification_diagnostics.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: career-certification-diagnostics
+          path: career-certification-diagnostics.json
+          retention-days: 30
