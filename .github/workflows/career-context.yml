@@ -1,0 +1,15 @@
+name: Career context research
+on:
+  push:
+    branches: [research/career-context]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - run: deno test supabase/functions/live-collector/player_career_context_test.ts supabase/functions/live-collector/player_season_context_test.ts
