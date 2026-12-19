@@ -1,6 +1,6 @@
 // Local 1080px social graphics. Same-origin brand mark, no external artwork.
 export async function renderGraphic(g,doc=document){
- if(!g||!["rankings","featured","milestone","heating"].includes(g.type))throw Error("Unsupported graphic");
+ if(!g||!["rankings","featured","milestone","heating","player"].includes(g.type))throw Error("Unsupported graphic");
  const canvas=doc.createElement("canvas");canvas.width=1080;canvas.height=1080;
  const c=canvas.getContext("2d");if(!c)throw Error("Canvas unavailable");
  const W=1080,H=1080,orange="#ff682d",white="#f5f5f5",muted="#b9bdca";
@@ -30,6 +30,16 @@ export async function renderGraphic(g,doc=document){
    text(r.time,180,y+32,27,muted,600,590);
    text(r.score.toFixed(1),975,y,50,scoreColor(r.score),900,200,"right");
   });
+ }else if(g.type==="player"){
+  if(!Number.isFinite(g.score)||g.score<0||g.score>100||typeof g.subtitle!=="string"||!g.subtitle.trim())throw Error("Invalid player spotlight");
+  text(g.matchup+" · "+g.clock,76,377,32,muted,650);
+  text(g.headline,76,540,130,white,900);
+  text(g.statline,76,617,35,white,750);
+  c.fillStyle="#352b29";c.fillRect(76,655,928,105);c.fillStyle=orange;c.fillRect(76,655,6,105);
+  text(g.detail,100,719,38,white,800,875);
+  text("PLAYER INTENSITY",76,825,30,muted,800);
+  text(g.score.toFixed(1)+"/100",1004,825,58,scoreColor(g.score),900,360,"right");
+  c.fillStyle="#383c49";c.fillRect(76,875,928,12);c.fillStyle=scoreColor(g.score);c.fillRect(76,875,928*g.score/100,12);
  }else{
   if(!Number.isFinite(g.score)||g.score<0||g.score>100)throw Error("Invalid rating");
   const isMilestone=g.type==="milestone",isFeatured=g.type==="featured";
