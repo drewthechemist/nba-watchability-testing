@@ -24,7 +24,7 @@ export function evaluateCache(cache:{version:number;season:number;through:string
  // Compare full-game statlines at final regulation-equivalent clock, not a reconstruction of live play.
  // Exclude games with uncertain or overtime exposure inferred from team minutes.
  const dates=[...new Set(rows.map(r=>r.date))].sort().slice(-14);
- let eligible=0,covered=0,up=0,down=0,unchanged=0,absShift=0,topOverlap=0,topN=0,slates=0,regulation=0,excludedGames=0;
+ let entrants=0,exits=0,union=0,eligible=0,covered=0,up=0,down=0,unchanged=0,absShift=0,topOverlap=0,topN=0,slates=0,regulation=0,excludedGames=0;
  const gains:{date:string;player_id:number;game_id:number;production:number;usual:number;baseline:number;challenger:number;delta:number}[]=[];
  for(const date of dates){
   const prior=benchmarks(rows,date);
@@ -36,7 +36,9 @@ export function evaluateCache(cache:{version:number;season:number;through:string
    const v=individualized(p,48,0,Math.abs(teams[0].pts-teams[1].pts),prior[p.player_id])!;
    // Match incumbent admission/rounding; compare membership on the same eligible cohort.
    const base=Math.round(v.baseline*10)/10,score=Math.round(v.score*10)/10;
-   if(base<40||production(p)<10)continue;
+   if(production(p)<10)continue;
+   if(base>=40||score>=40){union++;if(base<40)entrants++;if(base>=40&&score<40)exits++;}
+   if(base<40)continue;
    eligible++;if(v.deviation!==null)covered++;
    const delta=score-base;absShift+=Math.abs(delta);if(delta>0)up++;else if(delta<0)down++;else unchanged++;
    scored.push({player_id:p.player_id,game_id:p.game_id,baseline:base,score});
@@ -46,6 +48,6 @@ export function evaluateCache(cache:{version:number;season:number;through:string
   const top=(key:"baseline"|"score")=>scored.slice().sort((a,b)=>b[key]-a[key]||a.game_id-b.game_id||a.player_id-b.player_id).slice(0,5).map(x=>x.game_id+":"+x.player_id);
   const a=top("baseline"),b=new Set(top("score"));if(a.length){slates++;topN+=a.length;topOverlap+=a.filter(x=>b.has(x)).length;}
  }
- return {benchmarks:current,report:{source:"verified pregame cache v1",as_of:asOf,through:cache.through,cache_rows:cache.rows.length,completed_games:games.size,usable_player_games:rows.length,excluded_player_rows:excluded,players_with_benchmarks:Object.keys(current).length,comparison:"last 14 observed dates; regulation-final statline proxy, not live replay or predictive accuracy",dates,regulation_games:regulation,excluded_uncertain_or_ot_games:excludedGames,eligible_player_games:eligible,individualized_player_games:covered,up,down,unchanged,mean_absolute_rating_change:eligible?absShift/eligible:null,top5_overlap:topN?topOverlap/topN:null,slates,largest_gains:gains.sort((a,b)=>b.delta-a.delta).slice(0,10)}};
+ return {benchmarks:current,report:{source:"verified pregame cache v1",as_of:asOf,through:cache.through,cache_rows:cache.rows.length,completed_games:games.size,usable_player_games:rows.length,excluded_player_rows:excluded,players_with_benchmarks:Object.keys(current).length,comparison:"last 14 observed dates; regulation-final statline proxy, not live replay or predictive accuracy",dates,regulation_games:regulation,excluded_uncertain_or_ot_games:excludedGames,union_eligible_player_games:union,new_threshold_entrants:entrants,threshold_exits:exits,eligible_player_games:eligible,individualized_player_games:covered,up,down,unchanged,mean_absolute_rating_change:eligible?absShift/eligible:null,top5_overlap:topN?topOverlap/topN:null,slates,largest_gains:gains.sort((a,b)=>b.delta-a.delta).slice(0,10)}};
 }
 if(import.meta.main){const [path,asOf]=Deno.args;if(!path||!asOf)throw Error("Expected cache path and cutoff");const out=evaluateCache(JSON.parse(await Deno.readTextFile(path)),asOf);if(!Object.keys(out.benchmarks).length||!out.report.eligible_player_games)throw Error("No benchmark/evaluation coverage");await Deno.mkdir("benchmark-output",{recursive:true});await Deno.writeTextFile("benchmark-output/player-benchmarks.json",JSON.stringify({as_of:asOf,through:out.report.through,players:out.benchmarks}));await Deno.writeTextFile("benchmark-output/evaluation.json",JSON.stringify(out.report,null,2));console.log(JSON.stringify(out.report));}
