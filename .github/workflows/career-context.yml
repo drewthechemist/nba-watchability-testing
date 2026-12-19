@@ -12,7 +12,7 @@ jobs:
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
-      - run: deno test supabase/functions/live-collector/player_career_context_test.ts supabase/functions/live-collector/player_season_context_test.ts
+      - run: deno test supabase/functions/live-collector/player_career_context_test.ts supabase/functions/live-collector/player_season_context_test.ts supabase/functions/live-collector/career_descriptor_shadow_test.ts
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
