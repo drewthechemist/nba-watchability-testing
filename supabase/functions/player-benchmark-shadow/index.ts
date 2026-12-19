@@ -13,7 +13,7 @@ Deno.serve(async(req)=>{
  const count=await rpc("hoop_ingest_player_benchmarks",{p:body.snapshot});return reply(200,{status:"published",count});
  }
  if(body?.mode==="sample"){
- if(!await equal(env("SUPABASE_SERVICE_ROLE_KEY"),(req.headers.get("Authorization")||"").replace(/^Bearer /,""))&&!await equal(env("HOOP_PUBLISH_SECRET"),req.headers.get("x-publish-secret")||""))return reply(401,{error:"unauthorized"});
+ if(!await equal(env("SUPABASE_SERVICE_ROLE_KEY"),(req.headers.get("Authorization")||"").replace(/^Bearer /,""))&&!await equal(env("HOOP_COLLECTOR_SECRET"),req.headers.get("x-collector-secret")||""))return reply(401,{error:"unauthorized"});
  const input=await rpc("hoop_player_benchmark_shadow_input");if(!input.snapshot||!input.rows?.length)return reply(200,{status:"idle",snapshot:!!input.snapshot});
  const rows=benchmarkShadow(input.rows,input.history,input.snapshot,input.now,input.slate_date);const count=rows.length?await rpc("hoop_record_player_benchmark_shadow",{p:rows}):0;return reply(200,{status:"sampled",count,candidates:rows.length});
  }
