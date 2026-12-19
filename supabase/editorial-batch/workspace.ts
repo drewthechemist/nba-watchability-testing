@@ -1,6 +1,6 @@
 // Private editorial endpoint: verified Auth user plus explicit database allowlist.
 import {pregameDrafts} from "./pregame_drafts.ts";
-import {milestoneDraft,heatingDraft} from "./creative_drafts.ts";
+import {milestoneDraft,heatingDraft,playerSpotlightDrafts} from "./creative_drafts.ts";
 const env=(k:string)=>Deno.env.get(k)||"";
 const headers={"Content-Type":"application/json","Cache-Control":"no-store","X-Content-Type-Options":"nosniff"};
 const origin="https://hooptensity.com";
@@ -36,6 +36,7 @@ export async function handler(req:Request){
   const d=heatingDraft(g);if(d)drafts.push(d);
  }
  }
+ drafts.push(...playerSpotlightDrafts(live,now));
  const ids=[...new Set(drafts.map(d=>d.id))];
  const recorded=ids.length?await rpc("hoop_editorial_published_ids",{p_ids:ids}):[];
  if(!Array.isArray(recorded)||recorded.some((id:unknown)=>typeof id!=="string"||!ids.includes(id)))throw Error("invalid publication lookup");
