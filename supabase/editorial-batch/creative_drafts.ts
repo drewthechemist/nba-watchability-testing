@@ -40,7 +40,7 @@ export function playerSpotlightDrafts(live:any,now:number,context:unknown=[]):Dr
   return Number.isFinite(a)&&a>=0&&a<=30&&validScore(p.score)&&p.score>=80&&Number.isSafeInteger(p.game_id)&&p.game_id>0&&Number.isSafeInteger(p.player_id)&&p.player_id>0&&typeof p.name==="string"&&p.name.trim()&&p.name.length<=100&&validMatch(p.matchup)&&typeof p.clock==="string"&&p.clock.length<=40&&["pts","reb","ast","stl","blk","fg3m"].every(k=>Number.isSafeInteger(p[k])&&p[k]>=0)&&p.fg3m*3<=p.pts&&live.payload.rankings.some((g:any)=>g.game_id===p.game_id&&!g.paused&&g.period===p.period&&g.clock===p.clock&&g.matchup===p.matchup);
  }).sort((a:any,b:any)=>b.score-a.score||a.game_id-b.game_id||a.player_id-b.player_id);
  const seen=new Set<string>();const unique=eligible.filter((p:any)=>{const k=p.game_id+":"+p.player_id;if(seen.has(k))return false;seen.add(k);return true;});
- return unique.slice(0,3).map(p=>{
+ return unique.slice(0,3).map((p:any)=>{
   const statline=p.pts+" PTS · "+p.reb+" REB · "+p.ast+" AST"+(p.stl?" · "+p.stl+" STL":"")+(p.blk?" · "+p.blk+" BLK":"");
   const m=Array.isArray(p.pursuits)?p.pursuits.find((m:any)=>m&&["points","rebounds","assists","steals","blocks","made threes"].includes(m.unit)&&Number.isSafeInteger(m.target)&&m.target>0&&m.target<=100&&Number.isSafeInteger(m.needed)&&m.needed>0&&m.target-m.current===m.needed&&m.current===p[({points:"pts",rebounds:"reb",assists:"ast",steals:"stl",blocks:"blk","made threes":"fg3m"} as Record<string,string>)[m.unit]]):null;
   const match=Array.isArray(context)?context.find(d=>d&&d.game_id===p.game_id&&d.player_id===p.player_id&&d.observed_at===p.observed_at&&d.period===p.period&&d.clock===p.clock):null;
