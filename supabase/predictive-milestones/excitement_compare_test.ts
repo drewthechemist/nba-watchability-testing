@@ -1,0 +1,10 @@
+import {compareTrajectories} from "./excitement_compare.ts";
+import type {ExcitementSample} from "./excitement_trajectory.ts";
+const rows:ExcitementSample[]=[60,64,69,75].map((rating,i)=>({game_id:1,at:100+i*30,elapsed:1000+i*30,rating,home:50+i*2,away:45+i*2,period:2,paused:false}));
+const future=(i:number,rating:number):ExcitementSample=>({...rows[3],at:190+i*30,elapsed:1090+i*30,rating,home:56+i*2,away:51+i*2});
+Deno.test("all models share an identical success target",()=>{const r=compareTrajectories([...rows,future(1,82)]);if(r.models.length!==3||r.models.some(m=>m.hits!==1||m.episodes!==1||m.precision!==1||m.mean_lead_seconds===null))throw Error(JSON.stringify(r));});
+Deno.test("continuous non-crossing windows are misses",()=>{const r=compareTrajectories([...rows,...Array.from({length:7},(_,i)=>future(i+1,75))]);if(r.models.some(m=>m.misses!==1||m.hits!==0||m.episodes!==1))throw Error(JSON.stringify(r));});
+Deno.test("interrupted windows are censored rather than missed",()=>{const r=compareTrajectories([...rows,{...future(1,82),at:300}]);if(r.models.some(m=>m.censored!==1||m.precision!==null))throw Error(JSON.stringify(r));});
+Deno.test("unresolved windows remain pending",()=>{const r=compareTrajectories(rows);if(r.models.some(m=>m.pending!==1||m.precision!==null))throw Error(JSON.stringify(r));});
+Deno.test("future observations cannot change earlier forecast anchors",()=>{const a=compareTrajectories(rows),b=compareTrajectories([...rows,future(1,82)]);if(JSON.stringify(a.episodes.map(e=>e.forecast))!==JSON.stringify(b.episodes.map(e=>e.forecast)))throw Error("future leakage");});
+Deno.test("game identities are independent and input order irrelevant",()=>{const two=[...rows,...rows.map(s=>({...s,game_id:2}))];const a=compareTrajectories(two),b=compareTrajectories(two.slice().reverse());if(a.games!==2||a.models.some(m=>m.episodes!==2)||JSON.stringify(a)!==JSON.stringify(b))throw Error("isolation");});
