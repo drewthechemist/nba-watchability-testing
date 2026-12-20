@@ -24,6 +24,7 @@ export function recall(finals:Final[],profiles:{as_of:string;through:string;play
    }
  }
  let extra=0,below=0,additional=0,early=0;
+ const watches:{at:number;game_id:number;player_id:number;category:MilestoneCategory;target:number;shortfall:number;backup:boolean}[]=[];
  const seen=new Set<string>();
  let excluded=0;
  const events:{game_id:number;player_id:number;category:MilestoneCategory;target:number;warned:boolean;corrected:boolean;observed_crossing:boolean;below_after_seconds:number|null;first_seen_after_seconds:number|null}[]=[];
@@ -50,6 +51,8 @@ export function recall(finals:Final[],profiles:{as_of:string;through:string;play
          !history.slice(0,i).some(x=>x[category]>=target);
      });
      const backup=candidate&&(!signal||signal.issued_at>candidate.at);
+     const at=backup?candidate.at:signal?.issued_at;
+     if(at!==undefined)watches.push({at,game_id:f.game_id,player_id:f.player_id,category,target,shortfall:Math.max(0,target-f[category]),backup:!!backup});
      if(backup){extra++;if(f[category]<target)below++;}
      if(f[category]<target)continue;
      const warned=!!signal&&!corrected&&(!crossing||signal.issued_at<crossing.at);
@@ -70,5 +73,5 @@ export function recall(finals:Final[],profiles:{as_of:string;through:string;play
      still_below_30s:rows.filter(x=>(x.below_after_seconds??0)>=30).length,
      still_below_60s:rows.filter(x=>(x.below_after_seconds??0)>=60).length};
  }
- return {backup:{extra,below,additional,early},excluded,overall:stats(events),categories:Object.fromEntries(["points","rebounds","assists"].map(c=>[c,stats(events.filter(x=>x.category===c))])),events};
+ return {watches,backup:{extra,below,additional,early},excluded,overall:stats(events),categories:Object.fromEntries(["points","rebounds","assists"].map(c=>[c,stats(events.filter(x=>x.category===c))])),events};
 }
