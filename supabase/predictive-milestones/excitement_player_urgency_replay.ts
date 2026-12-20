@@ -1,3 +1,4 @@
+import {embeddedBoxClock} from "./excitement_box_clock.ts";
 import {milestoneUrgency,type ClockedObservation,type MilestoneCategory} from "./excitement_player_urgency.ts";
 import type {ExcitementSample} from "./excitement_trajectory.ts";
 import {adaptPlayerBox} from "./player_forecast_adapter.ts";
@@ -5,7 +6,7 @@ import type {AllAroundBaseline} from "./player_forecast_triple_double.ts";
 type Box={game_id:number;game_date:string;observed_at:number;box:unknown};
 type Profile={as_of:string;through:string;players:Record<string,AllAroundBaseline>};
 type Alert=NonNullable<ReturnType<typeof milestoneUrgency>>;
-export function replayUrgency(gameRows:ExcitementSample[],boxes:Box[],profiles:Profile[]){
+export function replayUrgency(gameRows:ExcitementSample[],boxes:Box[],profiles:Profile[],mode:"legacy"|"embedded_preferred"="legacy"){
  const profile=new Map(profiles.map(p=>[p.as_of,p]));
  if(profile.size!==profiles.length||profiles.some(p=>!p.through||p.through>=p.as_of))throw Error("Invalid profile chronology");
  const games=new Map<number,ExcitementSample[]>(),freq=new Map<string,number>(),bf=new Map<string,number>();
@@ -19,14 +20,15 @@ export function replayUrgency(gameRows:ExcitementSample[],boxes:Box[],profiles:P
  }
  for(const b of boxes){const k=key(b.game_id,b.observed_at);bf.set(k,(bf.get(k)||0)+1);}
  const histories=new Map<string,ClockedObservation[]>(),latest=new Map<string,ClockedObservation>(),alerts=new Map<string,{alert:Alert;status:"pending"|"hit"|"miss"|"censored";lead:number|null}>();
- const cursors=new Map<number,number>();let matched=0,unmatched=0,invalid=0;
+ const cursors=new Map<number,number>();let matched=0,unmatched=0,invalid=0,embedded_matches=0,fallback_matches=0;
  const censor=(prefix:string)=>{for(const [k,a] of alerts)if(k.startsWith(prefix)&&a.status==="pending")a.status="censored";};
  for(const b of boxes.slice().sort((a,b)=>a.observed_at-b.observed_at||a.game_id-b.game_id)){
  const prefix=b.game_id+":",g=games.get(b.game_id)||[];
  let i=cursors.get(b.game_id)??-1;while(i+1<g.length&&g[i+1].at<=b.observed_at)i++;cursors.set(b.game_id,i);
- const clock=g[i],rows=bf.get(key(b.game_id,b.observed_at))===1?adaptPlayerBox(b.box,b.game_id,b.observed_at):[];
+ const embedded=mode==="embedded_preferred"?embeddedBoxClock(b.box,b.game_id,b.observed_at):null;
+ const clock=embedded??g[i],rows=bf.get(key(b.game_id,b.observed_at))===1?adaptPlayerBox(b.box,b.game_id,b.observed_at):[];
  if(!rows.length){invalid++;censor(prefix);for(const k of histories.keys())if(k.startsWith(prefix))histories.delete(k);continue;}
- if(!clock||clock.paused||b.observed_at-clock.at>15){unmatched++;continue;}
+ if(!clock||clock.paused||clock.at>b.observed_at||b.observed_at-clock.at>15){unmatched++;if(embedded)embedded_matches++;else fallback_matches++;continue;}
  matched++;
  for(const p of rows){
  if(p.period!==clock.period)continue;
@@ -53,5 +55,5 @@ export function replayUrgency(gameRows:ExcitementSample[],boxes:Box[],profiles:P
  for(const a of alerts.values())if(a.status==="pending")a.status="censored";
  const predictions=[...alerts.values()];
  const summarize=(rows:typeof predictions)=>{const hits=rows.filter(a=>a.status==="hit").length,misses=rows.filter(a=>a.status==="miss").length,observed=rows.filter(a=>a.lead!==null);return {forecasts:rows.length,hits,misses,censored:rows.length-hits-misses,precision:hits+misses?hits/(hits+misses):null,observed_crossings:observed.length,observed_crossing_mae_seconds:observed.length?observed.reduce((n,a)=>n+Math.abs(a.lead!-a.alert.estimated_game_seconds),0)/observed.length:null};};
- return {version:"milestone-urgency-replay-v1",visibility:"private",promotion:"blocked",matched_boxes:matched,unmatched_boxes:unmatched,invalid_boxes:invalid,overall:summarize(predictions),categories:Object.fromEntries((["points","rebounds","assists"] as const).map(c=>[c,summarize(predictions.filter(a=>a.alert.category===c))])),scope:"first alert per player-game-category-target; backward clock join within 15 seconds; observed crossing time is an upper bound, not exact event time; crossings first observed after deadline are censored unless a prior below-target observation established a miss",predictions};
+ return {version:mode==="legacy"?"milestone-urgency-replay-v1":"milestone-urgency-replay-v2",clock_mode:mode,embedded_matches,fallback_matches,visibility:"private",promotion:"blocked",matched_boxes:matched,unmatched_boxes:unmatched,invalid_boxes:invalid,overall:summarize(predictions),categories:Object.fromEntries((["points","rebounds","assists"] as const).map(c=>[c,summarize(predictions.filter(a=>a.alert.category===c))])),scope:"first alert per player-game-category-target; backward clock join within 15 seconds; observed crossing time is an upper bound, not exact event time; crossings first observed after deadline are censored unless a prior below-target observation established a miss",predictions};
 }
