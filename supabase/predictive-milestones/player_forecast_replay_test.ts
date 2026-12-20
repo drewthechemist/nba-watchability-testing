@@ -1,0 +1,10 @@
+import {replayPlayerForecasts} from "./player_forecast_replay.ts";
+const date="2026-12-19";
+const archive=[12,16,20,24].map((pts,i)=>({game_id:1,game_date:date,observed_at:100+i*60,box:{game_id:1,observed_at:100+i*60,period:2,players:[{player_id:3,team_id:8,pts,ast:0,reb:0,minutes_played:12+i}]}}));
+const snapshots=[{as_of:date,through:"2026-12-18",players:{"3":{points_per_game:20,minutes_per_game:32,games:20}}}];
+const final=(points:number)=>({game_id:1,game_date:date,player_id:3,points,certified_final:true as const});
+Deno.test("replay uses first alert and certified final",()=>{const r=replayPlayerForecasts(archive.slice().reverse(),snapshots,[final(35)]);if(r.forecasts!==1||r.hits!==1||r.precision!==1||r.predictions[0].prediction.observed_at!==220||r.mean_absolute_error===null)throw Error(JSON.stringify(r));});
+Deno.test("miss and unresolved are separate outcomes",()=>{const miss=replayPlayerForecasts(archive,snapshots,[final(25)]),unknown=replayPlayerForecasts(archive,snapshots,[]);if(miss.misses!==1||miss.precision!==0||unknown.resolved!==0||unknown.precision!==null)throw Error("outcomes");});
+Deno.test("future snapshot cannot be used",()=>{const r=replayPlayerForecasts(archive,[{...snapshots[0],as_of:"2026-12-20"}],[]);if(r.forecasts!==0||r.uncovered!==4)throw Error("leakage");});
+Deno.test("duplicate sample resets history",()=>{const r=replayPlayerForecasts([...archive,archive[1]],snapshots,[]);if(r.forecasts||r.invalid!==2)throw Error(JSON.stringify(r));});
+Deno.test("final below observed points is unresolved",()=>{const r=replayPlayerForecasts(archive,snapshots,[final(19)]);if(r.resolved||r.forecasts!==1)throw Error("rollback");});
