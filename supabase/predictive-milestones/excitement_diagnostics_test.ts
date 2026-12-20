@@ -1,0 +1,8 @@
+import {excitementTrajectory,excitementTrajectoryDiagnostic,type ExcitementSample} from "./excitement_trajectory.ts";
+import {clutchWatch,clutchWatchDiagnostic} from "./excitement_clutch.ts";
+import {comebackWatch,comebackWatchDiagnostic} from "./excitement_comeback.ts";
+const rows:ExcitementSample[]=[60,67,74].map((rating,i)=>({game_id:1,at:100+i*35,elapsed:2420+i*35,rating,home:100+i*2,away:90+i*4,period:4,paused:false}));
+Deno.test("qualified diagnostics preserve forecast outputs",()=>{const a=excitementTrajectoryDiagnostic(rows,175),b=clutchWatchDiagnostic(rows,175);if(a.reason!=="qualified"||b.reason!=="qualified"||JSON.stringify(a.watch)!==JSON.stringify(excitementTrajectory(rows,175))||JSON.stringify(b.watch)!==JSON.stringify(clutchWatch(rows,175)))throw Error("qualified");});
+Deno.test("diagnostics identify stale or insufficient data",()=>{for(const f of [excitementTrajectoryDiagnostic,clutchWatchDiagnostic,comebackWatchDiagnostic]){if(f([],175).reason!=="invalid_input"||f(rows,201).reason!=="stale_sample")throw Error("data gate");}});
+Deno.test("diagnostics identify early game restrictions",()=>{const early=rows.map(s=>({...s,period:1,elapsed:s.elapsed-2160}));if(clutchWatchDiagnostic(early,175).reason!=="outside_fourth_quarter"||comebackWatchDiagnostic(early,175).reason!=="outside_late_game_or_invalid_sample")throw Error("period");});
+Deno.test("comeback diagnostic preserves qualified output",()=>{const a=rows.map((s,i)=>({...s,home:100+i*2,away:82+i*7}));const d=comebackWatchDiagnostic(a,175);if(d.reason!=="qualified"||JSON.stringify(d.watch)!==JSON.stringify(comebackWatch(a,175)))throw Error("comeback");});
