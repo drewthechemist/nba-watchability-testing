@@ -106,3 +106,27 @@ jobs:
           path: player-backtest-report.json
           retention-days: 30
           if-no-files-found: error
+      - name: Persist certified game evaluations
+        if: (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'research/player-forecast-leaderboard') || (github.event_name == 'workflow_run' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.conclusion == 'success') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
+        env:
+          HOOP_ANON_JWT: ${{ secrets.HOOP_ANON_JWT }}
+          HOOP_PUBLISH_SECRET: ${{ secrets.HOOP_PUBLISH_SECRET }}
+        run: |
+          python3 - <<'PY'
+          import json,os,urllib.request
+          report=json.load(open("player-backtest-report.json"))
+          records=report["game_records"]
+          assert len(records)==report["joined_games"] and len(records)>0
+          assert not report["excluded_games"]
+          key=os.environ["HOOP_ANON_JWT"]
+          def publish():
+              req=urllib.request.Request("https://icgtfxtfuhgcnwvldghv.supabase.co/functions/v1/player-forecast-ledger",data=json.dumps({"records":records}).encode(),headers={"Authorization":"Bearer "+key,"apikey":key,"x-publish-secret":os.environ["HOOP_PUBLISH_SECRET"],"Content-Type":"application/json"})
+              with urllib.request.urlopen(req,timeout=45) as response: return json.load(response)
+          result=publish()
+          assert result["inserted"]+result["repeated"]==len(records)
+          print("Ledger ingestion:",json.dumps(result))
+          if os.environ.get("GITHUB_EVENT_NAME")=="pull_request":
+              again=publish()
+              assert again=={"inserted":0,"repeated":len(records)}
+              print("Ledger idempotency verified:",json.dumps(again))
+          PY

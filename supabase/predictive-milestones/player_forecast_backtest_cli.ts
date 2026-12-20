@@ -1,6 +1,7 @@
 import {buildScoringCache} from "./player_forecast_cache.ts";
 import {joinFinals} from "./player_forecast_final_join.ts";
 import {comparePlayerForecasts} from "./player_forecast_compare.ts";
+import {playerGameRecords,cumulativePlayerLeaderboard} from "./player_forecast_ledger.ts";
 const [cachePath,archivePath,outputPath]=Deno.args;
 if(!cachePath||!archivePath||!outputPath)throw Error("Expected cache, certified archive and output paths");
 const cache=JSON.parse(await Deno.readTextFile(cachePath));
@@ -14,6 +15,8 @@ const profiles=buildScoringCache(cache,dates);
 const archive=input.archive.filter((a:{game_id:number})=>joined.dates[String(a.game_id)]).map((a:{game_id:number;observed_at:number;box:unknown})=>({...a,game_date:joined.dates[String(a.game_id)]}));
 const comparison=comparePlayerForecasts(archive,profiles.snapshots,joined.finals);
 const report=comparison.reports.champion;
-const result={...report,comparison,archive_games:ids.length,joined_games:new Set(joined.finals.map(f=>f.game_id)).size,final_players:joined.finals.length,excluded_games:joined.excluded,cache_through:cache.through,visibility:"private",promotion:"blocked"};
+const game_records=playerGameRecords(archive,profiles.snapshots,joined.finals);
+const window_leaderboard=cumulativePlayerLeaderboard(game_records);
+const result={...report,comparison,game_records,window_leaderboard,archive_games:ids.length,joined_games:new Set(joined.finals.map(f=>f.game_id)).size,final_players:joined.finals.length,excluded_games:joined.excluded,cache_through:cache.through,visibility:"private",promotion:"blocked"};
 await Deno.writeTextFile(outputPath,JSON.stringify(result,null,2));
-const {predictions,opportunities,comparison:full,...summary}=result;const {reports,...comparative}=full;console.log(JSON.stringify({...summary,comparison:comparative}));
+const {predictions,opportunities,game_records:records,comparison:full,...summary}=result;const {reports,...comparative}=full;console.log(JSON.stringify({...summary,comparison:comparative}));

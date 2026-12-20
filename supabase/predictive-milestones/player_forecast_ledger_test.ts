@@ -1,0 +1,9 @@
+import {playerGameRecords,cumulativePlayerLeaderboard,type GameRecord} from "./player_forecast_ledger.ts";
+const date="2026-12-19";
+const archive=Array.from({length:6},(_,i)=>({game_id:1,game_date:date,observed_at:100+i*60,box:{game_id:1,observed_at:100+i*60,period:2,players:[{player_id:3,team_id:8,pts:17+i,ast:0,reb:0,minutes_played:10+i}]}}));
+const snapshots=[{as_of:date,through:"2026-12-18",players:{"3":{points_per_game:20,minutes_per_game:32,games:20}}}];
+const finals=[{game_id:1,game_date:date,player_id:3,points:35,certified_final:true as const}];
+Deno.test("game records reproduce independent comparison and duplicate games are idempotent",()=>{const rows=playerGameRecords(archive,snapshots,finals);const r=cumulativePlayerLeaderboard([...rows,...rows]);if(rows.length!==1||r.games!==1||r.models[1].hits!==1||r.models[2].recall!==1)throw Error(JSON.stringify(r));});
+Deno.test("conflicting duplicate game records fail closed",()=>{const rows=playerGameRecords(archive,snapshots,finals);let failed=false;try{cumulativePlayerLeaderboard([...rows,{...rows[0],archive_count:99}])}catch{failed=true}if(!failed)throw Error("conflict");});
+Deno.test("empty and unverified outcomes do not imply accuracy",()=>{const rows=playerGameRecords(archive,snapshots,[]);if(rows.length||cumulativePlayerLeaderboard(rows).models.some(m=>m.precision!==null||m.recall!==null))throw Error("empty");});
+Deno.test("aggregate uses counts rather than mean of per-game rates",()=>{const base=playerGameRecords(archive,snapshots,finals)[0];const record=(id:number,resolved:number,hits:number,error:number):GameRecord=>({...base,game_id:id,models:base.models.map(m=>({...m,forecasts:resolved,resolved,hits,misses:resolved-hits,absolute_error_sum:error}))});const r=cumulativePlayerLeaderboard([record(1,1,1,2),record(2,9,3,36)]);if(r.games!==2||r.models.some(m=>m.precision!==0.4||m.mean_absolute_error!==3.8))throw Error(JSON.stringify(r));});
