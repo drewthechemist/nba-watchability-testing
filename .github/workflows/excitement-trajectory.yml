@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'supabase/predictive-milestones/excitement_*'
+      - "supabase/predictive-milestones/player_forecast_*"
       - '.github/workflows/excitement-trajectory.yml'
 permissions:
   contents: read
@@ -16,7 +17,7 @@ jobs:
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
-      - run: deno test supabase/predictive-milestones/excitement_*_test.ts
+      - run: deno test supabase/predictive-milestones/excitement_*_test.ts supabase/predictive-milestones/player_forecast_*_test.ts
       - run: deno check supabase/predictive-milestones/excitement_compare_cli.ts
       - name: Compare executable smoke test
         run: |
