@@ -11,7 +11,7 @@ export function replayPlayerForecasts(archive:Archive[],snapshots:Snapshot[],fin
  for(const a of archive){if(!dateOK(a.game_date)||!Number.isSafeInteger(a.game_id)||a.game_id<=0||!Number.isFinite(a.observed_at)||a.observed_at<=0)throw Error("Invalid archive");if(gameDates.has(a.game_id)&&gameDates.get(a.game_id)!==a.game_date)throw Error("Inconsistent game date");gameDates.set(a.game_id,a.game_date);const k=a.game_id+":"+a.observed_at;if(seen.has(k))duplicates.add(k);seen.add(k);}
  const outcomes=new Map<string,Final>();
  for(const f of finals){const k=key(f.game_id,f.player_id);if(f.certified_final!==true||!Number.isSafeInteger(f.points)||f.points<0||!Number.isSafeInteger(f.player_id)||f.player_id<=0||gameDates.get(f.game_id)!==f.game_date||outcomes.has(k))throw Error("Invalid certified final");outcomes.set(k,f);}
- const forecasts=new Map<string,{prediction:NonNullable<ReturnType<typeof scoringAcceleration>>;target:number}>();
+ const forecasts=new Map<string,{prediction:NonNullable<ReturnType<typeof scoringAcceleration>>;target:number;pace_projection:number}>();
  let observations=0,uncovered=0,invalid=0;
  for(const a of archive.slice().sort((x,y)=>x.observed_at-y.observed_at||x.game_id-y.game_id)){
  const reset=()=>{for(const k of history.keys())if(k.startsWith(a.game_id+":"))history.delete(k);};
@@ -27,10 +27,10 @@ export function replayPlayerForecasts(archive:Archive[],snapshots:Snapshot[],fin
  h=[...h,s].filter(x=>s.at-x.at<=480).slice(-128);history.set(k,h);
  if(forecasts.has(k))continue;
  const pred=scoringAcceleration(h,base,s.at);
- if(pred)forecasts.set(k,{prediction:pred,target:Math.ceil(Math.max(base.points_per_game+8,base.points_per_game*1.4))});
+ if(pred)forecasts.set(k,{prediction:pred,pace_projection:Math.round(s.points/s.minutes*Math.max(s.minutes,base.minutes_per_game)*10)/10,target:Math.ceil(Math.max(base.points_per_game+8,base.points_per_game*1.4))});
  }
  }
- const predictions=[...forecasts.entries()].map(([k,f])=>{const final=outcomes.get(k);const valid=final&&final.points>=f.prediction.points;return {...f,actual_points:valid?final.points:null,status:!valid?"unresolved":final.points>=f.target?"hit":"miss",absolute_error:valid?Math.abs(f.prediction.projected_points-final.points):null};});
+ const predictions=[...forecasts.entries()].map(([k,f])=>{const final=outcomes.get(k);const valid=final&&final.points>=f.prediction.points;return {...f,actual_points:valid?final.points:null,status:!valid?"unresolved":final.points>=f.target?"hit":"miss",absolute_error:valid?Math.abs(f.prediction.projected_points-final.points):null,pace_absolute_error:valid?Math.abs(f.pace_projection-final.points):null};});
  const resolved=predictions.filter(p=>p.status!=="unresolved"),hits=resolved.filter(p=>p.status==="hit").length;
- return {version:"player-scoring-replay-v1",observations,uncovered,invalid,forecasts:predictions.length,resolved:resolved.length,hits,misses:resolved.length-hits,precision:resolved.length?hits/resolved.length:null,mean_absolute_error:resolved.length?resolved.reduce((s,p)=>s+p.absolute_error!,0)/resolved.length:null,predictions};
+ return {version:"player-scoring-replay-v1",observations,uncovered,invalid,forecasts:predictions.length,resolved:resolved.length,hits,misses:resolved.length-hits,precision:resolved.length?hits/resolved.length:null,mean_absolute_error:resolved.length?resolved.reduce((s,p)=>s+p.absolute_error!,0)/resolved.length:null,pace_mean_absolute_error:resolved.length?resolved.reduce((s,p)=>s+p.pace_absolute_error!,0)/resolved.length:null,comparison_scope:"paired projection error at identical first-alert observations; not independent alert precision",predictions};
 }
