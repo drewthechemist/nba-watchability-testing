@@ -1,0 +1,6 @@
+import {contextTrajectory} from "./excitement_context.ts";
+import type {ExcitementSample} from "./excitement_trajectory.ts";
+const rows=(elapsed:number,period:number,margin=3):ExcitementSample[]=>[60,64,69,75].map((rating,i)=>({game_id:1,at:100+i*30,elapsed:elapsed+i*30,rating,home:50+i*2,away:50-margin+i*2,period,paused:false}));
+Deno.test("late close game receives stronger projection than early game",()=>{const late=contextTrajectory(rows(2420,4),190),early=contextTrajectory(rows(1000,2),190);if(!late||!early||late.context!=="late_close_game"||early.context!=="early_game"||late.projected_rating<=early.projected_rating||late.horizon_seconds!==early.horizon_seconds)throw Error(JSON.stringify({late,early}));});
+Deno.test("wider margin dampens projection",()=>{const wide=contextTrajectory(rows(2420,4,10),190),close=contextTrajectory(rows(2420,4,3),190);if(!wide||!close||wide.context!=="wider_margin"||wide.projected_rating>=close.projected_rating)throw Error("context");});
+Deno.test("reject unreliable samples and already high ratings",()=>{const h=rows(2420,4);for(const [a,now] of [[h,221],[[...h.slice(0,3),{...h[3],paused:true}],190],[[...h.slice(0,3),{...h[3],rating:81}],190],[[...h.slice(0,3),{...h[3],at:230}],230]] as [ExcitementSample[],number][]){if(contextTrajectory(a,now))throw Error("invalid eligibility");}});
