@@ -2,6 +2,7 @@ import {buildScoringCache} from "./player_forecast_cache.ts";
 import {joinFinals} from "./player_forecast_final_join.ts";
 import {comparePlayerForecasts} from "./player_forecast_compare.ts";
 import {playerGameRecords,cumulativePlayerLeaderboard} from "./player_forecast_ledger.ts";
+import {replayDuels} from "./player_forecast_duel_replay.ts";
 const [cachePath,archivePath,outputPath]=Deno.args;
 if(!cachePath||!archivePath||!outputPath)throw Error("Expected cache, certified archive and output paths");
 const cache=JSON.parse(await Deno.readTextFile(cachePath));
@@ -17,6 +18,7 @@ const comparison=comparePlayerForecasts(archive,profiles.snapshots,joined.finals
 const report=comparison.reports.champion;
 const game_records=playerGameRecords(archive,profiles.snapshots,joined.finals);
 const window_leaderboard=cumulativePlayerLeaderboard(game_records);
-const result={...report,comparison,game_records,window_leaderboard,archive_games:ids.length,joined_games:new Set(joined.finals.map(f=>f.game_id)).size,final_players:joined.finals.length,excluded_games:joined.excluded,cache_through:cache.through,visibility:"private",promotion:"blocked"};
+const duels=replayDuels(archive,profiles.snapshots,joined.finals);
+const result={...report,duels,comparison,game_records,window_leaderboard,archive_games:ids.length,joined_games:new Set(joined.finals.map(f=>f.game_id)).size,final_players:joined.finals.length,excluded_games:joined.excluded,cache_through:cache.through,visibility:"private",promotion:"blocked"};
 await Deno.writeTextFile(outputPath,JSON.stringify(result,null,2));
-const {predictions,opportunities,game_records:records,comparison:full,...summary}=result;const {reports,...comparative}=full;console.log(JSON.stringify({...summary,comparison:comparative}));
+const {predictions,opportunities,game_records:records,comparison:full,duels:duelFull,...summary}=result;const {reports,...comparative}=full;const {predictions:duelPredictions,events:duelEvents,...duelSummary}=duelFull;console.log(JSON.stringify({...summary,duels:duelSummary,comparison:comparative}));
