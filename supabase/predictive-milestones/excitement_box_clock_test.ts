@@ -8,3 +8,27 @@ Deno.test("reject altered clock provenance, period, score, or timestamp",()=>{fo
 Deno.test("embedded matches do not require independent clock archive",()=>{const r=replayUrgency([],[{game_id:1,game_date:date,observed_at:100,box}],[],"embedded_preferred");if(r.matched_boxes!==1||r.embedded_matches!==1||r.fallback_matches!==0||r.unmatched_boxes!==0)throw Error(JSON.stringify(r));});
 Deno.test("legacy and fallback counters reflect accepted observations only",()=>{const b={...box,box_clock:undefined};const rows=[{game_id:1,game_date:date,observed_at:100,box:b},{game_id:1,game_date:date,observed_at:200,box:{...b,observed_at:200}}];for(const mode of ["legacy","embedded_preferred"] as const){const r=replayUrgency([game],rows,[],mode);if(r.matched_boxes!==1||r.fallback_matches!==1||r.embedded_matches!==0||r.unmatched_boxes!==1)throw Error(JSON.stringify(r));}});
 Deno.test("legacy mode ignores embedded clock while challenger prefers it",()=>{const rows=[{game_id:1,game_date:date,observed_at:100,box}];const a=replayUrgency([game],rows,[]),b=replayUrgency([game],rows,[],"embedded_preferred");if(a.fallback_matches!==1||b.embedded_matches!==1||b.fallback_matches!==0)throw Error(JSON.stringify({a,b}));});
+
+const sample={game_id:1,game_date:date,observed_at:100,box};
+Deno.test("wrong-quarter clocks never inflate replay coverage",()=>{
+ const prior={...game,period:1,elapsed:700};
+ const legacy=replayUrgency([prior],[sample],[]);
+ const challenger=replayUrgency([prior],[sample],[],"embedded_preferred");
+ if(legacy.matched_boxes||legacy.unmatched_boxes!==1||challenger.source_overlap?.embedded_only!==1)throw Error("period mismatch");
+});
+Deno.test("overlap distinguishes new coverage from clock substitution",()=>{
+ const r=replayUrgency([game],[sample],[],"embedded_preferred");
+ if(r.source_overlap?.both!==1||r.source_overlap.embedded_only||r.fallback_matches)throw Error("double counted");
+});
+Deno.test("future embedded clock cannot mask an eligible prior clock",()=>{
+ const row={...sample,box:{...box,observed_at:101,clock_observed_at:101}};
+ const r=replayUrgency([game],[row],[],"embedded_preferred");
+ if(r.source_overlap?.prior_only!==1||r.fallback_matches!==1)throw Error(JSON.stringify(r));
+});
+Deno.test("paused, stale and duplicate clocks add no coverage",()=>{
+ const row={...sample,box:{...box,box_clock:undefined}};
+ for(const clocks of [[{...game,paused:true}],[{...game,at:84}],[game,game]]){
+   const r=replayUrgency(clocks,[row],[],"embedded_preferred");
+   if(r.source_overlap?.neither!==1||r.matched_boxes)throw Error(JSON.stringify(r));
+ }
+});
