@@ -1,0 +1,18 @@
+import {buildScoringCache} from "./player_forecast_cache.ts";
+import {joinFinals} from "./player_forecast_final_join.ts";
+import {replayPlayerForecasts} from "./player_forecast_replay.ts";
+const [cachePath,archivePath,outputPath]=Deno.args;
+if(!cachePath||!archivePath||!outputPath)throw Error("Expected cache, certified archive and output paths");
+const cache=JSON.parse(await Deno.readTextFile(cachePath));
+const input=JSON.parse(await Deno.readTextFile(archivePath));
+if(input.version!=="player-backtest-input-v1"||!Array.isArray(input.archive)||!Array.isArray(input.certified_game_ids))throw Error("Invalid archive envelope");
+const ids=[...new Set<number>(input.archive.map((a:{game_id:number})=>a.game_id))];
+const joined=joinFinals(cache,ids,input.certified_game_ids);
+const dates=[...new Set(Object.values(joined.dates))];
+if(!dates.length||!joined.finals.length)throw Error("No certified final cache coverage");
+const profiles=buildScoringCache(cache,dates);
+const archive=input.archive.filter((a:{game_id:number})=>joined.dates[String(a.game_id)]).map((a:{game_id:number;observed_at:number;box:unknown})=>({...a,game_date:joined.dates[String(a.game_id)]}));
+const report=replayPlayerForecasts(archive,profiles.snapshots,joined.finals);
+const result={...report,archive_games:ids.length,joined_games:new Set(joined.finals.map(f=>f.game_id)).size,final_players:joined.finals.length,excluded_games:joined.excluded,cache_through:cache.through,visibility:"private",promotion:"blocked"};
+await Deno.writeTextFile(outputPath,JSON.stringify(result,null,2));
+const {predictions,...summary}=result;console.log(JSON.stringify(summary));
