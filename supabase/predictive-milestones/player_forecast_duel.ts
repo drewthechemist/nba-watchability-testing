@@ -41,3 +41,12 @@ export function highScoringDuel(inputs:DuelInput[],now:number){
  if(!pairs.length)return null;
  return {game_id:latest[0]!.game_id,observed_at:now,players:pairs[0].players,signal:"opposing_30_point_duel",model:"player-duel-30-v1",visibility:"private",calibrated:false};
 }
+
+export function competitiveDuel(inputs:DuelInput[],now:number,score:unknown){
+ if(!score||typeof score!=="object")return null;
+ const s=score as Record<string,unknown>,home=s.home_score,away=s.away_score;
+ if(typeof home!=="number"||typeof away!=="number"||!Number.isSafeInteger(home)||!Number.isSafeInteger(away)||home<0||away<0||Math.abs(home-away)>8)return null;
+ if(inputs.some(x=>x.history.at(-1)?.period!==3))return null;
+ const duel=highScoringDuel(inputs,now);
+ return duel?{...duel,signal:"competitive_30_point_duel",model:"player-duel-competitive-v1",margin:Math.abs(home-away)}:null;
+}
