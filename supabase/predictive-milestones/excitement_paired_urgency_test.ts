@@ -53,3 +53,38 @@ Deno.test("final audit rejects wrong dates, regressions and duplicate identities
  try{auditTargets(p,[final,final],{"1":date});}catch{rejected=true;}
  if(!rejected)throw Error("duplicate");
 });
+
+import {tail,summarizeWindows} from "./excitement_windows.ts";
+Deno.test("unit and clustered count distributions preserve the zero mass",()=>{
+ if(Math.abs(tail(1,1,false)-(1-Math.exp(-1)))>1e-10||
+ Math.abs(tail(2,2,true)-(1-1.2*Math.exp(-1)))>1e-10)throw Error("mass");
+});
+Deno.test("more time helps, higher targets hurt",()=>{
+ for(const scoring of [true,false])for(let n=1;n<20;n++){
+ if(tail(2,n,scoring)>tail(3,n,scoring)+1e-12||tail(2,n,scoring)<tail(2,n+1,scoring))throw Error("order");
+ }
+});
+Deno.test("evaluates each horizon even after a baseline miss",()=>{
+ const a=replay([[180,22],[210,23],[240,24]]).window_scores;
+ if(a[0].misses!==1||a[1].hits!==1||a[2].hits!==1||a[2].alert_hits_with_30s_below_target_evidence!==1)throw Error(JSON.stringify(a));
+});
+Deno.test("a crossing spanning a cutoff is unknown, never an automatic miss",()=>{
+ const a=replay([[160,22],[220,24]]).window_scores;
+ if(a[0].unknown!==1||a[0].adaptive_brier!==null||a[1].hits!==1)throw Error("interval");
+});
+Deno.test("forecast values are independent of outcomes",()=>{
+ const read=(x:number[][])=>JSON.stringify(raw(x).predictions[0].window.estimates);
+ if(read([])!==read([[180,24]])||read([])!==read([[180,20]]))throw Error("leak");
+});
+Deno.test("gap analysis stays separate from strict results",()=>{
+ const extra=[[260,22]];
+ if(raw(extra).overall.window_scores[1].unknown!==1||raw(extra,true).overall.window_scores[1].misses!==1)throw Error("gap");
+});
+Deno.test("unknown alerts remain visible in denominator",()=>{
+ const a=summarizeWindows([{below:0,crossed:null,warningFloor:0,estimates:[{seconds:60,prior:.2,adaptive:.7}]}])[0];
+ if(a.unknownAlerts!==1||a.falseAlarms||a.alertHits||a.prior_brier!==null)throw Error("unknown");
+});
+Deno.test("Brier scores compare identical resolved rows",()=>{
+ const a=summarizeWindows([{below:60,crossed:null,warningFloor:60,estimates:[{seconds:60,prior:.25,adaptive:.75}]}])[0];
+ if(a.prior_brier!==.0625||a.adaptive_brier!==.5625||a.falseAlarms!==1)throw Error("score");
+});

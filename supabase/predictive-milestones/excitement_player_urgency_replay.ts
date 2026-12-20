@@ -1,3 +1,4 @@
+import {windows,observe,summarizeWindows,type WindowEvidence} from "./excitement_windows.ts";
 import {embeddedBoxClock} from "./excitement_box_clock.ts";
 import {milestoneUrgency,type ClockedObservation,type MilestoneCategory} from "./excitement_player_urgency.ts";
 import type {ExcitementSample} from "./excitement_trajectory.ts";
@@ -31,7 +32,7 @@ export function replayUrgency(gameRows:ExcitementSample[],boxes:Box[],profiles:P
  h.push({...g,paused:g.paused||freq.get(key(g.game_id,g.at))!==1});games.set(g.game_id,h);
  }
  for(const b of boxes){const k=key(b.game_id,b.observed_at);bf.set(k,(bf.get(k)||0)+1);}
- const histories=new Map<string,ClockedObservation[]>(),latest=new Map<string,ClockedObservation>(),alerts=new Map<string,{alert:Alert;status:"pending"|"hit"|"miss"|"censored";lead:number|null;lower:number;reason:string|null;alternative:number|null;issued_at:number;pairedUpper:number|null;closed:boolean}>();
+ const histories=new Map<string,ClockedObservation[]>(),latest=new Map<string,ClockedObservation>(),alerts=new Map<string,{window:WindowEvidence;alert:Alert;status:"pending"|"hit"|"miss"|"censored";lead:number|null;lower:number;reason:string|null;alternative:number|null;issued_at:number;pairedUpper:number|null;closed:boolean}>();
  const cursors=new Map<number,number>();let matched=0,unmatched=0,invalid=0,embedded_matches=0,fallback_matches=0;
  const sources={embedded_only:0,both:0,prior_only:0,neither:0};
  const censor=(prefix:string,reason:string)=>{for(const [k,a] of alerts)if(k.startsWith(prefix)){a.closed=true;if(a.status==="pending"){a.status="censored";a.reason=reason;}}};
@@ -60,6 +61,7 @@ export function replayUrgency(gameRows:ExcitementSample[],boxes:Box[],profiles:P
  latest.set(k,x);
  const h=[...(histories.get(k)||[]),x].filter(z=>p.at-z.player.at<=480).slice(-128);histories.set(k,h);
  for(const [ak,a] of alerts){
+ if(ak.startsWith(k)&&!a.closed)observe(a.window,clock.elapsed-a.alert.game_elapsed,p.at-a.issued_at,p[a.alert.category]>=a.alert.target);
  if(!ak.startsWith(k)||(a.status!=="pending"&&!(a.status==="miss"&&a.alternative!==null&&a.lower<a.alternative&&a.pairedUpper===null&&!a.closed)))continue;
  if(a.status==="miss"){
    const dt=clock.elapsed-a.alert.game_elapsed;
@@ -84,7 +86,7 @@ export function replayUrgency(gameRows:ExcitementSample[],boxes:Box[],profiles:P
  const eta=blendedSeconds(p[category]-first.player[category],clock.elapsed-first.game.elapsed,
    a.remaining,base[category==="points"?"points_per_game":category==="rebounds"?"rebounds_per_game":"assists_per_game"],base.minutes_per_game);
  const alternative=eta!==null&&eta>=30&&eta<=Math.min(300,clock.period*720-clock.elapsed)?eta:null;
- alerts.set(ak,{alert:a,status:"pending",lead:null,lower:0,reason:null,alternative,issued_at:p.at,pairedUpper:null,closed:false});
+ alerts.set(ak,{window:windows(first,x,base,category,a.remaining),alert:a,status:"pending",lead:null,lower:0,reason:null,alternative,issued_at:p.at,pairedUpper:null,closed:false});
  }}
  }
  }
@@ -105,6 +107,6 @@ export function replayUrgency(gameRows:ExcitementSample[],boxes:Box[],profiles:P
    }
    return {hits,misses,unknown:paired.length-hits-misses,mean_deadline_seconds:paired.length?total/paired.length:null};
  };
- return {censor_reasons:reasons,paired:{eligible:paired.length,baseline:measure(false),blended_120s:measure(true)},forecasts:rows.length,hits,misses,censored:rows.length-hits-misses,precision:hits+misses?hits/(hits+misses):null,observed_crossings:observed.length,observed_crossing_mae_seconds:observed.length?observed.reduce((n,a)=>n+Math.abs(a.lead!-a.alert.estimated_game_seconds),0)/observed.length:null};};
+ return {window_scores:summarizeWindows(rows.map(r=>r.window)),censor_reasons:reasons,paired:{eligible:paired.length,baseline:measure(false),blended_120s:measure(true)},forecasts:rows.length,hits,misses,censored:rows.length-hits-misses,precision:hits+misses?hits/(hits+misses):null,observed_crossings:observed.length,observed_crossing_mae_seconds:observed.length?observed.reduce((n,a)=>n+Math.abs(a.lead!-a.alert.estimated_game_seconds),0)/observed.length:null};};
  return {version:mode==="legacy"?"milestone-urgency-replay-v1":"milestone-urgency-replay-v2",clock_mode:mode,endpointAudit,source_overlap:mode==="embedded_preferred"?sources:null,embedded_matches,fallback_matches,visibility:"private",promotion:"blocked",matched_boxes:matched,unmatched_boxes:unmatched,invalid_boxes:invalid,overall:summarize(predictions),categories:Object.fromEntries((["points","rebounds","assists"] as const).map(c=>[c,summarize(predictions.filter(a=>a.alert.category===c))])),scope:"first alert per player-game-category-target; backward clock join within 15 seconds; observed crossing time is an upper bound, not exact event time; crossings first observed after deadline are censored unless a prior below-target observation established a miss",predictions};
 }
