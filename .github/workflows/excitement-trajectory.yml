@@ -61,3 +61,31 @@ jobs:
           name: player-scoring-profiles
           path: scoring-profiles.json
           retention-days: 30
+      - name: Retrieve certified player archives and execute backtest
+        if: github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          HOOP_ANON_JWT: ${{ secrets.HOOP_ANON_JWT }}
+          HOOP_PUBLISH_SECRET: ${{ secrets.HOOP_PUBLISH_SECRET }}
+        run: |
+          python3 - <<'PY'
+          import json,os,urllib.request
+          key=os.environ["HOOP_ANON_JWT"]
+          archive=[]; certified=[]
+          for game in [21718307,21718308,21718309,21718310]:
+              req=urllib.request.Request("https://icgtfxtfuhgcnwvldghv.supabase.co/functions/v1/player-backtest-archive",data=json.dumps({"date":"2026-12-19","game_id":game}).encode(),headers={"Authorization":"Bearer "+key,"apikey":key,"x-publish-secret":os.environ["HOOP_PUBLISH_SECRET"],"Content-Type":"application/json"})
+              with urllib.request.urlopen(req,timeout=45) as response: data=json.load(response)
+              assert data["version"]=="player-backtest-input-v1" and data["certified_game_ids"]==[game]
+              assert data["archive"] and all(r["game_id"]==game for r in data["archive"])
+              archive.extend(data["archive"]);certified.append(game)
+          assert len(archive)==1098
+          json.dump({"version":"player-backtest-input-v1","archive":archive,"certified_game_ids":certified},open("backtest-input.json","w"))
+          print("Authenticated archive retrieval:",len(archive),"observations")
+          PY
+          deno run --allow-read=.nba-player-cache,backtest-input.json --allow-write=player-backtest-report.json supabase/predictive-milestones/player_forecast_backtest_cli.ts ".nba-player-cache/${{ steps.season.outputs.season }}.json" backtest-input.json player-backtest-report.json
+      - uses: actions/upload-artifact@v4
+        if: github.event.pull_request.head.repo.full_name == github.repository
+        with:
+          name: player-backtest-report
+          path: player-backtest-report.json
+          retention-days: 30
+          if-no-files-found: error
