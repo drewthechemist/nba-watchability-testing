@@ -1,0 +1,9 @@
+import {replayPlayerForecasts} from "./player_forecast_replay.ts";
+const date="2026-12-19";
+const sample=(points:number,i:number,player_id=3)=>({game_id:1,game_date:date,observed_at:100+i*60,box:{game_id:1,observed_at:100+i*60,period:2,players:[{player_id,team_id:8,pts:points,ast:0,reb:0,minutes_played:12+i}]}});
+const snapshots=[{as_of:date,through:"2026-12-18",players:{"3":{points_per_game:20,minutes_per_game:32,games:20}}}];
+const final=(points:number)=>({game_id:1,game_date:date,player_id:3,points,certified_final:true as const});
+Deno.test("eligible exceptional final detected with observed advance warning",()=>{const r=replayPlayerForecasts([12,16,20,24,28,30].map((p,i)=>sample(p,i)),snapshots,[final(35)]);const m=r.opportunity_metrics;if(m.eligible_exceptional_performances!==1||m.detected!==1||m.recall!==1||m.mean_observed_wall_lead_seconds!==120)throw Error(JSON.stringify(m));});
+Deno.test("missed exceptional final counts even without acceleration alert",()=>{const r=replayPlayerForecasts([10,11,12,13,14,15].map((p,i)=>sample(p,i)),snapshots,[final(30)]);const m=r.opportunity_metrics;if(m.eligible_exceptional_performances!==1||m.missed!==1||m.recall!==0||m.mean_observed_wall_lead_seconds!==null)throw Error(JSON.stringify(m));});
+Deno.test("incomplete or already-above-target archive does not invent recall",()=>{for(const r of [replayPlayerForecasts([sample(12,0)],snapshots,[final(35)]),replayPlayerForecasts([28,29,30].map((p,i)=>sample(p,i)),snapshots,[final(35)]),replayPlayerForecasts([12,16,20].map((p,i)=>sample(p,i)),snapshots,[])])if(r.opportunity_metrics.recall!==null)throw Error(JSON.stringify(r.opportunity_metrics));});
+Deno.test("certified final below archived points excludes corrupted opportunity",()=>{const r=replayPlayerForecasts([12,16,20,24,35].map((p,i)=>sample(p,i)),snapshots,[final(30)]);if(r.opportunity_metrics.eligible_exceptional_performances!==0)throw Error("inconsistent final");});
