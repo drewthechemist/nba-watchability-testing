@@ -1,3 +1,4 @@
+import {auditTargets} from "./excitement_target_audit.ts";
 import {diagnoseClockAlignment} from "./excitement_clock_alignment.ts";
 import {replayUrgency} from "./excitement_player_urgency_replay.ts";
 import {simulateContinuousViewing} from "./excitement_viewing_continuity.ts";
@@ -26,6 +27,10 @@ const gameRows=g.archive.flatMap((a:any)=>{
 });
 if(new Set(gameRows.map((r:{game_id:number})=>r.game_id)).size!==ids.length)throw Error("Missing game observations");
 const aligned=buildViewingFrames(gameRows,playerRows,all.snapshots);
-const result={...simulateViewing(aligned.frames),continuity:simulateContinuousViewing(aligned.frames),diagnostics:diagnoseViewing(aligned.frames),clock_alignment:diagnoseClockAlignment(gameRows,playerRows),urgency:replayUrgency(gameRows,playerRows,all.snapshots),embedded_urgency:replayUrgency(gameRows,playerRows,all.snapshots,"embedded_preferred"),coverage:aligned.coverage,archive_games:ids.length,game_archive_invalid:invalid,signal_counts:aligned.frames.flatMap(f=>f.signals).reduce((a,s)=>{a[s.kind]=(a[s.kind]||0)+1;return a;},{} as Record<string,number>)};
-await Deno.writeTextFile(outPath,JSON.stringify(result,null,2));
+const endpoints=replayUrgency(gameRows,playerRows,all.snapshots,"embedded_preferred",true);
+const result={endpoint_sensitivity:endpoints.overall,...simulateViewing(aligned.frames),continuity:simulateContinuousViewing(aligned.frames),diagnostics:diagnoseViewing(aligned.frames),clock_alignment:diagnoseClockAlignment(gameRows,playerRows),urgency:replayUrgency(gameRows,playerRows,all.snapshots),embedded_urgency:replayUrgency(gameRows,playerRows,all.snapshots,"embedded_preferred"),coverage:aligned.coverage,archive_games:ids.length,game_archive_invalid:invalid,signal_counts:aligned.frames.flatMap(f=>f.signals).reduce((a,s)=>{a[s.kind]=(a[s.kind]||0)+1;return a;},{} as Record<string,number>)};
+const audit=auditTargets(result.embedded_urgency.predictions,cache.rows,joined.dates);
+const {results:details,...summary}=audit;
+console.log(JSON.stringify({target_audit:summary}));
+await Deno.writeTextFile(outPath,JSON.stringify({...result,target_audit:audit,endpoint_predictions:endpoints.predictions},null,2));
 const {predictions:urgencyPredictions,...urgencySummary}=result.urgency;const {predictions:embeddedPredictions,...embeddedSummary}=result.embedded_urgency;console.log(JSON.stringify({...result,embedded_urgency:embeddedSummary,urgency:urgencySummary,continuity:{...result.continuity,results:result.continuity.results.map(({decisions,...metrics})=>metrics)},results:result.results.map(({decisions,...metrics})=>metrics)}));
