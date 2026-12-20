@@ -26,7 +26,7 @@ export function evaluateOpportunities(input:ExcitementSample[]){
  const eligible=events.filter(e=>e.eligible);
  return {observed_crossings:events.length,eligible_crossings:eligible.length,excluded_crossings:events.length-eligible.length,models:report.models.map(m=>{
  const hits=report.episodes.filter(e=>e.forecast.model===m.model&&e.status==="hit");
- const detected=eligible.filter(e=>hits.some(h=>h.forecast.game_id===e.game_id&&h.period===e.period&&h.forecast.observed_at<e.at&&h.forecast.elapsed<e.elapsed&&h.forecast.elapsed+h.forecast.horizon_seconds>=e.elapsed&&h.forecast.elapsed+h.lead_seconds!===e.elapsed)).length;
+ const detected=eligible.filter(e=>hits.some(h=>h.forecast.game_id===e.game_id&&h.period===e.period&&h.forecast.observed_at<e.at&&h.forecast.elapsed<e.elapsed&&h.forecast.elapsed+h.forecast.horizon_seconds>=e.elapsed&&h.lead_seconds!==null&&h.forecast.elapsed+h.lead_seconds===e.elapsed)).length;
  return {model:m.model,detected,missed:eligible.length-detected,observed_recall:eligible.length?detected/eligible.length:null};
  }),events};
 }
