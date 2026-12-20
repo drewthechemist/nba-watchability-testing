@@ -13,7 +13,8 @@ export function simulateViewing(frames:ViewingFrame[]){
  for(let i=0;i<frames.length;i++){
  const f=frames[i],games=f.games.filter(g=>fresh(g,f.at)).sort((a,b)=>b.rating-a.rating||a.game_id-b.game_id);
  if(lastAt!==null&&f.at-lastAt>45){watching=null;lastSwitch=null;}
- const before=watching,current=games.find(g=>g.game_id===watching),best=games[0];
+ const before:number|null=watching;
+ const current:LiveViewingGame|undefined=games.find(g=>g.game_id===before),best=games[0];
  let reason="stay";
  if(!current){watching=best?.game_id??null;reason=before===null?"start":"availability_change";if(watching!==null){if(before===null)starts++;else forced++;lastSwitch=f.at;}}
  else if(!current.critical&&current.rating<90&&(lastSwitch===null||f.at-lastSwitch>=90)){
