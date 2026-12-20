@@ -1,9 +1,10 @@
+import {contextTrajectory} from "./excitement_context.ts";
 import {excitementTrajectory,type ExcitementSample} from "./excitement_trajectory.ts";
 import {challengerTrajectory,challengerModels} from "./excitement_challenger.ts";
 type Forecast={game_id:number;observed_at:number;elapsed:number;horizon_seconds:number;model:string};
 type Episode={forecast:Forecast;period:number;status:"pending"|"hit"|"miss"|"censored";lead_seconds:number|null};
 export function compareTrajectories(input:ExcitementSample[]){
- const models=["trajectory-baseline-v1",...challengerModels];
+ const models=["trajectory-baseline-v1",...challengerModels,"trajectory-context-v1"];
  const episodes:Episode[]=[];
  const active=new Map<string,Episode>();
  const blockedUntil=new Map<string,number>();
@@ -31,7 +32,7 @@ export function compareTrajectories(input:ExcitementSample[]){
  if(frequency.get(key)!>1||s.paused){histories.delete(s.game_id);continue;}
  h=[...h,s].filter(x=>s.at-x.at<=300&&s.elapsed-x.elapsed<=180).slice(-128);
  histories.set(s.game_id,h);
- const candidates=[excitementTrajectory(h,s.at),...challengerModels.map(m=>challengerTrajectory(h,s.at,m))];
+ const candidates=[excitementTrajectory(h,s.at),...challengerModels.map(m=>challengerTrajectory(h,s.at,m)),contextTrajectory(h,s.at)];
  for(const f of candidates){
  if(!f)continue;
  const k=s.game_id+":"+f.model;
