@@ -25,7 +25,7 @@ export function recall(finals:Final[],profiles:{as_of:string;through:string;play
  }
  const seen=new Set<string>();
  let excluded=0;
- const events=[];
+ const events:{game_id:number;player_id:number;category:MilestoneCategory;target:number;warned:boolean;corrected:boolean;observed_crossing:boolean;below_after_seconds:number|null;first_seen_after_seconds:number|null}[]=[];
  for(const f of finals){
    const key=f.game_id+":"+f.player_id;
    if(!f.certified_final||seen.has(key))throw Error("Invalid final");
