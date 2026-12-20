@@ -7,9 +7,9 @@ Deno.serve(async(req)=>{
  try{
  const raw=await req.text();if(raw.length>1024)return reply(413,{error:"size"});
  const b=JSON.parse(raw);
- if(typeof b.date!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(b.date)||!Number.isSafeInteger(b.game_id)||b.game_id<=0)return reply(400,{error:"input"});
+ if(typeof b.date!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(b.date)||(b.mode!=="manifest"&&(!Number.isSafeInteger(b.game_id)||b.game_id<=0)))return reply(400,{error:"input"});
  const key=env("SUPABASE_SERVICE_ROLE_KEY");if(!key)return reply(503,{error:"unavailable"});
- const res=await fetch(env("SUPABASE_URL")+"/rest/v1/rpc/hoop_player_backtest_archive",{method:"POST",headers:{apikey:key,Authorization:"Bearer "+key,"Content-Type":"application/json"},body:JSON.stringify({p_date:b.date,p_game:b.game_id}),signal:AbortSignal.timeout(15000)});
+ const res=await fetch(env("SUPABASE_URL")+"/rest/v1/rpc/"+(b.mode==="manifest"?"hoop_player_backtest_manifest":"hoop_player_backtest_archive"),{method:"POST",headers:{apikey:key,Authorization:"Bearer "+key,"Content-Type":"application/json"},body:JSON.stringify(b.mode==="manifest"?{p_through:b.date}:{p_date:b.date,p_game:b.game_id}),signal:AbortSignal.timeout(15000)});
  if(!res.ok)return reply(502,{error:"archive retrieval"});
  const data=await res.json();return data?reply(200,data):reply(404,{error:"not certified"});
  }catch{return reply(500,{error:"archive operation failed"});}
