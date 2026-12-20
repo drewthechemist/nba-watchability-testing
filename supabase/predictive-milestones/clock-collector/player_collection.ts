@@ -3,7 +3,7 @@
 import {normalizeBoxes} from "./box_scores.ts";
 type Identity=Parameters<typeof normalizeBoxes>[1][number];
 type Normalized=ReturnType<typeof normalizeBoxes>["games"][number];
-export type Sample=Normalized & {observed_at:number;period:number;home_score:number;away_score:number};
+export type Sample=Normalized & {clock_observed_at?:number;observed_at:number;period:number;home_score:number;away_score:number};
 export type History=Record<string,{current:Sample;previous?:Sample;recent?:Sample[]}>;
 export type Dependencies={admit:()=>Promise<boolean>;fetchBoxes:()=>Promise<unknown>;now:()=>number};
 export async function collectPlayerStats(games:Identity[],history:History,deps:Dependencies):Promise<{status:string;history:History;matched_games?:number;expected_games?:number}>{
