@@ -1,0 +1,10 @@
+import {parseBoxClock,normalizeBoxes} from "./clock-collector/box_scores.ts";
+import {collectPlayerStats} from "./clock-collector/player_collection.ts";
+const g={id:1,date:"2026-12-20",home_team:{id:2},visitor_team:{id:3},period:2,home_team_score:2,visitor_team_score:2};
+const p=(id:number)=>({player:{id,first_name:"Test",last_name:"Player"},pts:2,reb:1,ast:1,stl:0,blk:0,fg3m:0,min:"5:00"});
+const raw=(time:unknown)=>({data:[{...g,time,status_state:"in_progress",home_team:{id:2,players:[p(4)]},visitor_team:{id:3,players:[p(5)]}}]});
+Deno.test("clock supports regulation and overtime with explicit source",()=>{const c=parseBoxClock("Q2 5:32.5",2);if(c?.remaining_seconds!==332.5||c.source!=="live_box_score_time"||parseBoxClock("4:59",5)?.remaining_seconds!==299)throw Error(JSON.stringify(c));});
+Deno.test("invalid clocks are omitted without rejecting matched stats",()=>{for(const t of [undefined,null,"Halftime","Q1 5:00","12:01","4:60","0:00",123]){const n=normalizeBoxes(raw(t),[g]);if(n.games.length!==1||n.games[0].box_clock!==undefined)throw Error(JSON.stringify(n));}});
+Deno.test("same response clock and stats share receipt timestamp and one admitted fetch",async()=>{let admit=0,fetches=0;const r=await collectPlayerStats([g],{},{admit:async()=>{admit++;return true;},fetchBoxes:async()=>{fetches++;return raw("5:00");},now:()=>100});const c=r.history["1"]?.current;if(r.status!=="ok"||admit!==1||fetches!==1||c?.box_clock?.remaining_seconds!==300||c.clock_observed_at!==c.observed_at)throw Error(JSON.stringify(r));});
+Deno.test("denied admission cannot fetch",async()=>{const r=await collectPlayerStats([g],{},{admit:async()=>false,fetchBoxes:async()=>{throw Error("unexpected fetch");},now:()=>100});if(r.status!=="budget denied")throw Error(JSON.stringify(r));});
+Deno.test("clock enrichment does not bypass score or identity validation",()=>{const r=raw("5:00");r.data[0].home_team_score=3;if(normalizeBoxes(r,[g]).games.length)throw Error("score mismatch accepted");});

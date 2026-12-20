@@ -1,0 +1,10 @@
+import {simulateViewing,type ViewingFrame} from "./excitement_viewing_simulation.ts";
+import type {PredictionSignal} from "./excitement_prediction_signals.ts";
+const game=(game_id:number,rating:number,at:number,critical=false)=>({game_id,rating,observed_at:at,critical,paused:false});
+const signal=(at:number):PredictionSignal=>({game_id:2,observed_at:at,kind:"clutch_finish_watch",player_ids:[],model:"fixture",horizon_seconds:120,horizon_basis:"game_clock",visibility:"private",calibrated:false});
+const frames:ViewingFrame[]=Array.from({length:8},(_,i)=>{const at=100+i*30;return {at,games:[game(1,70,at),game(2,i<3?65:77,at)],signals:i<3?[]:[signal(at)]};});
+Deno.test("predictive strategy can switch before reactive threshold",()=>{const r=simulateViewing(frames);if(r.results[0].switches!==0||r.results[1].switches!==1||r.results[2].switches!==1||r.results[2].mean_viewed_rating!<=r.results[0].mean_viewed_rating!)throw Error(JSON.stringify(r));});
+Deno.test("matched interval coverage and no credit for missing archive",()=>{const r=simulateViewing([...frames,{at:1000,games:[game(1,90,1000)],signals:[]}]);if(r.results.some(p=>p.available_seconds!==210||p.covered_seconds!==210))throw Error(JSON.stringify(r));});
+Deno.test("critical current game protected for all policies",()=>{const r=simulateViewing(frames.map((f,i)=>({...f,games:[{...f.games[0],critical:i>=3},{...f.games[1],rating:i>=3?99:65}]})));if(r.results.some(p=>p.switches!==0))throw Error(JSON.stringify(r));});
+Deno.test("prefix decisions are independent of future frames",()=>{const a=simulateViewing(frames.slice(0,5)),b=simulateViewing(frames);for(let i=0;i<3;i++)if(JSON.stringify(a.results[i].decisions)!==JSON.stringify(b.results[i].decisions.filter(d=>d.at<=frames[4].at)))throw Error("future leakage");});
+Deno.test("duplicate frame timestamps fail closed",()=>{let rejected=false;try{simulateViewing([frames[0],frames[0]])}catch{rejected=true}if(!rejected)throw Error("duplicate accepted");});

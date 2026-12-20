@@ -1,0 +1,16 @@
+import {rankPredictiveGames,predictiveViewingDecision,evidenceFactor} from "./excitement_prediction_rank.ts";
+import type {PredictionSignal,SignalKind} from "./excitement_prediction_signals.ts";
+const now=1000;
+const game=(game_id:number,rating:number,critical=false)=>({game_id,rating,critical,paused:false,observed_at:now});
+const signal=(game_id:number,kind:SignalKind="clutch_finish_watch",players:number[]=[]):PredictionSignal=>({game_id,kind,player_ids:players,model:"fixture",observed_at:now,horizon_seconds:players.length?null:120,horizon_basis:players.length?"final_statline":"game_clock",visibility:"private",calibrated:false});
+const games=[game(1,70),game(2,82)];
+const clutch=signal(2);
+Deno.test("meaningful immediate advantage permits switch",()=>{const r=predictiveViewingDecision(games,[clutch],1,now);if(r?.action!=="consider_switch"||r.game_id!==2)throw Error(JSON.stringify(r));});
+Deno.test("critical and high intensity viewing sessions protected",()=>{for(const g of [game(1,60,true),game(1,90)]){const r=predictiveViewingDecision([g,game(2,98)],[clutch],1,now);if(r?.action!=="stay"||r.game_id!==1)throw Error(JSON.stringify(r));}});
+Deno.test("player final forecasts cannot trigger a switch",()=>{const r=predictiveViewingDecision(games,[signal(2,"triple_double",[3])],1,now);if(r?.action!=="stay")throw Error(JSON.stringify(r));});
+Deno.test("player forecast can recommend a game when no game is being watched",()=>{const r=predictiveViewingDecision(games,[signal(2,"triple_double",[3])],null,now);if(r?.action!=="watch_next"||r.game_id!==2)throw Error(JSON.stringify(r));});
+Deno.test("correlated player alerts and repeated game alerts never stack",()=>{const p=signal(2,"high_scoring_triple_double",[3]);const a=rankPredictiveGames(games,[clutch,p],now),b=rankPredictiveGames(games,[clutch,clutch,p,p,signal(2,"exceptional_scoring",[3]),signal(2,"exceptional_assists",[3])],now);if(a[0].utility!==b[0].utility||b[0].uplift>8)throw Error(JSON.stringify({a,b}));});
+Deno.test("stale, asynchronous, invalid horizons and duplicate identities rejected",()=>{const invalid=[{...clutch,observed_at:now-31},{...clutch,observed_at:now-16},{...clutch,horizon_seconds:301},{...signal(2,"opposing_scoring_duel",[3,3])},{...signal(2,"triple_double",[3]),horizon_seconds:60}];if(rankPredictiveGames(games,invalid,now).some(g=>g.uplift!==0))throw Error("invalid signals accepted");});
+Deno.test("cooldown prevents oscillation and insufficient advantage stays",()=>{const r=predictiveViewingDecision(games,[clutch],1,now,{game_id:1,at:now-89}),s=predictiveViewingDecision([game(1,80),game(2,82)],[clutch],1,now);if(r?.action!=="stay"||s?.action!=="stay")throw Error(JSON.stringify({r,s}));});
+Deno.test("small sample evidence cannot inflate signal weight",()=>{if(evidenceFactor({resolved:1,hits:1})!==0.5||evidenceFactor({resolved:50,hits:60})!==0.5||evidenceFactor({resolved:100,hits:80})!==0.8)throw Error("evidence");});
+Deno.test("paused games, stale current game and duplicate game IDs fail closed",()=>{if(rankPredictiveGames([game(1,70),game(1,80)],[clutch],now).length||predictiveViewingDecision([{...game(1,70),paused:true},game(2,82)],[clutch],1,now)!==null||rankPredictiveGames([{...game(2,82),observed_at:now-31}],[clutch],now).length)throw Error("game validation");});
