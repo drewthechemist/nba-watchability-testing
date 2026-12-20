@@ -5,8 +5,16 @@ on:
       - 'supabase/predictive-milestones/excitement_*'
       - "supabase/predictive-milestones/player_forecast_*"
       - '.github/workflows/excitement-trajectory.yml'
+  workflow_run:
+    workflows: [Player benchmark research]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: predictive-excitement-${{ github.ref }}
+  cancel-in-progress: false
 jobs:
   regression:
     runs-on: ubuntu-latest
@@ -25,6 +33,7 @@ jobs:
           deno run --allow-read=/tmp/excitement-empty.json supabase/predictive-milestones/excitement_compare_cli.ts /tmp/excitement-empty.json > /tmp/excitement-report.json
           python -c 'import json; r=json.load(open("/tmp/excitement-report.json")); assert r["version"]=="trajectory-comparison-v1" and r["observations"]==0 and len(r["models"])==4 and all(m["precision"] is None for m in r["models"])'
   real-scoring-cache:
+    if: github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -62,7 +71,7 @@ jobs:
           path: scoring-profiles.json
           retention-days: 30
       - name: Retrieve certified player archives and execute backtest
-        if: github.event.pull_request.head.repo.full_name == github.repository
+        if: (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_run' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.conclusion == 'success') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
         env:
           HOOP_ANON_JWT: ${{ secrets.HOOP_ANON_JWT }}
           HOOP_PUBLISH_SECRET: ${{ secrets.HOOP_PUBLISH_SECRET }}
@@ -91,7 +100,7 @@ jobs:
           PY
           deno run --allow-read=.nba-player-cache,backtest-input.json --allow-write=player-backtest-report.json supabase/predictive-milestones/player_forecast_backtest_cli.ts ".nba-player-cache/${{ steps.season.outputs.season }}.json" backtest-input.json player-backtest-report.json
       - uses: actions/upload-artifact@v4
-        if: github.event.pull_request.head.repo.full_name == github.repository
+        if: (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_run' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.conclusion == 'success') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
         with:
           name: player-backtest-report
           path: player-backtest-report.json
