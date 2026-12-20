@@ -15,6 +15,7 @@ export function heat(score:number,a:Player,b:Player){
  return Math.min(100,Math.max(0,score+bump));
 }
 export function heatReplay(games:Game[],rows:{box:Box;game_id:number;observed_at:number}[]){
+ const gamesSeen=new Set<number>(),pairs=new Set<string>(),winners=new Set<string>();
  let eligible=0,changed=0,paired=0,wins=0,losses=0,base=0,trial=0;
  const byGame=new Map<number,Box[]>();
  for(const r of rows){
@@ -48,8 +49,9 @@ export function heatReplay(games:Game[],rows:{box:Box;game_id:number;observed_at
      const outcome=(pid:number)=>{const end=find(future,pid);return end?gain(find(b,pid)!,end):null;};
      const x=outcome(old),y=outcome(next);
      if(x===null||y===null)continue;
+     gamesSeen.add(id);pairs.add(`${id}:${old}:${next}`);if(y>x)winners.add(`${id}:${next}`);
      paired++;base+=x;trial+=y;if(y>x)wins++;if(y<x)losses++;
    }
  }
- return {eligible,changed,paired,wins,losses,ties:paired-wins-losses,baseline_mean:paired?base/paired:null,challenger_mean:paired?trial/paired:null};
+ return {games:gamesSeen.size,pairs:pairs.size,winning_players:winners.size,eligible,changed,paired,wins,losses,ties:paired-wins-losses,baseline_mean:paired?base/paired:null,challenger_mean:paired?trial/paired:null};
 }
