@@ -1,3 +1,4 @@
+import {milestoneTargets} from "./excitement_moment_recall.ts";
 import {windows,observe,summarizeWindows,type WindowEvidence} from "./excitement_windows.ts";
 import {embeddedBoxClock} from "./excitement_box_clock.ts";
 import {milestoneUrgency,type ClockedObservation,type MilestoneCategory} from "./excitement_player_urgency.ts";
@@ -78,9 +79,7 @@ export function replayUrgency(gameRows:ExcitementSample[],boxes:Box[],profiles:P
  }
  const base=profile.get(b.game_date)?.players[String(p.player_id)];
  if(!base||base.games<10)continue;
- const targets:[MilestoneCategory,number][]=[["points",Math.ceil(Math.max(base.points_per_game+8,base.points_per_game*1.4))]];
- if(base.rebounds_per_game>=3)targets.push(["rebounds",Math.ceil(Math.max(base.rebounds_per_game+4,base.rebounds_per_game*1.5))]);
- if(base.assists_per_game>=3)targets.push(["assists",Math.ceil(Math.max(base.assists_per_game+4,base.assists_per_game*1.5))]);
+ const targets=milestoneTargets(base);
  for(const [category,target] of targets){const ak=k+category+":"+target;if(alerts.has(ak))continue;const a=milestoneUrgency(h,category,target,p.at);if(a){
  const first=h.find(z=>clock.elapsed-z.game.elapsed<=240)!;
  const eta=blendedSeconds(p[category]-first.player[category],clock.elapsed-first.game.elapsed,
