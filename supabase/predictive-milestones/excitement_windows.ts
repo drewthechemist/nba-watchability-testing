@@ -2,7 +2,7 @@ import type {ClockedObservation,MilestoneCategory} from "./excitement_player_urg
 import type {AllAroundBaseline} from "./player_forecast_triple_double.ts";
 
 const horizons=[60,120,180] as const;
-export type WindowEstimate={seconds:number;prior:number;adaptive:number};
+export type WindowEstimate={seconds:number;prior:number;adaptive:number;decay:number};
 export type WindowEvidence={estimates:WindowEstimate[];below:number;crossed:number|null;warningFloor:number};
 
 // Count events in active game time. Points arrive in clusters. The assumed
@@ -39,8 +39,10 @@ export function windows(first:ClockedObservation,last:ClockedObservation,base:Al
  for(const seconds of horizons){
    if(seconds+age>720*g.period-g.elapsed)continue;
    const exposure=seconds*share;
+   // Integrate a transient rate deviation with a 60 game-second time constant.
+   const expected=rate*exposure+(runRate-rate)*share*60*(-Math.expm1(-seconds/60));
    result.estimates.push({seconds,prior:tail(rate*exposure,remaining,category==="points"),
-     adaptive:tail(runRate*exposure,remaining,category==="points")});
+     decay:tail(expected,remaining,category==="points"),adaptive:tail(runRate*exposure,remaining,category==="points")});
  }
  return result;
 }
@@ -54,6 +56,7 @@ export function observe(w:WindowEvidence,dt:number,wall:number,reached:boolean){
 export function summarizeWindows(rows:WindowEvidence[]){
  return horizons.map(seconds=>{
    let eligible=0,hits=0,misses=0,priorError=0,adaptiveError=0;
+   let decayError=0,decayAlerts=0,decayHits=0,decayFalse=0;
    let alerts=0,falseAlarms=0,alertHits=0,confirmedNotice=0;
    for(const w of rows){
      const e=w.estimates.find(x=>x.seconds===seconds);
@@ -61,16 +64,20 @@ export function summarizeWindows(rows:WindowEvidence[]){
      eligible++;
      const alert=e.adaptive>=0.5;
      if(alert)alerts++;
+     if(e.decay>=.5)decayAlerts++;
      const hit=w.crossed!==null&&w.crossed<=seconds;
      if(!hit&&w.below<seconds)continue;
      if(hit)hits++;else misses++;
      if(alert&&hit){alertHits++;if(w.warningFloor>=30)confirmedNotice++;}
      if(alert&&!hit)falseAlarms++;
+     if(e.decay>=.5){if(hit)decayHits++;else decayFalse++;}
+     decayError+=(e.decay-Number(hit))**2;
      priorError+=(e.prior-Number(hit))**2;
      adaptiveError+=(e.adaptive-Number(hit))**2;
    }
    const n=hits+misses;
    return {seconds,eligible,hits,misses,unknown:eligible-n,
+     decay_brier:n?decayError/n:null,decayAlerts,decayHits,decayFalse,decayUnknown:decayAlerts-decayHits-decayFalse,
      prior_brier:n?priorError/n:null,adaptive_brier:n?adaptiveError/n:null,
      alerts,alertHits,falseAlarms,unknownAlerts:alerts-alertHits-falseAlarms,
      alert_hits_with_30s_below_target_evidence:confirmedNotice};

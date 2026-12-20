@@ -81,10 +81,29 @@ Deno.test("gap analysis stays separate from strict results",()=>{
  if(raw(extra).overall.window_scores[1].unknown!==1||raw(extra,true).overall.window_scores[1].misses!==1)throw Error("gap");
 });
 Deno.test("unknown alerts remain visible in denominator",()=>{
- const a=summarizeWindows([{below:0,crossed:null,warningFloor:0,estimates:[{seconds:60,prior:.2,adaptive:.7}]}])[0];
+ const a=summarizeWindows([{below:0,crossed:null,warningFloor:0,estimates:[{seconds:60,decay:.5,prior:.2,adaptive:.7}]}])[0];
  if(a.unknownAlerts!==1||a.falseAlarms||a.alertHits||a.prior_brier!==null)throw Error("unknown");
 });
 Deno.test("Brier scores compare identical resolved rows",()=>{
- const a=summarizeWindows([{below:60,crossed:null,warningFloor:60,estimates:[{seconds:60,prior:.25,adaptive:.75}]}])[0];
+ const a=summarizeWindows([{below:60,crossed:null,warningFloor:60,estimates:[{seconds:60,decay:.5,prior:.25,adaptive:.75}]}])[0];
  if(a.prior_brier!==.0625||a.adaptive_brier!==.5625||a.falseAlarms!==1)throw Error("score");
+});
+
+import {watchContext} from "./excitement_watch_context.ts";
+Deno.test("decaying projection stays between hot pace and history",()=>{
+ const estimates=raw([]).predictions[0].window.estimates;
+ if(estimates.length!==3||estimates.some(e=>!(e.prior<e.decay&&e.decay<e.adaptive)))throw Error("decay");
+});
+const live={game_id:1,observed_at:1110,paused:false,critical:false,rating:55};
+const other={...live,game_id:2,rating:80};
+Deno.test("watch context uses only fresh information at issuance",()=>{
+ const rows=raw([]).predictions;
+ const f={at:1110,games:[live,other],signals:[]};
+ if(watchContext([f,{...f,at:1121,games:[]}],rows).groups.other_game.count!==1||
+    watchContext([{...f,at:1121}],rows).groups.no_feed.count!==1||
+    watchContext([{...f,games:[{...live,observed_at:1089}]}],rows).groups.no_feed.count!==1)throw Error("as of");
+});
+Deno.test("critical finishes are protected even when ranked lower",()=>{
+ const f={at:1110,games:[live,{...other,rating:45,critical:true}],signals:[]};
+ if(watchContext([f],raw([]).predictions).groups.protected_finish.count!==1)throw Error("finish");
 });
