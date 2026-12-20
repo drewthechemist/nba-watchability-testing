@@ -18,7 +18,7 @@ export function deadlineStatus(lower:number,upper:number|null,deadline:number){
  if(lower>=deadline)return "miss";
  return upper===null?"pending":"censored";
 }
-export function replayUrgency(gameRows:ExcitementSample[],boxes:Box[],profiles:Profile[],mode:"legacy"|"embedded_preferred"="legacy"){
+export function replayUrgency(gameRows:ExcitementSample[],boxes:Box[],profiles:Profile[],mode:"legacy"|"embedded_preferred"= "legacy",endpointAudit=false){
  const profile=new Map(profiles.map(p=>[p.as_of,p]));
  if(profile.size!==profiles.length||profiles.some(p=>!p.through||p.through>=p.as_of))throw Error("Invalid profile chronology");
  const games=new Map<number,ExcitementSample[]>(),freq=new Map<string,number>(),bf=new Map<string,number>();
@@ -54,7 +54,8 @@ export function replayUrgency(gameRows:ExcitementSample[],boxes:Box[],profiles:P
  for(const p of rows){
 
  const k=prefix+p.player_id+":",x={player:p,game:clock},prev=latest.get(k);
- if(prev&&(p.at-prev.player.at>120||clock.elapsed<prev.game.elapsed||clock.period!==prev.game.period||p.team_id!==prev.player.team_id||p.minutes<prev.player.minutes||p.points<prev.player.points||p.rebounds<prev.player.rebounds||p.assists<prev.player.assists)){censor(k,clock.period!==prev.game.period?"period_change":p.at-prev.player.at>120?"observation_gap":"correction");histories.delete(k);}
+ if(prev&&p.at-prev.player.at>120)histories.delete(k);
+ if(prev&&((!endpointAudit&&p.at-prev.player.at>120)||clock.elapsed<prev.game.elapsed||clock.period!==prev.game.period||p.team_id!==prev.player.team_id||p.minutes<prev.player.minutes||p.points<prev.player.points||p.rebounds<prev.player.rebounds||p.assists<prev.player.assists)){censor(k,clock.period!==prev.game.period?"period_change":p.at-prev.player.at>120?"observation_gap":"correction");histories.delete(k);}
  if(prev&&clock.at<=prev.game.at)continue;
  latest.set(k,x);
  const h=[...(histories.get(k)||[]),x].filter(z=>p.at-z.player.at<=480).slice(-128);histories.set(k,h);
@@ -105,5 +106,5 @@ export function replayUrgency(gameRows:ExcitementSample[],boxes:Box[],profiles:P
    return {hits,misses,unknown:paired.length-hits-misses,mean_deadline_seconds:paired.length?total/paired.length:null};
  };
  return {censor_reasons:reasons,paired:{eligible:paired.length,baseline:measure(false),blended_120s:measure(true)},forecasts:rows.length,hits,misses,censored:rows.length-hits-misses,precision:hits+misses?hits/(hits+misses):null,observed_crossings:observed.length,observed_crossing_mae_seconds:observed.length?observed.reduce((n,a)=>n+Math.abs(a.lead!-a.alert.estimated_game_seconds),0)/observed.length:null};};
- return {version:mode==="legacy"?"milestone-urgency-replay-v1":"milestone-urgency-replay-v2",clock_mode:mode,source_overlap:mode==="embedded_preferred"?sources:null,embedded_matches,fallback_matches,visibility:"private",promotion:"blocked",matched_boxes:matched,unmatched_boxes:unmatched,invalid_boxes:invalid,overall:summarize(predictions),categories:Object.fromEntries((["points","rebounds","assists"] as const).map(c=>[c,summarize(predictions.filter(a=>a.alert.category===c))])),scope:"first alert per player-game-category-target; backward clock join within 15 seconds; observed crossing time is an upper bound, not exact event time; crossings first observed after deadline are censored unless a prior below-target observation established a miss",predictions};
+ return {version:mode==="legacy"?"milestone-urgency-replay-v1":"milestone-urgency-replay-v2",clock_mode:mode,endpointAudit,source_overlap:mode==="embedded_preferred"?sources:null,embedded_matches,fallback_matches,visibility:"private",promotion:"blocked",matched_boxes:matched,unmatched_boxes:unmatched,invalid_boxes:invalid,overall:summarize(predictions),categories:Object.fromEntries((["points","rebounds","assists"] as const).map(c=>[c,summarize(predictions.filter(a=>a.alert.category===c))])),scope:"first alert per player-game-category-target; backward clock join within 15 seconds; observed crossing time is an upper bound, not exact event time; crossings first observed after deadline are censored unless a prior below-target observation established a miss",predictions};
 }
