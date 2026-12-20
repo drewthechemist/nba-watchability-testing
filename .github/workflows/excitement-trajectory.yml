@@ -22,4 +22,4 @@ jobs:
         run: |
           printf '%s' '[]' > /tmp/excitement-empty.json
           deno run --allow-read=/tmp/excitement-empty.json supabase/predictive-milestones/excitement_compare_cli.ts /tmp/excitement-empty.json > /tmp/excitement-report.json
-          python -c 'import json; r=json.load(open("/tmp/excitement-report.json")); assert r["version"]=="trajectory-comparison-v1" and r["observations"]==0 and len(r["models"])==3 and all(m["precision"] is None for m in r["models"])'
+          python -c 'import json; r=json.load(open("/tmp/excitement-report.json")); assert r["version"]=="trajectory-comparison-v1" and r["observations"]==0 and len(r["models"])==4 and all(m["precision"] is None for m in r["models"])'
