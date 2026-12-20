@@ -1,0 +1,6 @@
+import {playerDuel,type DuelInput} from "./player_forecast_duel.ts";
+const input=(id:number,team:number):DuelInput=>({baseline:{points_per_game:20,minutes_per_game:32,games:20},history:Array.from({length:6},(_,i)=>({game_id:1,player_id:id,team_id:team,at:100+i*60,period:2,points:17+i,minutes:10+i,assists:0,rebounds:0}))});
+Deno.test("simultaneous opposing exceptional forecasts qualify",()=>{const r=playerDuel([input(1,1),input(2,2)],400);if(!r||r.players.length!==2||r.players.some(p=>p.target!==28)||r.calibrated)throw Error(JSON.stringify(r));});
+Deno.test("same team and duplicate player rejected",()=>{if(playerDuel([input(1,1),input(2,1)],400)||playerDuel([input(1,1),input(1,2)],400))throw Error("identity");});
+Deno.test("stale or asynchronous forecasts rejected",()=>{const b=input(2,2);b.history=b.history.map(s=>({...s,at:s.at-20}));if(playerDuel([input(1,1),b],400)||playerDuel([input(1,1),input(2,2)],500))throw Error("freshness");});
+Deno.test("low baseline and already achieved target rejected",()=>{const b=input(2,2);b.baseline.points_per_game=15;if(playerDuel([input(1,1),b],400))throw Error("baseline");b.baseline.points_per_game=20;b.history[5].points=28;if(playerDuel([input(1,1),b],400))throw Error("late");});
