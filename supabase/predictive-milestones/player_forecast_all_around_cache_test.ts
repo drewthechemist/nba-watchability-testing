@@ -1,0 +1,6 @@
+import {buildAllAroundCache} from "./player_forecast_all_around_cache.ts";
+const rows=Array.from({length:12},(_,i)=>Array.from({length:10},(_,p)=>({game:{id:i+1,date:"2026-12-"+String(i+1).padStart(2,"0")},player:{id:p+1},team:{id:p<5?1:2},pts:i===11?90:20,reb:8,ast:7,min:"32:00"}))).flat();
+const cache={version:1,season:2026,through:"2026-12-12",rows};
+Deno.test("matched cohorts exclude same-date results and join all three final categories",()=>{const r=buildAllAroundCache(cache,["2026-12-12"],[12],[12]);const p=r.snapshots[0].players["1"];if(p.games!==11||p.points_per_game!==20||p.assists_per_game!==7||p.rebounds_per_game!==8||p.minutes_per_game!==32||r.finals.length!==10||r.finals[0].points!==90)throw Error(JSON.stringify(r));});
+Deno.test("missing category excludes entire historical appearance and leaves final uncovered",()=>{const modified={...cache,rows:rows.map(r=>r.player.id===1&&(r.game.id===1||r.game.id===12)?{...r,ast:undefined}:r)};const r=buildAllAroundCache(modified,["2026-12-12"],[12],[12]);if(r.snapshots[0].players["1"].games!==10||r.finals.length!==9||r.coverage.finals!==9)throw Error(JSON.stringify(r));});
+Deno.test("uncertified game cannot contribute final outcomes",()=>{if(buildAllAroundCache(cache,["2026-12-12"],[12],[]).finals.length)throw Error("uncertified");});
