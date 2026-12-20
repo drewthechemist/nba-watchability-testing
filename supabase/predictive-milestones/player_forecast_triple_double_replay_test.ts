@@ -1,0 +1,10 @@
+import {replayTripleDoubles} from "./player_forecast_triple_double_replay.ts";
+const date="2026-12-19";
+const archive=Array.from({length:5},(_,i)=>({game_id:1,game_date:date,observed_at:100+i*60,box:{game_id:1,observed_at:100+i*60,period:2,players:[{player_id:3,team_id:8,pts:12+i,ast:4+i,reb:4+i,minutes_played:12+i}]}}));
+const snapshots=[{as_of:date,through:"2026-12-18",players:{"3":{points_per_game:25,rebounds_per_game:9,assists_per_game:9,minutes_per_game:36,games:20}}}];
+const finals=[{game_id:1,game_date:date,player_id:3,points:30,rebounds:12,assists:11,certified_final:true as const}];
+Deno.test("both targets resolve certified success without duplicate alerts",()=>{for(const t of [10,25] as const){const r=replayTripleDoubles(archive,snapshots,finals,t);if(r.forecasts!==1||r.hits!==1||r.eligible_events!==1||r.recall!==1)throw Error(JSON.stringify(r));}});
+Deno.test("standard and high scoring targets resolve independently",()=>{const f=[{...finals[0],points:24}];const a=replayTripleDoubles(archive,snapshots,f,10),b=replayTripleDoubles(archive,snapshots,f,25);if(a.hits!==1||b.misses!==1||b.eligible_events!==0)throw Error(JSON.stringify({a,b}));});
+Deno.test("missing or inconsistent final remains unresolved",()=>{for(const f of [[],[{...finals[0],rebounds:1}]]){const r=replayTripleDoubles(archive,snapshots,f,25);if(r.forecasts!==1||r.resolved!==0||r.precision!==null)throw Error(JSON.stringify(r));}});
+Deno.test("missed eligible completion counts against recall",()=>{const a=archive.map(x=>({...x,box:{...x.box,players:x.box.players.map(p=>({...p,pts:3,ast:1,reb:1}))}}));const r=replayTripleDoubles(a,snapshots,finals,25);if(r.forecasts!==0||r.eligible_events!==1||r.recall!==0)throw Error(JSON.stringify(r));});
+Deno.test("observed completion yields positive advance warning",()=>{const a=[...archive,{...archive[4],observed_at:400,box:{...archive[4].box,observed_at:400,players:[{...archive[4].box.players[0],pts:25,ast:10,reb:10,minutes_played:17}]}}];const r=replayTripleDoubles(a,snapshots,finals,25);if(r.lead_samples!==1||!(r.mean_observed_wall_lead_seconds!>0))throw Error(JSON.stringify(r));});

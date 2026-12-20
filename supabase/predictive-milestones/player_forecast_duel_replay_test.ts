@@ -1,0 +1,11 @@
+import {replayDuels} from "./player_forecast_duel_replay.ts";
+const date="2026-12-19";
+const archive=Array.from({length:6},(_,i)=>({game_id:1,game_date:date,observed_at:100+i*60,box:{game_id:1,observed_at:100+i*60,period:2,players:[1,2].map(id=>({player_id:id,team_id:id,pts:17+i,ast:0,reb:0,minutes_played:10+i}))}}));
+const base={points_per_game:20,minutes_per_game:32,games:20};
+const snapshots=[{as_of:date,through:"2026-12-18",players:{"1":base,"2":base}}];
+const finals=[1,2].map(player_id=>({game_id:1,game_date:date,player_id,points:35,certified_final:true as const}));
+Deno.test("joint success counted once despite repeated observations",()=>{const r=replayDuels(archive,snapshots,finals);if(r.forecasts!==1||r.hits!==1||r.eligible_pairs!==1||r.recall!==1||r.precision!==1)throw Error(JSON.stringify(r));});
+Deno.test("one exceptional player does not resolve a duel as success",()=>{const r=replayDuels(archive,snapshots,[finals[0],{...finals[1],points:25}]);if(r.hits!==0||r.misses!==1||r.eligible_pairs!==0||r.recall!==null)throw Error(JSON.stringify(r));});
+Deno.test("missing final remains unresolved",()=>{const r=replayDuels(archive,snapshots,[finals[0]]);if(r.forecasts!==1||r.resolved!==0||r.precision!==null)throw Error(JSON.stringify(r));});
+Deno.test("lead measures first observed target crossing",()=>{const a=[...archive,{...archive[5],observed_at:460,box:{...archive[5].box,observed_at:460,players:archive[5].box.players.map(p=>({...p,pts:28,minutes_played:16}))}}];const r=replayDuels(a,snapshots,finals);if(r.lead_samples!==1||r.mean_observed_wall_lead_seconds!==180)throw Error(JSON.stringify(r));});
+Deno.test("eligible but unpredicted pair counts as missed",()=>{const a=archive.map(x=>({...x,box:{...x.box,players:x.box.players.map(p=>({...p,pts:Math.floor(p.minutes_played/2)}))}}));const r=replayDuels(a,snapshots,finals);if(r.forecasts!==0||r.eligible_pairs!==1||r.detected!==0||r.recall!==0)throw Error(JSON.stringify(r));});
