@@ -10,7 +10,7 @@ export function buildLeaderboard(rows:ExcitementSample[]){
  const report=compareTrajectories(rows);
  const champion=report.models[0];
  const opportunities=evaluateOpportunities(rows);
- return {version:"trajectory-leaderboard-v2",visibility:"private",observations:report.observations,games:report.games,invalid:report.invalid,opportunity_metrics:{observed_crossings:opportunities.observed_crossings,eligible_crossings:opportunities.eligible_crossings,excluded_crossings:opportunities.excluded_crossings},
+ return {version:"trajectory-leaderboard-v3",visibility:"private",observations:report.observations,games:report.games,invalid:report.invalid,opportunity_metrics:{observed_crossings:opportunities.observed_crossings,eligible_crossings:opportunities.eligible_crossings,excluded_crossings:opportunities.excluded_crossings},
  models:report.models.map(m=>{
  const es=report.episodes.filter(e=>e.forecast.model===m.model);
  const resolved=es.filter(e=>e.status==="hit"||e.status==="miss");
