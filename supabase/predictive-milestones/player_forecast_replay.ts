@@ -1,0 +1,36 @@
+import {adaptPlayerBox,type PlayerObservation} from "./player_forecast_adapter.ts";
+import {scoringAcceleration,type ScoringBaseline} from "./player_forecast_acceleration.ts";
+type Snapshot={as_of:string;through:string;players:Record<string,ScoringBaseline>};
+type Archive={game_id:number;game_date:string;observed_at:number;box:unknown};
+type Final={game_id:number;game_date:string;player_id:number;points:number;certified_final:true};
+const key=(g:number,p:number)=>g+":"+p;
+const dateOK=(s:string)=>typeof s==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&Number.isFinite(Date.parse(s))&&new Date(s).toISOString().slice(0,10)===s;
+export function replayPlayerForecasts(archive:Archive[],snapshots:Snapshot[],finals:Final[]){
+ const dates=new Map<string,Snapshot>(),gameDates=new Map<number,string>(),seen=new Set<string>(),duplicates=new Set<string>(),history=new Map<string,PlayerObservation[]>();
+ for(const s of snapshots){if(!dateOK(s.as_of)||!dateOK(s.through)||s.through>=s.as_of||dates.has(s.as_of))throw Error("Invalid snapshot");dates.set(s.as_of,s);}
+ for(const a of archive){if(!dateOK(a.game_date)||!Number.isSafeInteger(a.game_id)||a.game_id<=0||!Number.isFinite(a.observed_at)||a.observed_at<=0)throw Error("Invalid archive");if(gameDates.has(a.game_id)&&gameDates.get(a.game_id)!==a.game_date)throw Error("Inconsistent game date");gameDates.set(a.game_id,a.game_date);const k=a.game_id+":"+a.observed_at;if(seen.has(k))duplicates.add(k);seen.add(k);}
+ const outcomes=new Map<string,Final>();
+ for(const f of finals){const k=key(f.game_id,f.player_id);if(f.certified_final!==true||!Number.isSafeInteger(f.points)||f.points<0||!Number.isSafeInteger(f.player_id)||f.player_id<=0||gameDates.get(f.game_id)!==f.game_date||outcomes.has(k))throw Error("Invalid certified final");outcomes.set(k,f);}
+ const forecasts=new Map<string,{prediction:NonNullable<ReturnType<typeof scoringAcceleration>>;target:number}>();
+ let observations=0,uncovered=0,invalid=0;
+ for(const a of archive.slice().sort((x,y)=>x.observed_at-y.observed_at||x.game_id-y.game_id)){
+ const reset=()=>{for(const k of history.keys())if(k.startsWith(a.game_id+":"))history.delete(k);};
+ if(duplicates.has(a.game_id+":"+a.observed_at)){reset();invalid++;continue;}
+ const rows=adaptPlayerBox(a.box,a.game_id,a.observed_at);
+ if(!rows.length){reset();invalid++;continue;}
+ for(const s of rows){
+ observations++;
+ const base=dates.get(a.game_date)?.players[String(s.player_id)],k=key(s.game_id,s.player_id);
+ if(!base){uncovered++;continue;}
+ let h=history.get(k)||[];const p=h.at(-1);
+ if(p&&(s.at-p.at>120||s.points<p.points||s.minutes<p.minutes||s.team_id!==p.team_id||s.period<p.period||s.period-p.period>1))h=[];
+ h=[...h,s].filter(x=>s.at-x.at<=480).slice(-128);history.set(k,h);
+ if(forecasts.has(k))continue;
+ const pred=scoringAcceleration(h,base,s.at);
+ if(pred)forecasts.set(k,{prediction:pred,target:Math.ceil(Math.max(base.points_per_game+8,base.points_per_game*1.4))});
+ }
+ }
+ const predictions=[...forecasts.entries()].map(([k,f])=>{const final=outcomes.get(k);const valid=final&&final.points>=f.prediction.points;return {...f,actual_points:valid?final.points:null,status:!valid?"unresolved":final.points>=f.target?"hit":"miss",absolute_error:valid?Math.abs(f.prediction.projected_points-final.points):null};});
+ const resolved=predictions.filter(p=>p.status!=="unresolved"),hits=resolved.filter(p=>p.status==="hit").length;
+ return {version:"player-scoring-replay-v1",observations,uncovered,invalid,forecasts:predictions.length,resolved:resolved.length,hits,misses:resolved.length-hits,precision:resolved.length?hits/resolved.length:null,mean_absolute_error:resolved.length?resolved.reduce((s,p)=>s+p.absolute_error!,0)/resolved.length:null,predictions};
+}
