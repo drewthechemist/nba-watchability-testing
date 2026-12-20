@@ -11,3 +11,11 @@ Deno.test("bound warning with independent boxes",()=>{
 Deno.test("late alert rejected",()=>{if(recall([f],[p],[signal],[box(100,24)]).overall.warned)throw Error();});
 Deno.test("correction rejects warning",()=>{if(recall([f],[p],[signal],[box(140,22),box(160,20)]).overall.warned)throw Error();});
 Deno.test("no baseline is excluded",()=>{if(recall([f],[],[],[]).overall.recall!==null)throw Error();});
+
+Deno.test("backup uses recent activity and counts missed targets",()=>{
+ const rows=[box(100,18),box(130,22),box(175,22)];
+ rows[1].box.players[0].minutes_played=15.5;
+ const a=recall([f],[p],[],rows).backup;
+ if(a.extra!==1||a.additional!==1||a.early!==1||recall([{...f,points:22}],[p],[],rows).backup.below!==1)throw Error("backup");
+ if(recall([f],[p],[signal],rows).backup.extra)throw Error("duplicate");
+});
