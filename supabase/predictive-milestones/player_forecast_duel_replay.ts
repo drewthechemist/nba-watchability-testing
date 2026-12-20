@@ -1,10 +1,10 @@
-import {playerDuel,type DuelInput} from "./player_forecast_duel.ts";
+import {playerDuel,highScoringDuel,type DuelInput} from "./player_forecast_duel.ts";
 import {adaptPlayerBox,type PlayerObservation} from "./player_forecast_adapter.ts";
 import type {replayPlayerForecasts} from "./player_forecast_replay.ts";
 type Inputs=Parameters<typeof replayPlayerForecasts>;
 const playerKey=(g:number,p:number)=>g+":"+p;
 const pairKey=(g:number,a:number,b:number)=>g+":"+Math.min(a,b)+":"+Math.max(a,b);
-export function replayDuels(archive:Inputs[0],snapshots:Inputs[1],finals:Inputs[2]){
+export function replayDuels(archive:Inputs[0],snapshots:Inputs[1],finals:Inputs[2],strategy:"exceptional"|"30-point"="exceptional"){
  const dates=new Map(snapshots.map(s=>[s.as_of,s]));
  if(dates.size!==snapshots.length||snapshots.some(s=>s.through>=s.as_of))throw Error("Invalid point-in-time profiles");
  const gameDates=new Map<number,string>(),counts=new Map<string,number>(),history=new Map<string,PlayerObservation[]>(),outcomes=new Map<string,number>();
@@ -27,7 +27,7 @@ export function replayDuels(archive:Inputs[0],snapshots:Inputs[1],finals:Inputs[
  const k=playerKey(s.game_id,s.player_id),base=profile.players[String(s.player_id)];
  maximum.set(k,Math.max(maximum.get(k)||0,s.points));
  if(!base||!Number.isFinite(base.points_per_game)||base.points_per_game<20||!Number.isFinite(base.minutes_per_game)||base.minutes_per_game<10||base.minutes_per_game>48||!Number.isSafeInteger(base.games)||base.games<10)continue;
- const target=Math.ceil(Math.max(base.points_per_game+8,base.points_per_game*1.4));
+ const target=strategy==="30-point"?30:Math.ceil(Math.max(base.points_per_game+8,base.points_per_game*1.4));
  if(s.points>=target&&!crossings.has(k))crossings.set(k,s.at);
  let h=history.get(k)||[];const p=h.at(-1);
  if(p&&(s.at-p.at>120||s.points<p.points||s.minutes<p.minutes||s.team_id!==p.team_id||s.period<p.period||s.period-p.period>1))h=[];
@@ -40,7 +40,7 @@ export function replayDuels(archive:Inputs[0],snapshots:Inputs[1],finals:Inputs[
  const k=pairKey(a.game_id,x.player_id,y.player_id);
  if(!opportunities.has(k))opportunities.set(k,{game_id:a.game_id,players:[x,y].map(({player_id,target})=>({player_id,target})).sort((x,y)=>x.player_id-y.player_id),first_eligible_at:a.observed_at});
  }
- const alert=playerDuel(inputs,a.observed_at);
+ const alert=strategy==="30-point"?highScoringDuel(inputs,a.observed_at):playerDuel(inputs,a.observed_at);
  if(alert){const k=pairKey(alert.game_id,alert.players[0].player_id,alert.players[1].player_id);if(!alerts.has(k)&&alert.players.every(p=>!crossings.has(playerKey(alert.game_id,p.player_id))))alerts.set(k,alert);}
  }
  const valid=(g:number,p:number)=>{const k=playerKey(g,p),f=outcomes.get(k);return f!==undefined&&f>=(maximum.get(k)||0)?f:null;};
@@ -57,5 +57,5 @@ export function replayDuels(archive:Inputs[0],snapshots:Inputs[1],finals:Inputs[
  return [{key,...o,detected,observed_wall_lead_seconds:lead}];
  });
  const resolved=predictions.filter(p=>p.status!=="unresolved"),hits=resolved.filter(p=>p.status==="hit").length,detected=events.filter(e=>e.detected).length,leads=events.flatMap(e=>e.observed_wall_lead_seconds===null?[]:[e.observed_wall_lead_seconds]);
- return {version:"player-duel-replay-v1",visibility:"private",promotion:"blocked",games:gameDates.size,observations,invalid,forecasts:predictions.length,resolved:resolved.length,hits,misses:resolved.length-hits,precision:resolved.length?hits/resolved.length:null,eligible_pairs:events.length,detected,recall:events.length?detected/events.length:null,lead_samples:leads.length,mean_observed_wall_lead_seconds:leads.length?leads.reduce((a,b)=>a+b,0)/leads.length:null,scope:"first forecast per opposing player pair; both certified finals must reach individual targets; lead to first observed target crossing",predictions,events};
+ return {version:"player-duel-replay-v1",strategy,visibility:"private",promotion:"blocked",games:gameDates.size,observations,invalid,forecasts:predictions.length,resolved:resolved.length,hits,misses:resolved.length-hits,precision:resolved.length?hits/resolved.length:null,eligible_pairs:events.length,detected,recall:events.length?detected/events.length:null,lead_samples:leads.length,mean_observed_wall_lead_seconds:leads.length?leads.reduce((a,b)=>a+b,0)/leads.length:null,scope:"first forecast per opposing player pair; both certified finals must reach individual targets; lead to first observed target crossing",predictions,events};
 }
