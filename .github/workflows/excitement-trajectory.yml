@@ -130,3 +130,39 @@ jobs:
               assert again=={"inserted":0,"repeated":len(records)}
               print("Ledger idempotency verified:",json.dumps(again))
           PY
+      - name: Evaluate matched historical viewing strategies
+        if: (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_run' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.conclusion == 'success') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
+        env:
+          HOOP_ANON_JWT: ${{ secrets.HOOP_ANON_JWT }}
+          HOOP_PUBLISH_SECRET: ${{ secrets.HOOP_PUBLISH_SECRET }}
+        run: |
+          python3 - <<'PY'
+          import json,os,urllib.request
+          key=os.environ["HOOP_ANON_JWT"]
+          headers={"Authorization":"Bearer "+key,"apikey":key,"x-publish-secret":os.environ["HOOP_PUBLISH_SECRET"],"Content-Type":"application/json"}
+          base="https://icgtfxtfuhgcnwvldghv.supabase.co/functions/v1/"
+          cache=json.load(open(".nba-player-cache/${{ steps.season.outputs.season }}.json"))
+          player=json.load(open("backtest-input.json"))
+          def fetch(endpoint,body):
+              req=urllib.request.Request(base+endpoint,data=json.dumps(body).encode(),headers=headers)
+              with urllib.request.urlopen(req,timeout=45) as response: return json.load(response)
+          manifest=fetch("player-backtest-archive",{"mode":"manifest","date":cache["through"]})
+          assert set(x["game_id"] for x in manifest)==set(player["certified_game_ids"])
+          archive=[]
+          for item in manifest:
+              data=fetch("viewing-research-archive",{"mode":"game","date":item["slate_date"],"game_id":item["game_id"]})
+              assert data["version"]=="viewing-game-archive-v1" and data["game_id"]==item["game_id"]
+              assert len(data["archive"])==data["record_count"] and len(data["archive"])>0
+              assert all(x["game_id"]==item["game_id"] for x in data["archive"])
+              archive.extend(data["archive"])
+          json.dump({"version":"viewing-game-input-v1","archive":archive},open("viewing-game-input.json","w"))
+          print("Authenticated game archive retrieval:",len(archive),"observations")
+          PY
+          deno run --allow-read=.nba-player-cache,backtest-input.json,viewing-game-input.json --allow-write=viewing-backtest-report.json supabase/predictive-milestones/excitement_viewing_backtest_cli.ts ".nba-player-cache/${{ steps.season.outputs.season }}.json" backtest-input.json viewing-game-input.json viewing-backtest-report.json
+      - uses: actions/upload-artifact@v4
+        if: (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_run' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.conclusion == 'success') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
+        with:
+          name: viewing-backtest-report
+          path: viewing-backtest-report.json
+          retention-days: 30
+          if-no-files-found: error
