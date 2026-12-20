@@ -24,3 +24,40 @@ jobs:
           printf '%s' '[]' > /tmp/excitement-empty.json
           deno run --allow-read=/tmp/excitement-empty.json supabase/predictive-milestones/excitement_compare_cli.ts /tmp/excitement-empty.json > /tmp/excitement-report.json
           python -c 'import json; r=json.load(open("/tmp/excitement-report.json")); assert r["version"]=="trajectory-comparison-v1" and r["observations"]==0 and len(r["models"])==4 and all(m["precision"] is None for m in r["models"])'
+  real-scoring-cache:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Determine season
+        id: season
+        run: |
+          python3 -c 'from datetime import datetime; from zoneinfo import ZoneInfo; d=datetime.now(ZoneInfo("America/New_York")); print("season="+str(d.year if d.month>=10 else d.year-1))' >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@v4
+        with:
+          path: .nba-player-cache
+          key: scoring-read-only-${{ steps.season.outputs.season }}-${{ github.run_id }}
+          restore-keys: nba-player-v1-${{ steps.season.outputs.season }}-
+          fail-on-cache-miss: true
+      - name: Generate actual scoring profiles
+        run: deno run --allow-read=.nba-player-cache --allow-write=scoring-profiles.json supabase/predictive-milestones/player_forecast_cache.ts ".nba-player-cache/${{ steps.season.outputs.season }}.json" scoring-profiles.json
+      - name: Verify real profile coverage
+        run: |
+          python3 - <<'PY'
+          import json
+          r=json.load(open("scoring-profiles.json"))
+          assert r["games"]>0 and r["appearances"]>0
+          assert len(r["snapshots"][-1]["players"])>=100
+          for s in r["snapshots"]:
+              assert s["through"]<s["as_of"]
+          print("Validated",len(r["snapshots"]),"historical snapshots")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: player-scoring-profiles
+          path: scoring-profiles.json
+          retention-days: 30
