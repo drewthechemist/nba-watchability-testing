@@ -1,0 +1,9 @@
+import {replayCategory} from "./player_forecast_category_replay.ts";
+const date="2026-12-19";
+const archive=Array.from({length:5},(_,i)=>({game_id:1,game_date:date,observed_at:100+i*60,box:{game_id:1,observed_at:100+i*60,period:2,players:[{player_id:3,team_id:8,pts:10,ast:3+i,reb:4+i,minutes_played:12+i}]}}));
+const snapshots=[{as_of:date,through:"2026-12-18",players:{"3":{points_per_game:20,rebounds_per_game:6,assists_per_game:5,minutes_per_game:32,games:20}}}];
+const finals=[{game_id:1,game_date:date,player_id:3,points:20,rebounds:12,assists:10,certified_final:true as const}];
+Deno.test("category forecasts deduplicate and resolve independently",()=>{const r=replayCategory(archive,snapshots,[{...finals[0],rebounds:9}],"rebounds"),a=replayCategory(archive,snapshots,finals,"assists");if(r.forecasts!==1||r.misses!==1||a.forecasts!==1||a.hits!==1||a.recall!==1)throw Error(JSON.stringify({r,a}));});
+Deno.test("missing or inconsistent category finals stay unresolved",()=>{for(const f of [[],[{...finals[0],assists:1}]]){const r=replayCategory(archive,snapshots,f,"assists");if(r.forecasts!==1||r.resolved!==0||r.precision!==null)throw Error(JSON.stringify(r));}});
+Deno.test("eligible exceptional final without prediction is missed",()=>{const a=archive.map(x=>({...x,box:{...x.box,players:x.box.players.map(p=>({...p,ast:1}))}}));const r=replayCategory(a,snapshots,finals,"assists");if(r.forecasts!==0||r.eligible_events!==1||r.recall!==0)throw Error(JSON.stringify(r));});
+Deno.test("first observed target crossing provides positive wall lead",()=>{const a=[...archive,{...archive[4],observed_at:400,box:{...archive[4].box,observed_at:400,players:[{...archive[4].box.players[0],ast:9,minutes_played:17}]}}];const r=replayCategory(a,snapshots,finals,"assists");if(r.lead_samples!==1||!(r.mean_observed_wall_lead_seconds!>0))throw Error(JSON.stringify(r));});
