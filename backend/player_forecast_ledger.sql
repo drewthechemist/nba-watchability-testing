@@ -13,7 +13,7 @@ grant select,insert on hoop_private.player_forecast_game_ledger to service_role;
 create or replace view hoop_private.player_forecast_cumulative_leaderboard with(security_invoker=true) as
 select l.version,m->>'strategy' strategy,count(*) games,count(*) filter(where (m->>'resolved')::int>0) resolved_games,
 sum((m->>'forecasts')::int) forecasts,sum((m->>'resolved')::int) resolved,sum((m->>'hits')::int) hits,sum((m->>'misses')::int) misses,
-sum((m->>'hits')::numeric)/nullif(sum((m->>'resolved')::numeric),0) precision,
+sum((m->>'hits')::numeric)/nullif(sum((m->>'resolved')::numeric),0) as "precision",
 sum((m->>'eligible')::int) eligible,sum((m->>'detected')::int) detected,
 sum((m->>'detected')::numeric)/nullif(sum((m->>'eligible')::numeric),0) recall,
 sum((m->>'absolute_error_sum')::numeric)/nullif(sum((m->>'resolved')::numeric),0) mean_absolute_error,
