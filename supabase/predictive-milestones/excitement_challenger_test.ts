@@ -1,0 +1,7 @@
+import {challengerTrajectory,challengerModels} from "./excitement_challenger.ts";
+import type {ExcitementSample} from "./excitement_trajectory.ts";
+const rows:ExcitementSample[]=[60,64,69,75].map((rating,i)=>({game_id:1,at:100+i*30,elapsed:1000+i*30,rating,home:50+i*2,away:45+i*2,period:2,paused:false}));
+Deno.test("both challengers forecast sustained growth with same target and horizon",()=>{for(const model of challengerModels){const r=challengerTrajectory(rows,190,model);if(!r||r.projected_rating<80||r.horizon_seconds!==180||r.model!==model||r.calibrated!==false)throw Error(JSON.stringify(r));}});
+Deno.test("reject stale, paused, disconnected and already exciting samples",()=>{for(const model of challengerModels){for(const [h,now] of [[rows,221],[[...rows.slice(0,3),{...rows[3],paused:true}],190],[[...rows.slice(0,3),{...rows[3],at:230}],230],[[...rows.slice(0,3),{...rows[3],rating:81}],190]] as [ExcitementSample[],number][]){if(challengerTrajectory(h,now,model))throw Error("bad eligibility");}}});
+Deno.test("sustained growth rejects volatile histories",()=>{const h=rows.map((s,i)=>({...s,rating:[60,79,61,75][i]}));if(challengerTrajectory(h,190,"trajectory-sustained-v1"))throw Error("volatility");});
+Deno.test("recent momentum rejects fading acceleration",()=>{const h=rows.map((s,i)=>({...s,rating:[60,74,75,75][i]}));if(challengerTrajectory(h,190,"trajectory-recent-momentum-v1"))throw Error("fading");});

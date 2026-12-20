@@ -1,0 +1,5 @@
+import {buildLeaderboard,wilson} from "./excitement_leaderboard.ts";
+import type {ExcitementSample} from "./excitement_trajectory.ts";
+Deno.test("empty archive never implies zero precision or eligibility",()=>{const r=buildLeaderboard([]);if(r.models.length!==4||r.models.some(m=>m.precision!==null||m.precision_interval_descriptive!==null||m.promotion!=="blocked"))throw Error(JSON.stringify(r));});
+Deno.test("Wilson bounds are valid and descriptive",()=>{const a=wilson(0,10),b=wilson(10,10),c=wilson(5,10);if(!a||!b||!c||a.lower>1e-10||b.upper<1-1e-10||c.lower>=0.5||c.upper<=0.5||wilson(2,1)!==null)throw Error("interval");});
+Deno.test("resolved episodes count unique games, not repeated alerts",()=>{const rows:ExcitementSample[]=[60,64,69,75,82].map((rating,i)=>({game_id:1,at:100+i*30,elapsed:1000+i*30,rating,home:50+i*2,away:45+i*2,period:2,paused:false}));const r=buildLeaderboard(rows);if(r.models.some(m=>m.resolved!==1||m.resolved_games!==1||m.sample_gate!=="insufficient"||m.promotion!=="blocked"||m.periodBreakdown[0]?.period!==2))throw Error(JSON.stringify(r));});

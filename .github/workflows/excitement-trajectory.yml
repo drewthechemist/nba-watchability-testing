@@ -1,0 +1,108 @@
+name: Predictive excitement research
+on:
+  pull_request:
+    paths:
+      - 'supabase/predictive-milestones/excitement_*'
+      - "supabase/predictive-milestones/player_forecast_*"
+      - '.github/workflows/excitement-trajectory.yml'
+  workflow_run:
+    workflows: [Player benchmark research]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: predictive-excitement-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - run: deno test supabase/predictive-milestones/excitement_*_test.ts supabase/predictive-milestones/player_forecast_*_test.ts
+      - run: deno check supabase/predictive-milestones/excitement_compare_cli.ts
+      - name: Compare executable smoke test
+        run: |
+          printf '%s' '[]' > /tmp/excitement-empty.json
+          deno run --allow-read=/tmp/excitement-empty.json supabase/predictive-milestones/excitement_compare_cli.ts /tmp/excitement-empty.json > /tmp/excitement-report.json
+          python -c 'import json; r=json.load(open("/tmp/excitement-report.json")); assert r["version"]=="trajectory-comparison-v1" and r["observations"]==0 and len(r["models"])==4 and all(m["precision"] is None for m in r["models"])'
+  real-scoring-cache:
+    if: github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Determine season
+        id: season
+        run: |
+          python3 -c 'from datetime import datetime; from zoneinfo import ZoneInfo; d=datetime.now(ZoneInfo("America/New_York")); print("season="+str(d.year if d.month>=10 else d.year-1))' >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@v4
+        with:
+          path: .nba-player-cache
+          key: scoring-read-only-${{ steps.season.outputs.season }}-${{ github.run_id }}
+          restore-keys: nba-player-v1-${{ steps.season.outputs.season }}-
+          fail-on-cache-miss: true
+      - name: Generate actual scoring profiles
+        run: deno run --allow-read=.nba-player-cache --allow-write=scoring-profiles.json supabase/predictive-milestones/player_forecast_cache.ts ".nba-player-cache/${{ steps.season.outputs.season }}.json" scoring-profiles.json
+      - name: Verify real profile coverage
+        run: |
+          python3 - <<'PY'
+          import json
+          r=json.load(open("scoring-profiles.json"))
+          assert r["games"]>0 and r["appearances"]>0
+          assert len(r["snapshots"][-1]["players"])>=100
+          for s in r["snapshots"]:
+              assert s["through"]<s["as_of"]
+          print("Validated",len(r["snapshots"]),"historical snapshots")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: player-scoring-profiles
+          path: scoring-profiles.json
+          retention-days: 30
+      - name: Retrieve certified player archives and execute backtest
+        if: (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_run' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.conclusion == 'success') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
+        env:
+          HOOP_ANON_JWT: ${{ secrets.HOOP_ANON_JWT }}
+          HOOP_PUBLISH_SECRET: ${{ secrets.HOOP_PUBLISH_SECRET }}
+        run: |
+          python3 - <<'PY'
+          import json,os,urllib.request
+          from datetime import date
+          key=os.environ["HOOP_ANON_JWT"]
+          archive=[]; certified=[]
+          cache=json.load(open(".nba-player-cache/${{ steps.season.outputs.season }}.json"))
+          headers={"Authorization":"Bearer "+key,"apikey":key,"x-publish-secret":os.environ["HOOP_PUBLISH_SECRET"],"Content-Type":"application/json"}
+          url="https://icgtfxtfuhgcnwvldghv.supabase.co/functions/v1/player-backtest-archive"
+          req=urllib.request.Request(url,data=json.dumps({"mode":"manifest","date":cache["through"]}).encode(),headers=headers)
+          with urllib.request.urlopen(req,timeout=45) as response: manifest=json.load(response)
+          assert 0<len(manifest)<=100
+          for item in manifest:
+              game=item["game_id"]
+              req=urllib.request.Request("https://icgtfxtfuhgcnwvldghv.supabase.co/functions/v1/player-backtest-archive",data=json.dumps({"date":item["slate_date"],"game_id":game}).encode(),headers={"Authorization":"Bearer "+key,"apikey":key,"x-publish-secret":os.environ["HOOP_PUBLISH_SECRET"],"Content-Type":"application/json"})
+              with urllib.request.urlopen(req,timeout=45) as response: data=json.load(response)
+              assert data["version"]=="player-backtest-input-v1" and data["certified_game_ids"]==[game]
+              assert data["archive"] and all(r["game_id"]==game for r in data["archive"])
+              archive.extend(data["archive"]);certified.append(game)
+          assert len(archive)==sum(item["record_count"] for item in manifest)
+          json.dump({"version":"player-backtest-input-v1","archive":archive,"certified_game_ids":certified},open("backtest-input.json","w"))
+          print("Authenticated archive retrieval:",len(archive),"observations")
+          PY
+          deno run --allow-read=.nba-player-cache,backtest-input.json --allow-write=player-backtest-report.json supabase/predictive-milestones/player_forecast_backtest_cli.ts ".nba-player-cache/${{ steps.season.outputs.season }}.json" backtest-input.json player-backtest-report.json
+      - uses: actions/upload-artifact@v4
+        if: (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_run' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.conclusion == 'success') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
+        with:
+          name: player-backtest-report
+          path: player-backtest-report.json
+          retention-days: 30
+          if-no-files-found: error
