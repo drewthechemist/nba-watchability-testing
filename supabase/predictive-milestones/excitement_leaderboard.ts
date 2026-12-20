@@ -1,3 +1,4 @@
+import {evaluateOpportunities} from "./excitement_opportunities.ts";
 import {compareTrajectories} from "./excitement_compare.ts";
 import type {ExcitementSample} from "./excitement_trajectory.ts";
 export function wilson(hits:number,n:number){
@@ -8,7 +9,8 @@ export function wilson(hits:number,n:number){
 export function buildLeaderboard(rows:ExcitementSample[]){
  const report=compareTrajectories(rows);
  const champion=report.models[0];
- return {version:"trajectory-leaderboard-v1",visibility:"private",observations:report.observations,games:report.games,invalid:report.invalid,
+ const opportunities=evaluateOpportunities(rows);
+ return {version:"trajectory-leaderboard-v1",visibility:"private",observations:report.observations,games:report.games,invalid:report.invalid,opportunity_metrics:{observed_crossings:opportunities.observed_crossings,eligible_crossings:opportunities.eligible_crossings,excluded_crossings:opportunities.excluded_crossings},
  models:report.models.map(m=>{
  const es=report.episodes.filter(e=>e.forecast.model===m.model);
  const resolved=es.filter(e=>e.status==="hit"||e.status==="miss");
@@ -17,6 +19,6 @@ export function buildLeaderboard(rows:ExcitementSample[]){
  const periodBreakdown=[1,2,3,4,5,6,7,8].map(period=>{
  const p=es.filter(e=>e.period===period);return {period,episodes:p.length,hits:p.filter(e=>e.status==="hit").length,misses:p.filter(e=>e.status==="miss").length,censored:p.filter(e=>e.status==="censored").length,pending:p.filter(e=>e.status==="pending").length};
  }).filter(p=>p.episodes);
- return {...m,resolved:n,resolved_games:resolvedGames,precision_interval_descriptive:interval,periodBreakdown,role:m.model===champion.model?"champion":"challenger",sample_gate:n>=200&&resolvedGames>=50?"met":"insufficient",promotion:"blocked",promotion_blockers:["independent_holdout_not_certified","game_clustered_uncertainty_not_evaluated","missed_opportunities_not_evaluated",...(n<200||resolvedGames<50?["insufficient_resolved_sample"]:[])]};
+ return {...m,opportunity_metrics:opportunities.models.find(o=>o.model===m.model),resolved:n,resolved_games:resolvedGames,precision_interval_descriptive:interval,periodBreakdown,role:m.model===champion.model?"champion":"challenger",sample_gate:n>=200&&resolvedGames>=50?"met":"insufficient",promotion:"blocked",promotion_blockers:["independent_holdout_not_certified","game_clustered_uncertainty_not_evaluated","missed_opportunity_holdout_not_certified",...(n<200||resolvedGames<50?["insufficient_resolved_sample"]:[])]};
  }),notes:["Wilson intervals are descriptive only; episodes within games are correlated.","No automatic promotion or public rating change."]};
 }
