@@ -28,8 +28,8 @@ export function replayUrgency(gameRows:ExcitementSample[],boxes:Box[],profiles:P
  const embedded=mode==="embedded_preferred"?embeddedBoxClock(b.box,b.game_id,b.observed_at):null;
  const clock=embedded??g[i],rows=bf.get(key(b.game_id,b.observed_at))===1?adaptPlayerBox(b.box,b.game_id,b.observed_at):[];
  if(!rows.length){invalid++;censor(prefix);for(const k of histories.keys())if(k.startsWith(prefix))histories.delete(k);continue;}
- if(!clock||clock.paused||clock.at>b.observed_at||b.observed_at-clock.at>15){unmatched++;if(embedded)embedded_matches++;else fallback_matches++;continue;}
- matched++;
+ if(!clock||clock.paused||clock.at>b.observed_at||b.observed_at-clock.at>15){unmatched++;continue;}
+ matched++;if(embedded)embedded_matches++;else fallback_matches++;
  for(const p of rows){
  if(p.period!==clock.period)continue;
  const k=prefix+p.player_id+":",x={player:p,game:clock},prev=latest.get(k);
