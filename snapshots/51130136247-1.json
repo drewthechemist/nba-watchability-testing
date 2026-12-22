@@ -1,0 +1,424 @@
+{
+  "benchmark": "team-blend-40-25-10-current-season",
+  "captured_at": "2026-12-22T13:10:44.466298-05:00",
+  "challenger_model": "v0.5-availability",
+  "commit": "5c9048911ffcbbf9ba7fe4bc4833bcfaa8b0e9ea",
+  "complete_remaining_slate": true,
+  "date": "2026-12-22",
+  "expected_remaining_games": 3,
+  "model": "v0.4-star-v2",
+  "official_candidate_model": "v0.6-official-availability-experimental",
+  "predictions": [
+    {
+      "away_availability_adjustment": -19.16,
+      "benchmark_score": 75.5379,
+      "challenger_competitiveness": 87.04,
+      "challenger_score": 70.6,
+      "components": {
+        "close_tendency": 53.8,
+        "competitive": 91.9,
+        "form": 60.4,
+        "market_competitiveness": 83.8,
+        "pace_proxy": 51.1,
+        "quality": 55.4,
+        "star_availability": 64.0
+      },
+      "coverage_weight": 100,
+      "elo_v2b": {
+        "away_elo": 1554.392570073013,
+        "home_elo": 1465.856927294834,
+        "home_probability": 0.4518876547881542,
+        "matchup_balance": 90.37753095763084,
+        "model": "elo-v2b",
+        "score": 71.0,
+        "team_quality": 52.53118717098084
+      },
+      "elo_v2d": {
+        "away_adjustment": -5.021875,
+        "away_elo": 1549.3706950730132,
+        "away_evidence": [
+          {
+            "delta": -5.021875,
+            "expected": 0.5,
+            "impact": 10.04375,
+            "observed": 1.0,
+            "player_id": 3547293,
+            "status": "questionable"
+          }
+        ],
+        "home_adjustment": 0,
+        "home_elo": 1465.856927294834,
+        "home_evidence": [],
+        "home_probability": 0.45905726965896304,
+        "matchup_balance": 91.81145393179261,
+        "model": "elo-v2d-experimental",
+        "published_at": "2026-12-22T13:00:00-05:00",
+        "score": 71.3,
+        "team_quality": 52.53118717098084
+      },
+      "game_id": 21718334,
+      "home_availability_adjustment": -2.15,
+      "injury_notes": [
+        {
+          "game_specific": false,
+          "name": "Kyrie Irving",
+          "observed_at": "2026-12-22T13:10:44.281891-05:00",
+          "source": "BALLDONTLIE injury feed",
+          "status": "out",
+          "team": "DAL"
+        },
+        {
+          "game_specific": false,
+          "name": "Stephen Curry",
+          "observed_at": "2026-12-22T13:10:44.281891-05:00",
+          "source": "BALLDONTLIE injury feed",
+          "status": "questionable",
+          "team": "GSW"
+        }
+      ],
+      "injury_observed_at": "2026-12-22T13:10:44.281891-05:00",
+      "market_vendors": 10,
+      "matchup": "DAL @ GSW",
+      "official_candidate": null,
+      "score": 71.8,
+      "star_attribution": {
+        "combined_rating_loss": 5.95,
+        "component_score": 64.0,
+        "players": [
+          {
+            "availability_factor": 1,
+            "marginal_rating_loss": 0.0,
+            "name": "Cooper Flagg",
+            "player_id": 1057262088,
+            "production": 41.9269,
+            "status": "not_listed",
+            "team": "DAL",
+            "weighted_production": 52.9972
+          },
+          {
+            "availability_factor": 1,
+            "marginal_rating_loss": 0.0,
+            "name": "Yaxel Lendeborg",
+            "player_id": 1091351802,
+            "production": 28.25,
+            "status": "not_listed",
+            "team": "GSW",
+            "weighted_production": 27.0861
+          },
+          {
+            "availability_factor": 0.5,
+            "marginal_rating_loss": 2.58,
+            "name": "Stephen Curry",
+            "player_id": 115,
+            "production": 35.7875,
+            "status": "questionable",
+            "team": "GSW",
+            "weighted_production": 20.2455
+          },
+          {
+            "availability_factor": 0,
+            "marginal_rating_loss": 3.55,
+            "name": "Kyrie Irving",
+            "player_id": 228,
+            "production": 28.72,
+            "status": "out",
+            "team": "DAL",
+            "weighted_production": 0.0
+          }
+        ]
+      },
+      "tipoff": "2026-12-23T03:30:00+00:00"
+    },
+    {
+      "away_availability_adjustment": -17.12,
+      "benchmark_score": 67.0157,
+      "challenger_competitiveness": 88.42,
+      "challenger_score": 69.6,
+      "components": {
+        "close_tendency": 61.1,
+        "competitive": 93.3,
+        "form": 32.0,
+        "market_competitiveness": 93.8,
+        "pace_proxy": 48.6,
+        "quality": 39.0,
+        "star_availability": 64.0
+      },
+      "coverage_weight": 100,
+      "elo_v2b": {
+        "away_elo": 1456.9860650317503,
+        "home_elo": 1328.0197565768283,
+        "home_probability": 0.39513345027786506,
+        "matchup_balance": 79.02669005557301,
+        "model": "elo-v2b",
+        "score": 64.9,
+        "team_quality": 23.12572770107232
+      },
+      "elo_v2d": {
+        "away_adjustment": -34.725358898931965,
+        "away_elo": 1422.2607061328183,
+        "away_evidence": [
+          {
+            "delta": -29.062480382519297,
+            "expected": 0,
+            "impact": 46.154999999999994,
+            "observed": 0.6296713331712556,
+            "player_id": 17896055,
+            "status": "out"
+          },
+          {
+            "delta": -5.662878516412668,
+            "expected": 0.5,
+            "impact": 13.788,
+            "observed": 0.9107106553824099,
+            "player_id": 373,
+            "status": "questionable"
+          }
+        ],
+        "home_adjustment": 0,
+        "home_elo": 1328.0197565768283,
+        "home_evidence": [],
+        "home_probability": 0.44376664395971105,
+        "matchup_balance": 88.75332879194221,
+        "model": "elo-v2d-experimental",
+        "published_at": "2026-12-22T13:00:00-05:00",
+        "score": 67.4,
+        "team_quality": 23.12572770107232
+      },
+      "game_id": 21718332,
+      "home_availability_adjustment": 0.0,
+      "injury_notes": [
+        {
+          "game_specific": false,
+          "name": "Scottie Barnes",
+          "observed_at": "2026-12-22T13:10:44.281891-05:00",
+          "source": "BALLDONTLIE injury feed",
+          "status": "out",
+          "team": "TOR"
+        }
+      ],
+      "injury_observed_at": "2026-12-22T13:10:44.281891-05:00",
+      "market_vendors": 10,
+      "matchup": "TOR @ WAS",
+      "official_candidate": {
+        "components": {
+          "close_tendency": 61.12,
+          "competitive": 88.42,
+          "form": 32.0,
+          "market_competitiveness": 93.75,
+          "pace_proxy": 48.63,
+          "quality": 38.95,
+          "star_availability": 64.02
+        },
+        "matched_top_players": 1,
+        "notes": [
+          {
+            "category": "injury_or_illness",
+            "game_specific": true,
+            "name": "Scottie Barnes",
+            "published_at": "2026-12-22T13:00:00-05:00",
+            "source_url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-22_01_00PM.pdf",
+            "status": "out",
+            "team": "Toronto Raptors"
+          }
+        ],
+        "published_at": "2026-12-22T13:00:00-05:00",
+        "score": 69.6
+      },
+      "score": 70.9,
+      "star_attribution": {
+        "combined_rating_loss": 6.13,
+        "component_score": 64.0,
+        "players": [
+          {
+            "availability_factor": 1,
+            "marginal_rating_loss": 0.0,
+            "name": "Anthony Davis",
+            "player_id": 117,
+            "production": 37.836,
+            "status": "not_listed",
+            "team": "WAS",
+            "weighted_production": 44.5096
+          },
+          {
+            "availability_factor": 1,
+            "marginal_rating_loss": 0.0,
+            "name": "Trae Young",
+            "player_id": 490,
+            "production": 29.131,
+            "status": "not_listed",
+            "team": "WAS",
+            "weighted_production": 28.5378
+          },
+          {
+            "availability_factor": 1,
+            "marginal_rating_loss": 0.0,
+            "name": "RJ Barrett",
+            "player_id": 666423,
+            "production": 28.3789,
+            "status": "not_listed",
+            "team": "TOR",
+            "weighted_production": 27.2966
+          },
+          {
+            "availability_factor": 0,
+            "marginal_rating_loss": 6.13,
+            "name": "Scottie Barnes",
+            "player_id": 17896055,
+            "production": 40.77,
+            "status": "out",
+            "team": "TOR",
+            "weighted_production": 0.0
+          }
+        ]
+      },
+      "tipoff": "2026-12-23T00:00:00+00:00"
+    },
+    {
+      "away_availability_adjustment": 0.0,
+      "benchmark_score": 71.0238,
+      "challenger_competitiveness": 91.24,
+      "challenger_score": 67.3,
+      "components": {
+        "close_tendency": 37.9,
+        "competitive": 87.4,
+        "form": 52.0,
+        "market_competitiveness": 92.5,
+        "pace_proxy": 47.2,
+        "quality": 52.4,
+        "star_availability": 47.0
+      },
+      "coverage_weight": 100,
+      "elo_v2b": {
+        "away_elo": 1555.1517575828711,
+        "home_elo": 1530.3790460710081,
+        "home_probability": 0.5433911414327848,
+        "matchup_balance": 91.32177171344304,
+        "model": "elo-v2b",
+        "score": 68.6,
+        "team_quality": 60.69135045673488
+      },
+      "elo_v2d": {
+        "away_adjustment": 0,
+        "away_elo": 1555.1517575828711,
+        "away_evidence": [],
+        "home_adjustment": -18.781494836533167,
+        "home_elo": 1511.597551234475,
+        "home_evidence": [
+          {
+            "delta": -18.781494836533167,
+            "expected": 0,
+            "impact": 22.104,
+            "observed": 0.8496876057063503,
+            "player_id": 1028037477,
+            "status": "out"
+          }
+        ],
+        "home_probability": 0.5164658648698716,
+        "matchup_balance": 96.70682702602569,
+        "model": "elo-v2d-experimental",
+        "published_at": "2026-12-22T13:00:00-05:00",
+        "score": 69.9,
+        "team_quality": 60.69135045673488
+      },
+      "game_id": 21718333,
+      "home_availability_adjustment": -13.36,
+      "injury_notes": [
+        {
+          "game_specific": false,
+          "name": "Cade Cunningham",
+          "observed_at": "2026-12-22T13:10:44.281891-05:00",
+          "source": "BALLDONTLIE injury feed",
+          "status": "out",
+          "team": "DET"
+        },
+        {
+          "game_specific": false,
+          "name": "Ajay Mitchell",
+          "observed_at": "2026-12-22T13:10:44.281891-05:00",
+          "source": "BALLDONTLIE injury feed",
+          "status": "out",
+          "team": "OKC"
+        }
+      ],
+      "injury_observed_at": "2026-12-22T13:10:44.281891-05:00",
+      "market_vendors": 10,
+      "matchup": "DET @ OKC",
+      "official_candidate": {
+        "components": {
+          "close_tendency": 37.88,
+          "competitive": 91.24,
+          "form": 52.0,
+          "market_competitiveness": 92.5,
+          "pace_proxy": 47.2,
+          "quality": 52.37,
+          "star_availability": 46.96
+        },
+        "matched_top_players": 1,
+        "notes": [
+          {
+            "category": "injury_or_illness",
+            "game_specific": true,
+            "name": "Ajay Mitchell",
+            "published_at": "2026-12-22T13:00:00-05:00",
+            "source_url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-22_01_00PM.pdf",
+            "status": "out",
+            "team": "Oklahoma City Thunder"
+          }
+        ],
+        "published_at": "2026-12-22T13:00:00-05:00",
+        "score": 67.3
+      },
+      "score": 66.4,
+      "star_attribution": {
+        "combined_rating_loss": 8.42,
+        "component_score": 47.0,
+        "players": [
+          {
+            "availability_factor": 1,
+            "marginal_rating_loss": 0.0,
+            "name": "Shai Gilgeous-Alexander",
+            "player_id": 175,
+            "production": 40.6593,
+            "status": "not_listed",
+            "team": "OKC",
+            "weighted_production": 50.3021
+          },
+          {
+            "availability_factor": 1,
+            "marginal_rating_loss": 0.0,
+            "name": "Ausar Thompson",
+            "player_id": 56677826,
+            "production": 25.8556,
+            "status": "not_listed",
+            "team": "DET",
+            "weighted_production": 23.3
+          },
+          {
+            "availability_factor": 0,
+            "marginal_rating_loss": 5.67,
+            "name": "Cade Cunningham",
+            "player_id": 17896075,
+            "production": 37.78,
+            "status": "out",
+            "team": "DET",
+            "weighted_production": 0.0
+          },
+          {
+            "availability_factor": 0,
+            "marginal_rating_loss": 2.76,
+            "name": "Ajay Mitchell",
+            "player_id": 1028037477,
+            "production": 24.736,
+            "status": "out",
+            "team": "OKC",
+            "weighted_production": 0.0
+          }
+        ]
+      },
+      "tipoff": "2026-12-23T01:00:00+00:00"
+    }
+  ],
+  "run_attempt": "1",
+  "run_id": "51130136247",
+  "schema": 1
+}
