@@ -1,5 +1,5 @@
 {
-  "captured_at": "2026-12-23T05:11:07.280006-05:00",
+  "captured_at": "2026-12-23T13:11:14.082213-05:00",
   "complete_remaining_slate": true,
   "date": "2026-12-23",
   "model": "v0.4-star-v2",
@@ -9,7 +9,7 @@
         "close_tendency": 42.6,
         "competitive": 94.2,
         "form": 53.8,
-        "market_competitiveness": 67.5,
+        "market_competitiveness": 72.5,
         "pace_proxy": 45.4,
         "quality": 65.2,
         "star_availability": 68.6
@@ -20,15 +20,15 @@
         {
           "game_specific": false,
           "name": "Joel Embiid",
-          "observed_at": "2026-12-23T05:11:07.026330-05:00",
+          "observed_at": "2026-12-23T13:11:13.840952-05:00",
           "source": "BALLDONTLIE injury feed",
           "status": "out",
           "team": "PHI"
         }
       ],
-      "injury_observed_at": "2026-12-23T05:11:07.026330-05:00",
+      "injury_observed_at": "2026-12-23T13:11:13.840952-05:00",
       "matchup": "HOU @ PHI",
-      "score": 69.8,
+      "score": 70.8,
       "star_attribution": {
         "combined_rating_loss": 4.25,
         "component_score": 68.6,
@@ -82,7 +82,7 @@
         "close_tendency": 40.3,
         "competitive": 57.9,
         "form": 57.8,
-        "market_competitiveness": 77.5,
+        "market_competitiveness": 82.5,
         "pace_proxy": 53.3,
         "quality": 68.0,
         "star_availability": 99.7
@@ -90,9 +90,9 @@
       "coverage_weight": 100,
       "game_id": 21718347,
       "injury_notes": [],
-      "injury_observed_at": "2026-12-23T05:11:07.026330-05:00",
+      "injury_observed_at": "2026-12-23T13:11:13.840952-05:00",
       "matchup": "DEN @ LAL",
-      "score": 69.7,
+      "score": 70.7,
       "star_attribution": {
         "combined_rating_loss": 0.0,
         "component_score": 99.7,
@@ -143,143 +143,6 @@
     },
     {
       "components": {
-        "close_tendency": 58.6,
-        "competitive": 89.6,
-        "form": 28.2,
-        "market_competitiveness": 62.5,
-        "pace_proxy": 51.3,
-        "quality": 39.6,
-        "star_availability": 88.6
-      },
-      "coverage_weight": 100,
-      "game_id": 21718337,
-      "injury_notes": [],
-      "injury_observed_at": "2026-12-23T05:11:07.026330-05:00",
-      "matchup": "CLE @ WAS",
-      "score": 68.4,
-      "star_attribution": {
-        "combined_rating_loss": 0.0,
-        "component_score": 88.6,
-        "players": [
-          {
-            "availability_factor": 1,
-            "marginal_rating_loss": 0.0,
-            "name": "Anthony Davis",
-            "player_id": 117,
-            "production": 37.5692,
-            "status": "not_listed",
-            "team": "WAS",
-            "weighted_production": 43.9774
-          },
-          {
-            "availability_factor": 1,
-            "marginal_rating_loss": 0.0,
-            "name": "Donovan Mitchell",
-            "player_id": 322,
-            "production": 34.4379,
-            "status": "not_listed",
-            "team": "CLE",
-            "weighted_production": 37.9296
-          },
-          {
-            "availability_factor": 1,
-            "marginal_rating_loss": 0.0,
-            "name": "James Harden",
-            "player_id": 192,
-            "production": 29.1214,
-            "status": "not_listed",
-            "team": "CLE",
-            "weighted_production": 28.5218
-          },
-          {
-            "availability_factor": 1,
-            "marginal_rating_loss": 0.0,
-            "name": "Trae Young",
-            "player_id": 490,
-            "production": 29.0433,
-            "status": "not_listed",
-            "team": "WAS",
-            "weighted_production": 28.3919
-          }
-        ]
-      },
-      "tipoff": "2026-12-24T00:00:00+00:00"
-    },
-    {
-      "components": {
-        "close_tendency": 44.8,
-        "competitive": 85.0,
-        "form": 45.0,
-        "market_competitiveness": 92.5,
-        "pace_proxy": 56.8,
-        "quality": 34.8,
-        "star_availability": 68.6
-      },
-      "coverage_weight": 100,
-      "game_id": 21718345,
-      "injury_notes": [
-        {
-          "game_specific": false,
-          "name": "Ajay Mitchell",
-          "observed_at": "2026-12-23T05:11:07.026330-05:00",
-          "source": "BALLDONTLIE injury feed",
-          "status": "out",
-          "team": "OKC"
-        }
-      ],
-      "injury_observed_at": "2026-12-23T05:11:07.026330-05:00",
-      "matchup": "OKC @ NOP",
-      "score": 68.3,
-      "star_attribution": {
-        "combined_rating_loss": 2.76,
-        "component_score": 68.6,
-        "players": [
-          {
-            "availability_factor": 1,
-            "marginal_rating_loss": 0.0,
-            "name": "Shai Gilgeous-Alexander",
-            "player_id": 175,
-            "production": 40.6964,
-            "status": "not_listed",
-            "team": "OKC",
-            "weighted_production": 50.3803
-          },
-          {
-            "availability_factor": 1,
-            "marginal_rating_loss": 0.0,
-            "name": "Zion Williamson",
-            "player_id": 666969,
-            "production": 31.2536,
-            "status": "not_listed",
-            "team": "NOP",
-            "weighted_production": 32.1621
-          },
-          {
-            "availability_factor": 1,
-            "marginal_rating_loss": 0.0,
-            "name": "Michael Porter Jr.",
-            "player_id": 375,
-            "production": 26.9464,
-            "status": "not_listed",
-            "team": "NOP",
-            "weighted_production": 24.9958
-          },
-          {
-            "availability_factor": 0,
-            "marginal_rating_loss": 2.76,
-            "name": "Ajay Mitchell",
-            "player_id": 1028037477,
-            "production": 24.736,
-            "status": "out",
-            "team": "OKC",
-            "weighted_production": 0.0
-          }
-        ]
-      },
-      "tipoff": "2026-12-24T01:00:00+00:00"
-    },
-    {
-      "components": {
         "close_tendency": 53.7,
         "competitive": 74.8,
         "form": 71.2,
@@ -291,7 +154,7 @@
       "coverage_weight": 100,
       "game_id": 21718339,
       "injury_notes": [],
-      "injury_observed_at": "2026-12-23T05:11:07.026330-05:00",
+      "injury_observed_at": "2026-12-23T13:11:13.840952-05:00",
       "matchup": "SAS @ BKN",
       "score": 66.5,
       "star_attribution": {
@@ -347,7 +210,7 @@
         "close_tendency": 51.5,
         "competitive": 74.5,
         "form": 70.2,
-        "market_competitiveness": 85.0,
+        "market_competitiveness": 87.5,
         "pace_proxy": 50.2,
         "quality": 49.8,
         "star_availability": 49.6
@@ -358,7 +221,7 @@
         {
           "game_specific": false,
           "name": "Tyrese Haliburton",
-          "observed_at": "2026-12-23T05:11:07.026330-05:00",
+          "observed_at": "2026-12-23T13:11:13.840952-05:00",
           "source": "BALLDONTLIE injury feed",
           "status": "out",
           "team": "IND"
@@ -366,15 +229,15 @@
         {
           "game_specific": false,
           "name": "Miles Bridges",
-          "observed_at": "2026-12-23T05:11:07.026330-05:00",
+          "observed_at": "2026-12-23T13:11:13.840952-05:00",
           "source": "BALLDONTLIE injury feed",
           "status": "questionable",
           "team": "PHX"
         }
       ],
-      "injury_observed_at": "2026-12-23T05:11:07.026330-05:00",
+      "injury_observed_at": "2026-12-23T13:11:13.840952-05:00",
       "matchup": "IND @ PHX",
-      "score": 64.2,
+      "score": 64.7,
       "star_attribution": {
         "combined_rating_loss": 5.61,
         "component_score": 49.6,
@@ -425,10 +288,228 @@
     },
     {
       "components": {
+        "close_tendency": 58.6,
+        "competitive": 89.6,
+        "form": 28.2,
+        "market_competitiveness": 57.5,
+        "pace_proxy": 51.3,
+        "quality": 39.6,
+        "star_availability": 74.5
+      },
+      "coverage_weight": 100,
+      "game_id": 21718337,
+      "injury_notes": [
+        {
+          "game_specific": false,
+          "name": "Anthony Davis",
+          "observed_at": "2026-12-23T13:11:13.840952-05:00",
+          "source": "BALLDONTLIE injury feed",
+          "status": "questionable",
+          "team": "WAS"
+        }
+      ],
+      "injury_observed_at": "2026-12-23T13:11:13.840952-05:00",
+      "matchup": "CLE @ WAS",
+      "score": 64.6,
+      "star_attribution": {
+        "combined_rating_loss": 2.81,
+        "component_score": 74.5,
+        "players": [
+          {
+            "availability_factor": 1,
+            "marginal_rating_loss": 0.0,
+            "name": "Donovan Mitchell",
+            "player_id": 322,
+            "production": 34.4379,
+            "status": "not_listed",
+            "team": "CLE",
+            "weighted_production": 37.9296
+          },
+          {
+            "availability_factor": 1,
+            "marginal_rating_loss": 0.0,
+            "name": "James Harden",
+            "player_id": 192,
+            "production": 29.1214,
+            "status": "not_listed",
+            "team": "CLE",
+            "weighted_production": 28.5218
+          },
+          {
+            "availability_factor": 1,
+            "marginal_rating_loss": 0.0,
+            "name": "Trae Young",
+            "player_id": 490,
+            "production": 29.0433,
+            "status": "not_listed",
+            "team": "WAS",
+            "weighted_production": 28.3919
+          },
+          {
+            "availability_factor": 0.5,
+            "marginal_rating_loss": 2.81,
+            "name": "Anthony Davis",
+            "player_id": 117,
+            "production": 37.5692,
+            "status": "questionable",
+            "team": "WAS",
+            "weighted_production": 21.9887
+          }
+        ]
+      },
+      "tipoff": "2026-12-24T00:00:00+00:00"
+    },
+    {
+      "components": {
+        "close_tendency": 52.2,
+        "competitive": 80.5,
+        "form": 32.6,
+        "market_competitiveness": 77.5,
+        "pace_proxy": 52.8,
+        "quality": 33.9,
+        "star_availability": 71.7
+      },
+      "coverage_weight": 100,
+      "game_id": 21718349,
+      "injury_notes": [],
+      "injury_observed_at": "2026-12-23T13:11:13.840952-05:00",
+      "matchup": "GSW @ LAC",
+      "score": 64.6,
+      "star_attribution": {
+        "combined_rating_loss": 0.0,
+        "component_score": 71.7,
+        "players": [
+          {
+            "availability_factor": 1,
+            "marginal_rating_loss": 0.0,
+            "name": "Stephen Curry",
+            "player_id": 115,
+            "production": 35.7875,
+            "status": "not_listed",
+            "team": "GSW",
+            "weighted_production": 40.491
+          },
+          {
+            "availability_factor": 1,
+            "marginal_rating_loss": 0.0,
+            "name": "Yaxel Lendeborg",
+            "player_id": 1091351802,
+            "production": 28.1724,
+            "status": "not_listed",
+            "team": "GSW",
+            "weighted_production": 26.9598
+          },
+          {
+            "availability_factor": 1,
+            "marginal_rating_loss": 0.0,
+            "name": "Darius Garland",
+            "player_id": 666581,
+            "production": 26.8704,
+            "status": "not_listed",
+            "team": "LAC",
+            "weighted_production": 24.876
+          },
+          {
+            "availability_factor": 1,
+            "marginal_rating_loss": 0.0,
+            "name": "Brandon Ingram",
+            "player_id": 227,
+            "production": 23.6833,
+            "status": "not_listed",
+            "team": "LAC",
+            "weighted_production": 20.0709
+          }
+        ]
+      },
+      "tipoff": "2026-12-24T03:30:00+00:00"
+    },
+    {
+      "components": {
+        "close_tendency": 44.8,
+        "competitive": 85.0,
+        "form": 45.0,
+        "market_competitiveness": 88.8,
+        "pace_proxy": 56.8,
+        "quality": 34.8,
+        "star_availability": 48.1
+      },
+      "coverage_weight": 100,
+      "game_id": 21718345,
+      "injury_notes": [
+        {
+          "game_specific": false,
+          "name": "Ajay Mitchell",
+          "observed_at": "2026-12-23T13:11:13.840952-05:00",
+          "source": "BALLDONTLIE injury feed",
+          "status": "out",
+          "team": "OKC"
+        },
+        {
+          "game_specific": false,
+          "name": "Zion Williamson",
+          "observed_at": "2026-12-23T13:11:13.840952-05:00",
+          "source": "BALLDONTLIE injury feed",
+          "status": "out",
+          "team": "NOP"
+        }
+      ],
+      "injury_observed_at": "2026-12-23T13:11:13.840952-05:00",
+      "matchup": "OKC @ NOP",
+      "score": 63.4,
+      "star_attribution": {
+        "combined_rating_loss": 6.86,
+        "component_score": 48.1,
+        "players": [
+          {
+            "availability_factor": 1,
+            "marginal_rating_loss": 0.0,
+            "name": "Shai Gilgeous-Alexander",
+            "player_id": 175,
+            "production": 40.6964,
+            "status": "not_listed",
+            "team": "OKC",
+            "weighted_production": 50.3803
+          },
+          {
+            "availability_factor": 1,
+            "marginal_rating_loss": 0.0,
+            "name": "Michael Porter Jr.",
+            "player_id": 375,
+            "production": 26.9464,
+            "status": "not_listed",
+            "team": "NOP",
+            "weighted_production": 24.9958
+          },
+          {
+            "availability_factor": 0,
+            "marginal_rating_loss": 4.1,
+            "name": "Zion Williamson",
+            "player_id": 666969,
+            "production": 31.2536,
+            "status": "out",
+            "team": "NOP",
+            "weighted_production": 0.0
+          },
+          {
+            "availability_factor": 0,
+            "marginal_rating_loss": 2.76,
+            "name": "Ajay Mitchell",
+            "player_id": 1028037477,
+            "production": 24.736,
+            "status": "out",
+            "team": "OKC",
+            "weighted_production": 0.0
+          }
+        ]
+      },
+      "tipoff": "2026-12-24T01:00:00+00:00"
+    },
+    {
+      "components": {
         "close_tendency": 40.4,
         "competitive": 78.6,
         "form": 52.4,
-        "market_competitiveness": 92.5,
+        "market_competitiveness": 87.5,
         "pace_proxy": 53.5,
         "quality": 59.2,
         "star_availability": 31.5
@@ -439,7 +520,7 @@
         {
           "game_specific": false,
           "name": "Cade Cunningham",
-          "observed_at": "2026-12-23T05:11:07.026330-05:00",
+          "observed_at": "2026-12-23T13:11:13.840952-05:00",
           "source": "BALLDONTLIE injury feed",
           "status": "out",
           "team": "DET"
@@ -447,15 +528,15 @@
         {
           "game_specific": false,
           "name": "Jalen Johnson",
-          "observed_at": "2026-12-23T05:11:07.026330-05:00",
+          "observed_at": "2026-12-23T13:11:13.840952-05:00",
           "source": "BALLDONTLIE injury feed",
           "status": "out",
           "team": "ATL"
         }
       ],
-      "injury_observed_at": "2026-12-23T05:11:07.026330-05:00",
+      "injury_observed_at": "2026-12-23T13:11:13.840952-05:00",
       "matchup": "DET @ ATL",
-      "score": 62.6,
+      "score": 61.6,
       "star_attribution": {
         "combined_rating_loss": 9.91,
         "component_score": 31.5,
@@ -509,7 +590,7 @@
         "close_tendency": 44.7,
         "competitive": 64.4,
         "form": 64.6,
-        "market_competitiveness": 52.5,
+        "market_competitiveness": 50.0,
         "pace_proxy": 51.5,
         "quality": 66.5,
         "star_availability": 72.1
@@ -520,15 +601,15 @@
         {
           "game_specific": false,
           "name": "Damian Lillard",
-          "observed_at": "2026-12-23T05:11:07.026330-05:00",
+          "observed_at": "2026-12-23T13:11:13.840952-05:00",
           "source": "BALLDONTLIE injury feed",
           "status": "out",
           "team": "POR"
         }
       ],
-      "injury_observed_at": "2026-12-23T05:11:07.026330-05:00",
+      "injury_observed_at": "2026-12-23T13:11:13.840952-05:00",
       "matchup": "POR @ BOS",
-      "score": 61.3,
+      "score": 60.8,
       "star_attribution": {
         "combined_rating_loss": 3.28,
         "component_score": 72.1,
@@ -585,7 +666,7 @@
         "market_competitiveness": 57.5,
         "pace_proxy": 63.5,
         "quality": 58.2,
-        "star_availability": 74.5
+        "star_availability": 72.1
       },
       "coverage_weight": 100,
       "game_id": 21718340,
@@ -593,18 +674,18 @@
         {
           "game_specific": false,
           "name": "Caleb Wilson",
-          "observed_at": "2026-12-23T05:11:07.026330-05:00",
+          "observed_at": "2026-12-23T13:11:13.840952-05:00",
           "source": "BALLDONTLIE injury feed",
-          "status": "doubtful",
+          "status": "out",
           "team": "CHI"
         }
       ],
-      "injury_observed_at": "2026-12-23T05:11:07.026330-05:00",
+      "injury_observed_at": "2026-12-23T13:11:13.840952-05:00",
       "matchup": "CHI @ MIA",
-      "score": 61.2,
+      "score": 60.7,
       "star_attribution": {
-        "combined_rating_loss": 2.7,
-        "component_score": 74.5,
+        "combined_rating_loss": 3.17,
+        "component_score": 72.1,
         "players": [
           {
             "availability_factor": 1,
@@ -637,14 +718,14 @@
             "weighted_production": 23.7814
           },
           {
-            "availability_factor": 0.15,
-            "marginal_rating_loss": 2.7,
+            "availability_factor": 0,
+            "marginal_rating_loss": 3.17,
             "name": "Caleb Wilson",
             "player_id": 1091343852,
             "production": 26.87,
-            "status": "doubtful",
+            "status": "out",
             "team": "CHI",
-            "weighted_production": 3.7313
+            "weighted_production": 0.0
           }
         ]
       },
@@ -652,164 +733,10 @@
     },
     {
       "components": {
-        "close_tendency": 52.2,
-        "competitive": 80.5,
-        "form": 32.6,
-        "market_competitiveness": 77.5,
-        "pace_proxy": 52.8,
-        "quality": 33.9,
-        "star_availability": 45.9
-      },
-      "coverage_weight": 100,
-      "game_id": 21718349,
-      "injury_notes": [
-        {
-          "game_specific": false,
-          "name": "Stephen Curry",
-          "observed_at": "2026-12-23T05:11:07.026330-05:00",
-          "source": "BALLDONTLIE injury feed",
-          "status": "out",
-          "team": "GSW"
-        }
-      ],
-      "injury_observed_at": "2026-12-23T05:11:07.026330-05:00",
-      "matchup": "GSW @ LAC",
-      "score": 59.4,
-      "star_attribution": {
-        "combined_rating_loss": 5.17,
-        "component_score": 45.9,
-        "players": [
-          {
-            "availability_factor": 1,
-            "marginal_rating_loss": 0.0,
-            "name": "Yaxel Lendeborg",
-            "player_id": 1091351802,
-            "production": 28.1483,
-            "status": "not_listed",
-            "team": "GSW",
-            "weighted_production": 26.9205
-          },
-          {
-            "availability_factor": 1,
-            "marginal_rating_loss": 0.0,
-            "name": "Darius Garland",
-            "player_id": 666581,
-            "production": 26.8704,
-            "status": "not_listed",
-            "team": "LAC",
-            "weighted_production": 24.876
-          },
-          {
-            "availability_factor": 1,
-            "marginal_rating_loss": 0.0,
-            "name": "Brandon Ingram",
-            "player_id": 227,
-            "production": 23.6833,
-            "status": "not_listed",
-            "team": "LAC",
-            "weighted_production": 20.0709
-          },
-          {
-            "availability_factor": 0,
-            "marginal_rating_loss": 5.17,
-            "name": "Stephen Curry",
-            "player_id": 115,
-            "production": 35.7875,
-            "status": "out",
-            "team": "GSW",
-            "weighted_production": 0.0
-          }
-        ]
-      },
-      "tipoff": "2026-12-24T03:30:00+00:00"
-    },
-    {
-      "components": {
-        "close_tendency": 37.9,
-        "competitive": 66.0,
-        "form": 38.0,
-        "market_competitiveness": 72.5,
-        "pace_proxy": 52.0,
-        "quality": 39.2,
-        "star_availability": 65.3
-      },
-      "coverage_weight": 100,
-      "game_id": 21718348,
-      "injury_notes": [
-        {
-          "game_specific": false,
-          "name": "Kyrie Irving",
-          "observed_at": "2026-12-23T05:11:07.026330-05:00",
-          "source": "BALLDONTLIE injury feed",
-          "status": "out",
-          "team": "DAL"
-        },
-        {
-          "game_specific": false,
-          "name": "Domantas Sabonis",
-          "observed_at": "2026-12-23T05:11:07.026330-05:00",
-          "source": "BALLDONTLIE injury feed",
-          "status": "questionable",
-          "team": "SAC"
-        }
-      ],
-      "injury_observed_at": "2026-12-23T05:11:07.026330-05:00",
-      "matchup": "DAL @ SAC",
-      "score": 58.2,
-      "star_attribution": {
-        "combined_rating_loss": 5.12,
-        "component_score": 65.3,
-        "players": [
-          {
-            "availability_factor": 1,
-            "marginal_rating_loss": 0.0,
-            "name": "Cooper Flagg",
-            "player_id": 1057262088,
-            "production": 41.9852,
-            "status": "not_listed",
-            "team": "DAL",
-            "weighted_production": 53.1225
-          },
-          {
-            "availability_factor": 1,
-            "marginal_rating_loss": 0.0,
-            "name": "Darius Acuff Jr.",
-            "player_id": 1091338860,
-            "production": 33.8929,
-            "status": "not_listed",
-            "team": "SAC",
-            "weighted_production": 36.9147
-          },
-          {
-            "availability_factor": 0.5,
-            "marginal_rating_loss": 1.58,
-            "name": "Domantas Sabonis",
-            "player_id": 406,
-            "production": 26.7778,
-            "status": "questionable",
-            "team": "SAC",
-            "weighted_production": 12.3652
-          },
-          {
-            "availability_factor": 0,
-            "marginal_rating_loss": 3.55,
-            "name": "Kyrie Irving",
-            "player_id": 228,
-            "production": 28.72,
-            "status": "out",
-            "team": "DAL",
-            "weighted_production": 0.0
-          }
-        ]
-      },
-      "tipoff": "2026-12-24T03:00:00+00:00"
-    },
-    {
-      "components": {
         "close_tendency": 37.9,
         "competitive": 61.7,
         "form": 75.0,
-        "market_competitiveness": 85.0,
+        "market_competitiveness": 82.5,
         "pace_proxy": 39.2,
         "quality": 46.4,
         "star_availability": 44.0
@@ -820,15 +747,15 @@
         {
           "game_specific": false,
           "name": "Franz Wagner",
-          "observed_at": "2026-12-23T05:11:07.026330-05:00",
+          "observed_at": "2026-12-23T13:11:13.840952-05:00",
           "source": "BALLDONTLIE injury feed",
           "status": "out",
           "team": "ORL"
         }
       ],
-      "injury_observed_at": "2026-12-23T05:11:07.026330-05:00",
+      "injury_observed_at": "2026-12-23T13:11:13.840952-05:00",
       "matchup": "CHA @ ORL",
-      "score": 57.7,
+      "score": 57.2,
       "star_attribution": {
         "combined_rating_loss": 5.52,
         "component_score": 44.0,
@@ -879,10 +806,91 @@
     },
     {
       "components": {
+        "close_tendency": 37.9,
+        "competitive": 66.0,
+        "form": 38.0,
+        "market_competitiveness": 62.5,
+        "pace_proxy": 52.1,
+        "quality": 39.2,
+        "star_availability": 65.3
+      },
+      "coverage_weight": 100,
+      "game_id": 21718348,
+      "injury_notes": [
+        {
+          "game_specific": false,
+          "name": "Kyrie Irving",
+          "observed_at": "2026-12-23T13:11:13.840952-05:00",
+          "source": "BALLDONTLIE injury feed",
+          "status": "out",
+          "team": "DAL"
+        },
+        {
+          "game_specific": false,
+          "name": "Domantas Sabonis",
+          "observed_at": "2026-12-23T13:11:13.840952-05:00",
+          "source": "BALLDONTLIE injury feed",
+          "status": "questionable",
+          "team": "SAC"
+        }
+      ],
+      "injury_observed_at": "2026-12-23T13:11:13.840952-05:00",
+      "matchup": "DAL @ SAC",
+      "score": 56.2,
+      "star_attribution": {
+        "combined_rating_loss": 5.12,
+        "component_score": 65.3,
+        "players": [
+          {
+            "availability_factor": 1,
+            "marginal_rating_loss": 0.0,
+            "name": "Cooper Flagg",
+            "player_id": 1057262088,
+            "production": 41.9852,
+            "status": "not_listed",
+            "team": "DAL",
+            "weighted_production": 53.1225
+          },
+          {
+            "availability_factor": 1,
+            "marginal_rating_loss": 0.0,
+            "name": "Darius Acuff Jr.",
+            "player_id": 1091338860,
+            "production": 33.85,
+            "status": "not_listed",
+            "team": "SAC",
+            "weighted_production": 36.8354
+          },
+          {
+            "availability_factor": 0.5,
+            "marginal_rating_loss": 1.58,
+            "name": "Domantas Sabonis",
+            "player_id": 406,
+            "production": 26.7852,
+            "status": "questionable",
+            "team": "SAC",
+            "weighted_production": 12.371
+          },
+          {
+            "availability_factor": 0,
+            "marginal_rating_loss": 3.55,
+            "name": "Kyrie Irving",
+            "player_id": 228,
+            "production": 28.72,
+            "status": "out",
+            "team": "DAL",
+            "weighted_production": 0.0
+          }
+        ]
+      },
+      "tipoff": "2026-12-24T03:00:00+00:00"
+    },
+    {
+      "components": {
         "close_tendency": 56.7,
         "competitive": 60.3,
         "form": 33.2,
-        "market_competitiveness": 61.2,
+        "market_competitiveness": 67.5,
         "pace_proxy": 50.0,
         "quality": 38.1,
         "star_availability": 55.2
@@ -893,7 +901,7 @@
         {
           "game_specific": false,
           "name": "Darryn Peterson",
-          "observed_at": "2026-12-23T05:11:07.026330-05:00",
+          "observed_at": "2026-12-23T13:11:13.840952-05:00",
           "source": "BALLDONTLIE injury feed",
           "status": "out",
           "team": "UTA"
@@ -901,15 +909,15 @@
         {
           "game_specific": false,
           "name": "Jalen Brunson",
-          "observed_at": "2026-12-23T05:11:07.026330-05:00",
+          "observed_at": "2026-12-23T13:11:13.840952-05:00",
           "source": "BALLDONTLIE injury feed",
           "status": "questionable",
           "team": "NYK"
         }
       ],
-      "injury_observed_at": "2026-12-23T05:11:07.026330-05:00",
+      "injury_observed_at": "2026-12-23T13:11:13.840952-05:00",
       "matchup": "UTA @ NYK",
-      "score": 53.9,
+      "score": 55.1,
       "star_attribution": {
         "combined_rating_loss": 5.03,
         "component_score": 55.2,
@@ -964,7 +972,7 @@
         "competitive": 60.1,
         "form": 44.6,
         "market_competitiveness": 67.5,
-        "pace_proxy": 49.7,
+        "pace_proxy": 49.9,
         "quality": 52.1,
         "star_availability": 35.0
       },
@@ -974,7 +982,7 @@
         {
           "game_specific": false,
           "name": "Scottie Barnes",
-          "observed_at": "2026-12-23T05:11:07.026330-05:00",
+          "observed_at": "2026-12-23T13:11:13.840952-05:00",
           "source": "BALLDONTLIE injury feed",
           "status": "out",
           "team": "TOR"
@@ -982,13 +990,13 @@
         {
           "game_specific": false,
           "name": "Ty Jerome",
-          "observed_at": "2026-12-23T05:11:07.026330-05:00",
+          "observed_at": "2026-12-23T13:11:13.840952-05:00",
           "source": "BALLDONTLIE injury feed",
           "status": "out",
           "team": "MEM"
         }
       ],
-      "injury_observed_at": "2026-12-23T05:11:07.026330-05:00",
+      "injury_observed_at": "2026-12-23T13:11:13.840952-05:00",
       "matchup": "TOR @ MEM",
       "score": 53.1,
       "star_attribution": {
@@ -1055,7 +1063,7 @@
         {
           "game_specific": false,
           "name": "Tyler Herro",
-          "observed_at": "2026-12-23T05:11:07.026330-05:00",
+          "observed_at": "2026-12-23T13:11:13.840952-05:00",
           "source": "BALLDONTLIE injury feed",
           "status": "questionable",
           "team": "MIL"
@@ -1063,13 +1071,13 @@
         {
           "game_specific": false,
           "name": "Jaime Jaquez Jr.",
-          "observed_at": "2026-12-23T05:11:07.026330-05:00",
+          "observed_at": "2026-12-23T13:11:13.840952-05:00",
           "source": "BALLDONTLIE injury feed",
           "status": "out",
           "team": "MIL"
         }
       ],
-      "injury_observed_at": "2026-12-23T05:11:07.026330-05:00",
+      "injury_observed_at": "2026-12-23T13:11:13.840952-05:00",
       "matchup": "MIN @ MIL",
       "score": 48.7,
       "star_attribution": {
