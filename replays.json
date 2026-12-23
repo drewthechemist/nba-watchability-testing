@@ -1,5 +1,5 @@
 {
-  "captured_at": "2026-12-22T13:10:44.466298-05:00",
+  "captured_at": "2026-12-23T05:11:07.280006-05:00",
   "model": "replay-v0.1",
   "predictions": [
     {
@@ -36,13 +36,6 @@
       "game_id": 21718311,
       "matchup": "WAS @ BKN",
       "score": 74.0
-    },
-    {
-      "coverage_weight": 100,
-      "date": "2026-12-15",
-      "game_id": 21718275,
-      "matchup": "SAS @ CLE",
-      "score": 73.0
     },
     {
       "coverage_weight": 100,
@@ -123,6 +116,13 @@
     },
     {
       "coverage_weight": 100,
+      "date": "2026-12-22",
+      "game_id": 21718332,
+      "matchup": "TOR @ WAS",
+      "score": 63.6
+    },
+    {
+      "coverage_weight": 100,
       "date": "2026-12-20",
       "game_id": 21718320,
       "matchup": "IND @ LAC",
@@ -193,6 +193,13 @@
     },
     {
       "coverage_weight": 100,
+      "date": "2026-12-22",
+      "game_id": 21718333,
+      "matchup": "DET @ OKC",
+      "score": 55.8
+    },
+    {
+      "coverage_weight": 100,
       "date": "2026-12-18",
       "game_id": 21718300,
       "matchup": "CLE @ DET",
@@ -207,10 +214,10 @@
     },
     {
       "coverage_weight": 100,
-      "date": "2026-12-15",
-      "game_id": 21718276,
-      "matchup": "DEN @ POR",
-      "score": 53.2
+      "date": "2026-12-22",
+      "game_id": 21718334,
+      "matchup": "DAL @ GSW",
+      "score": 53.8
     },
     {
       "coverage_weight": 100,
