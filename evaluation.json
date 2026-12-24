@@ -117,16 +117,26 @@
           "model_margin": 10,
           "random_close": 0,
           "random_margin": 9
+        },
+        {
+          "benchmark_close": 0,
+          "benchmark_margin": 27,
+          "date": "2026-12-23",
+          "games": 15,
+          "model_close": 0,
+          "model_margin": 27,
+          "random_close": 0.2,
+          "random_margin": 16.8
         }
       ],
-      "evaluated_slates": 9,
+      "evaluated_slates": 10,
       "metrics": {
-        "benchmark_close": 0.1111,
-        "benchmark_margin": 12,
-        "model_close": 0.1111,
-        "model_margin": 10.4444,
-        "random_close": 0.2411,
-        "random_margin": 10.1632
+        "benchmark_close": 0.1,
+        "benchmark_margin": 13.5,
+        "model_close": 0.1,
+        "model_margin": 12.1,
+        "random_close": 0.237,
+        "random_margin": 10.8269
       },
       "model": "v0.4-star-v2"
     },
@@ -247,21 +257,31 @@
           "model_margin": 10,
           "random_close": 0,
           "random_margin": 9
+        },
+        {
+          "benchmark_close": 0,
+          "benchmark_margin": 27,
+          "date": "2026-12-23",
+          "games": 15,
+          "model_close": 0,
+          "model_margin": 27,
+          "random_close": 0.2,
+          "random_margin": 16.8
         }
       ],
-      "evaluated_slates": 9,
+      "evaluated_slates": 10,
       "metrics": {
-        "benchmark_close": 0.1111,
-        "benchmark_margin": 10.4444,
-        "model_close": 0.1111,
-        "model_margin": 9.3333,
-        "random_close": 0.2411,
-        "random_margin": 10.1632
+        "benchmark_close": 0.1,
+        "benchmark_margin": 12.1,
+        "model_close": 0.1,
+        "model_margin": 11.1,
+        "random_close": 0.237,
+        "random_margin": 10.8269
       },
       "model": "v0.5-availability"
     }
   ],
   "limitations": "First eligible complete remaining slate per day/model, not necessarily full daily slate. Final margin is a competitiveness proxy, not enjoyment. No statistical superiority claim.",
-  "pending_slates": 2,
+  "pending_slates": 0,
   "schema": 1
 }

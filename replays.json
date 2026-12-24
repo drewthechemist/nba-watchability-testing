@@ -1,7 +1,14 @@
 {
-  "captured_at": "2026-12-23T13:11:14.082213-05:00",
+  "captured_at": "2026-12-24T05:11:01.993965-05:00",
   "model": "replay-v0.1",
   "predictions": [
+    {
+      "coverage_weight": 100,
+      "date": "2026-12-23",
+      "game_id": 21718338,
+      "matchup": "POR @ BOS",
+      "score": 87.4
+    },
     {
       "coverage_weight": 100,
       "date": "2026-12-21",
@@ -39,13 +46,6 @@
     },
     {
       "coverage_weight": 100,
-      "date": "2026-12-16",
-      "game_id": 21718286,
-      "matchup": "NYK @ NOP",
-      "score": 72.8
-    },
-    {
-      "coverage_weight": 100,
       "date": "2026-12-18",
       "game_id": 21718306,
       "matchup": "CHI @ SAS",
@@ -74,13 +74,6 @@
     },
     {
       "coverage_weight": 100,
-      "date": "2026-12-16",
-      "game_id": 21718277,
-      "matchup": "WAS @ BOS",
-      "score": 70.0
-    },
-    {
-      "coverage_weight": 100,
       "date": "2026-12-19",
       "game_id": 21718307,
       "matchup": "POR @ CHA",
@@ -95,10 +88,17 @@
     },
     {
       "coverage_weight": 100,
-      "date": "2026-12-16",
-      "game_id": 21718290,
-      "matchup": "LAL @ MIN",
-      "score": 66.0
+      "date": "2026-12-23",
+      "game_id": 21718348,
+      "matchup": "DAL @ SAC",
+      "score": 66.2
+    },
+    {
+      "coverage_weight": 100,
+      "date": "2026-12-23",
+      "game_id": 21718339,
+      "matchup": "SAS @ BKN",
+      "score": 65.8
     },
     {
       "coverage_weight": 100,
@@ -106,13 +106,6 @@
       "game_id": 21718327,
       "matchup": "PHX @ MIN",
       "score": 64.2
-    },
-    {
-      "coverage_weight": 100,
-      "date": "2026-12-16",
-      "game_id": 21718285,
-      "matchup": "MIA @ MEM",
-      "score": 64.0
     },
     {
       "coverage_weight": 100,
@@ -134,13 +127,6 @@
       "game_id": 21718310,
       "matchup": "LAL @ DEN",
       "score": 63.0
-    },
-    {
-      "coverage_weight": 100,
-      "date": "2026-12-16",
-      "game_id": 21718282,
-      "matchup": "DAL @ BKN",
-      "score": 62.2
     },
     {
       "coverage_weight": 100,
@@ -176,6 +162,27 @@
       "game_id": 21718322,
       "matchup": "NYK @ CLE",
       "score": 60.0
+    },
+    {
+      "coverage_weight": 100,
+      "date": "2026-12-23",
+      "game_id": 21718349,
+      "matchup": "GSW @ LAC",
+      "score": 59.2
+    },
+    {
+      "coverage_weight": 100,
+      "date": "2026-12-23",
+      "game_id": 21718344,
+      "matchup": "MIN @ MIL",
+      "score": 58.6
+    },
+    {
+      "coverage_weight": 100,
+      "date": "2026-12-23",
+      "game_id": 21718345,
+      "matchup": "OKC @ NOP",
+      "score": 58.2
     },
     {
       "coverage_weight": 100,
@@ -249,13 +256,6 @@
     },
     {
       "coverage_weight": 100,
-      "date": "2026-12-16",
-      "game_id": 21718288,
-      "matchup": "SAC @ OKC",
-      "score": 48.8
-    },
-    {
-      "coverage_weight": 100,
       "date": "2026-12-21",
       "game_id": 21718328,
       "matchup": "MEM @ NOP",
@@ -270,16 +270,16 @@
     },
     {
       "coverage_weight": 100,
-      "date": "2026-12-16",
-      "game_id": 21718283,
-      "matchup": "SAS @ TOR",
-      "score": 46.4
-    },
-    {
-      "coverage_weight": 100,
       "date": "2026-12-18",
       "game_id": 21718304,
       "matchup": "LAL @ MIN",
+      "score": 46.0
+    },
+    {
+      "coverage_weight": 100,
+      "date": "2026-12-23",
+      "game_id": 21718341,
+      "matchup": "UTA @ NYK",
       "score": 46.0
     },
     {
@@ -305,17 +305,17 @@
     },
     {
       "coverage_weight": 100,
-      "date": "2026-12-16",
-      "game_id": 21718279,
-      "matchup": "PHX @ DET",
-      "score": 43.4
+      "date": "2026-12-23",
+      "game_id": 21718337,
+      "matchup": "CLE @ WAS",
+      "score": 44.4
     },
     {
       "coverage_weight": 100,
-      "date": "2026-12-16",
-      "game_id": 21718289,
-      "matchup": "MIL @ HOU",
-      "score": 34.0
+      "date": "2026-12-23",
+      "game_id": 21718336,
+      "matchup": "CHA @ ORL",
+      "score": 44.0
     },
     {
       "coverage_weight": 100,
@@ -333,20 +333,6 @@
     },
     {
       "coverage_weight": 100,
-      "date": "2026-12-16",
-      "game_id": 21718278,
-      "matchup": "LAC @ CHA",
-      "score": 24.0
-    },
-    {
-      "coverage_weight": 100,
-      "date": "2026-12-16",
-      "game_id": 21718281,
-      "matchup": "CLE @ ORL",
-      "score": 23.4
-    },
-    {
-      "coverage_weight": 100,
       "date": "2026-12-19",
       "game_id": 21718309,
       "matchup": "CHI @ DAL",
@@ -354,10 +340,38 @@
     },
     {
       "coverage_weight": 100,
-      "date": "2026-12-16",
-      "game_id": 21718280,
-      "matchup": "GSW @ IND",
-      "score": 16.8
+      "date": "2026-12-23",
+      "game_id": 21718347,
+      "matchup": "DEN @ LAL",
+      "score": 19.8
+    },
+    {
+      "coverage_weight": 100,
+      "date": "2026-12-23",
+      "game_id": 21718340,
+      "matchup": "CHI @ MIA",
+      "score": 19.2
+    },
+    {
+      "coverage_weight": 100,
+      "date": "2026-12-23",
+      "game_id": 21718346,
+      "matchup": "IND @ PHX",
+      "score": 13.6
+    },
+    {
+      "coverage_weight": 100,
+      "date": "2026-12-23",
+      "game_id": 21718335,
+      "matchup": "DET @ ATL",
+      "score": 13.2
+    },
+    {
+      "coverage_weight": 100,
+      "date": "2026-12-23",
+      "game_id": 21718342,
+      "matchup": "HOU @ PHI",
+      "score": 10.0
     },
     {
       "coverage_weight": 100,
@@ -365,13 +379,6 @@
       "game_id": 21718331,
       "matchup": "DEN @ LAC",
       "score": 9.2
-    },
-    {
-      "coverage_weight": 100,
-      "date": "2026-12-16",
-      "game_id": 21718284,
-      "matchup": "UTA @ CHI",
-      "score": 8.4
     },
     {
       "coverage_weight": 100,
@@ -386,6 +393,13 @@
       "game_id": 21718324,
       "matchup": "SAC @ ORL",
       "score": 6.0
+    },
+    {
+      "coverage_weight": 100,
+      "date": "2026-12-23",
+      "game_id": 21718343,
+      "matchup": "TOR @ MEM",
+      "score": 5.6
     }
   ],
   "schema": 1

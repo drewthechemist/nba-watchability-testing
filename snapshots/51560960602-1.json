@@ -1,0 +1,15 @@
+{
+  "benchmark": "team-blend-40-25-10-current-season",
+  "captured_at": "2026-12-24T05:11:01.993965-05:00",
+  "challenger_model": "v0.5-availability",
+  "commit": "5c9048911ffcbbf9ba7fe4bc4833bcfaa8b0e9ea",
+  "complete_remaining_slate": false,
+  "date": "2026-12-24",
+  "expected_remaining_games": 0,
+  "model": "v0.4-star-v2",
+  "official_candidate_model": "v0.6-official-availability-experimental",
+  "predictions": [],
+  "run_attempt": "1",
+  "run_id": "51560960602",
+  "schema": 1
+}
