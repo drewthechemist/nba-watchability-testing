@@ -1,8 +1,300 @@
 {
-  "captured_at": "2026-12-24T05:11:01.993965-05:00",
-  "complete_remaining_slate": false,
-  "date": "2026-12-24",
+  "captured_at": "2026-12-25T13:12:40.584425-05:00",
+  "complete_remaining_slate": true,
+  "date": "2026-12-25",
   "model": "v0.4-star-v2",
-  "predictions": [],
+  "predictions": [
+    {
+      "components": {
+        "close_tendency": 39.1,
+        "competitive": 98.6,
+        "form": 55.4,
+        "market_competitiveness": 77.5,
+        "pace_proxy": 53.4,
+        "quality": 52.7,
+        "star_availability": 89.7
+      },
+      "coverage_weight": 100,
+      "game_id": 21717868,
+      "injury_notes": [
+        {
+          "game_specific": false,
+          "name": "Stephen Curry",
+          "observed_at": "2026-12-25T13:12:40.357786-05:00",
+          "source": "BALLDONTLIE injury feed",
+          "status": "questionable",
+          "team": "GSW"
+        }
+      ],
+      "injury_observed_at": "2026-12-25T13:12:40.357786-05:00",
+      "matchup": "DEN @ GSW",
+      "score": 75.3,
+      "star_attribution": {
+        "combined_rating_loss": 1.52,
+        "component_score": 89.7,
+        "players": [
+          {
+            "availability_factor": 1,
+            "marginal_rating_loss": 0.0,
+            "name": "Nikola Jokic",
+            "player_id": 246,
+            "production": 40.6643,
+            "status": "not_listed",
+            "team": "DEN",
+            "weighted_production": 50.3127
+          },
+          {
+            "availability_factor": 1,
+            "marginal_rating_loss": 0.0,
+            "name": "Jamal Murray",
+            "player_id": 335,
+            "production": 36.8852,
+            "status": "not_listed",
+            "team": "DEN",
+            "weighted_production": 42.6249
+          },
+          {
+            "availability_factor": 1,
+            "marginal_rating_loss": 0.0,
+            "name": "Yaxel Lendeborg",
+            "player_id": 1091351802,
+            "production": 28.0533,
+            "status": "not_listed",
+            "team": "GSW",
+            "weighted_production": 26.7663
+          },
+          {
+            "availability_factor": 0.5,
+            "marginal_rating_loss": 1.52,
+            "name": "Stephen Curry",
+            "player_id": 115,
+            "production": 36.3941,
+            "status": "questionable",
+            "team": "GSW",
+            "weighted_production": 20.8323
+          }
+        ]
+      },
+      "tipoff": "2026-12-26T03:30:00+00:00"
+    },
+    {
+      "components": {
+        "close_tendency": 58.6,
+        "competitive": 73.2,
+        "form": 77.4,
+        "market_competitiveness": 67.5,
+        "pace_proxy": 55.9,
+        "quality": 72.3,
+        "star_availability": 97.4
+      },
+      "coverage_weight": 100,
+      "game_id": 21717865,
+      "injury_notes": [],
+      "injury_observed_at": "2026-12-25T13:12:40.357786-05:00",
+      "matchup": "MIA @ BOS",
+      "score": 74.7,
+      "star_attribution": {
+        "combined_rating_loss": 0.0,
+        "component_score": 97.4,
+        "players": [
+          {
+            "availability_factor": 1,
+            "marginal_rating_loss": 0.0,
+            "name": "Giannis Antetokounmpo",
+            "player_id": 15,
+            "production": 43.0357,
+            "status": "not_listed",
+            "team": "MIA",
+            "weighted_production": 55.4019
+          },
+          {
+            "availability_factor": 1,
+            "marginal_rating_loss": 0.0,
+            "name": "Jayson Tatum",
+            "player_id": 434,
+            "production": 39.4714,
+            "status": "not_listed",
+            "team": "BOS",
+            "weighted_production": 47.8295
+          },
+          {
+            "availability_factor": 1,
+            "marginal_rating_loss": 0.0,
+            "name": "Bam Adebayo",
+            "player_id": 4,
+            "production": 31.6067,
+            "status": "not_listed",
+            "team": "MIA",
+            "weighted_production": 32.7823
+          },
+          {
+            "availability_factor": 1,
+            "marginal_rating_loss": 0.0,
+            "name": "Paul George",
+            "player_id": 172,
+            "production": 27.58,
+            "status": "not_listed",
+            "team": "BOS",
+            "weighted_production": 26.0031
+          }
+        ]
+      },
+      "tipoff": "2026-12-25T19:30:00+00:00"
+    },
+    {
+      "components": {
+        "close_tendency": 50.0,
+        "competitive": 68.9,
+        "form": 57.8,
+        "market_competitiveness": 77.5,
+        "pace_proxy": 51.6,
+        "quality": 57.4,
+        "star_availability": 65.9
+      },
+      "coverage_weight": 100,
+      "game_id": 21717867,
+      "injury_notes": [
+        {
+          "game_specific": false,
+          "name": "Ajay Mitchell",
+          "observed_at": "2026-12-25T13:12:40.357786-05:00",
+          "source": "BALLDONTLIE injury feed",
+          "status": "out",
+          "team": "OKC"
+        }
+      ],
+      "injury_observed_at": "2026-12-25T13:12:40.357786-05:00",
+      "matchup": "OKC @ MIN",
+      "score": 65.0,
+      "star_attribution": {
+        "combined_rating_loss": 2.76,
+        "component_score": 65.9,
+        "players": [
+          {
+            "availability_factor": 1,
+            "marginal_rating_loss": 0.0,
+            "name": "Shai Gilgeous-Alexander",
+            "player_id": 175,
+            "production": 40.2448,
+            "status": "not_listed",
+            "team": "OKC",
+            "weighted_production": 49.4336
+          },
+          {
+            "availability_factor": 1,
+            "marginal_rating_loss": 0.0,
+            "name": "LaMelo Ball",
+            "player_id": 3547239,
+            "production": 29.0208,
+            "status": "not_listed",
+            "team": "MIN",
+            "weighted_production": 28.3545
+          },
+          {
+            "availability_factor": 1,
+            "marginal_rating_loss": 0.0,
+            "name": "Jaden McDaniels",
+            "player_id": 3547259,
+            "production": 27.2433,
+            "status": "not_listed",
+            "team": "MIN",
+            "weighted_production": 25.4658
+          },
+          {
+            "availability_factor": 0,
+            "marginal_rating_loss": 2.76,
+            "name": "Ajay Mitchell",
+            "player_id": 1028037477,
+            "production": 24.736,
+            "status": "out",
+            "team": "OKC",
+            "weighted_production": 0.0
+          }
+        ]
+      },
+      "tipoff": "2026-12-26T01:00:00+00:00"
+    },
+    {
+      "components": {
+        "close_tendency": 50.0,
+        "competitive": 64.1,
+        "form": 28.0,
+        "market_competitiveness": 92.5,
+        "pace_proxy": 49.1,
+        "quality": 67.7,
+        "star_availability": 44.9
+      },
+      "coverage_weight": 100,
+      "game_id": 21717866,
+      "injury_notes": [
+        {
+          "game_specific": false,
+          "name": "Joel Embiid",
+          "observed_at": "2026-12-25T13:12:40.357786-05:00",
+          "source": "BALLDONTLIE injury feed",
+          "status": "out",
+          "team": "PHI"
+        },
+        {
+          "game_specific": false,
+          "name": "Luka Doncic",
+          "observed_at": "2026-12-25T13:12:40.357786-05:00",
+          "source": "BALLDONTLIE injury feed",
+          "status": "out",
+          "team": "LAL"
+        }
+      ],
+      "injury_observed_at": "2026-12-25T13:12:40.357786-05:00",
+      "matchup": "PHI @ LAL",
+      "score": 62.5,
+      "star_attribution": {
+        "combined_rating_loss": 10.72,
+        "component_score": 44.9,
+        "players": [
+          {
+            "availability_factor": 1,
+            "marginal_rating_loss": 0.0,
+            "name": "Tyrese Maxey",
+            "player_id": 3547254,
+            "production": 33.1414,
+            "status": "not_listed",
+            "team": "PHI",
+            "weighted_production": 35.5341
+          },
+          {
+            "availability_factor": 1,
+            "marginal_rating_loss": 0.0,
+            "name": "Austin Reaves",
+            "player_id": 17553995,
+            "production": 32.7917,
+            "status": "not_listed",
+            "team": "LAL",
+            "weighted_production": 34.899
+          },
+          {
+            "availability_factor": 0,
+            "marginal_rating_loss": 8.62,
+            "name": "Luka Doncic",
+            "player_id": 132,
+            "production": 48.376,
+            "status": "out",
+            "team": "LAL",
+            "weighted_production": 0.0
+          },
+          {
+            "availability_factor": 0,
+            "marginal_rating_loss": 4.25,
+            "name": "Joel Embiid",
+            "player_id": 145,
+            "production": 31.9143,
+            "status": "out",
+            "team": "PHI",
+            "weighted_production": 0.0
+          }
+        ]
+      },
+      "tipoff": "2026-12-25T22:00:00+00:00"
+    }
+  ],
   "schema": 1
 }

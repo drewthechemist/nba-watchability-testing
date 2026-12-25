@@ -1,5 +1,5 @@
 {
-  "captured_at": "2026-12-24T05:11:01.993965-05:00",
+  "captured_at": "2026-12-25T13:12:40.584425-05:00",
   "model": "replay-v0.1",
   "predictions": [
     {
@@ -29,13 +29,6 @@
       "game_id": 21718312,
       "matchup": "HOU @ TOR",
       "score": 75.0
-    },
-    {
-      "coverage_weight": 100,
-      "date": "2026-12-17",
-      "game_id": 21718292,
-      "matchup": "DAL @ PHI",
-      "score": 74.8
     },
     {
       "coverage_weight": 100,
@@ -151,13 +144,6 @@
     },
     {
       "coverage_weight": 100,
-      "date": "2026-12-17",
-      "game_id": 21718293,
-      "matchup": "ATL @ DEN",
-      "score": 60.0
-    },
-    {
-      "coverage_weight": 100,
       "date": "2026-12-21",
       "game_id": 21718322,
       "matchup": "NYK @ CLE",
@@ -225,13 +211,6 @@
       "game_id": 21718334,
       "matchup": "DAL @ GSW",
       "score": 53.8
-    },
-    {
-      "coverage_weight": 100,
-      "date": "2026-12-17",
-      "game_id": 21718291,
-      "matchup": "POR @ IND",
-      "score": 52.6
     },
     {
       "coverage_weight": 100,
