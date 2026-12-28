@@ -1,0 +1,401 @@
+{
+  "benchmark": "team-blend-40-25-10-current-season",
+  "captured_at": "2026-12-28T05:10:33.106106-05:00",
+  "challenger_model": "v0.5-availability",
+  "commit": "5c9048911ffcbbf9ba7fe4bc4833bcfaa8b0e9ea",
+  "complete_remaining_slate": true,
+  "date": "2026-12-28",
+  "expected_remaining_games": 4,
+  "model": "v0.4-star-v2",
+  "official_candidate_model": "v0.6-official-availability-experimental",
+  "predictions": [
+    {
+      "away_availability_adjustment": 0.0,
+      "benchmark_score": 71.2495,
+      "challenger_competitiveness": 80.16,
+      "challenger_score": 72.9,
+      "components": {
+        "close_tendency": 44.3,
+        "competitive": 79.1,
+        "form": 65.4,
+        "market_competitiveness": 72.5,
+        "pace_proxy": 55.0,
+        "quality": 61.0,
+        "star_availability": 93.7
+      },
+      "coverage_weight": 100,
+      "elo_v2b": {
+        "away_elo": 1551.4900110838878,
+        "home_elo": 1619.999612639629,
+        "home_probability": 0.6706173184661168,
+        "matchup_balance": 65.87653630677663,
+        "model": "elo-v2b",
+        "score": 70.9,
+        "team_quality": 71.43620296543963
+      },
+      "game_id": 21718379,
+      "home_availability_adjustment": -3.71,
+      "injury_notes": [],
+      "injury_observed_at": "2026-12-28T05:10:32.799130-05:00",
+      "market_vendors": 9,
+      "matchup": "MIN @ DEN",
+      "official_candidate": null,
+      "score": 72.6,
+      "star_attribution": {
+        "combined_rating_loss": 0.0,
+        "component_score": 93.7,
+        "players": [
+          {
+            "availability_factor": 1,
+            "marginal_rating_loss": 0.0,
+            "name": "Nikola Jokic",
+            "player_id": 246,
+            "production": 41.15,
+            "status": "not_listed",
+            "team": "DEN",
+            "weighted_production": 51.3386
+          },
+          {
+            "availability_factor": 1,
+            "marginal_rating_loss": 0.0,
+            "name": "Jamal Murray",
+            "player_id": 335,
+            "production": 37.3207,
+            "status": "not_listed",
+            "team": "DEN",
+            "weighted_production": 43.484
+          },
+          {
+            "availability_factor": 1,
+            "marginal_rating_loss": 0.0,
+            "name": "LaMelo Ball",
+            "player_id": 3547239,
+            "production": 28.7769,
+            "status": "not_listed",
+            "team": "MIN",
+            "weighted_production": 27.9506
+          },
+          {
+            "availability_factor": 1,
+            "marginal_rating_loss": 0.0,
+            "name": "Jaden McDaniels",
+            "player_id": 3547259,
+            "production": 27.3188,
+            "status": "not_listed",
+            "team": "MIN",
+            "weighted_production": 25.5858
+          }
+        ]
+      },
+      "tipoff": "2026-12-29T03:30:00+00:00"
+    },
+    {
+      "away_availability_adjustment": 0.0,
+      "benchmark_score": 58.3148,
+      "challenger_competitiveness": 51.22,
+      "challenger_score": 61.3,
+      "components": {
+        "close_tendency": 52.9,
+        "competitive": 51.2,
+        "form": 75.2,
+        "market_competitiveness": 47.5,
+        "pace_proxy": 50.2,
+        "quality": 62.9,
+        "star_availability": 90.2
+      },
+      "coverage_weight": 100,
+      "elo_v2b": {
+        "away_elo": 1501.183339290793,
+        "home_elo": 1775.4827590738382,
+        "home_probability": 0.8693927030693935,
+        "matchup_balance": 26.121459386121295,
+        "model": "elo-v2b",
+        "score": 58.3,
+        "team_quality": 84.58326229557889
+      },
+      "game_id": 21718377,
+      "home_availability_adjustment": 0.0,
+      "injury_notes": [],
+      "injury_observed_at": "2026-12-28T05:10:32.799130-05:00",
+      "market_vendors": 9,
+      "matchup": "CLE @ BOS",
+      "official_candidate": null,
+      "score": 61.3,
+      "star_attribution": {
+        "combined_rating_loss": 0.0,
+        "component_score": 90.2,
+        "players": [
+          {
+            "availability_factor": 1,
+            "marginal_rating_loss": 0.0,
+            "name": "Jayson Tatum",
+            "player_id": 434,
+            "production": 39.8207,
+            "status": "not_listed",
+            "team": "BOS",
+            "weighted_production": 48.5512
+          },
+          {
+            "availability_factor": 1,
+            "marginal_rating_loss": 0.0,
+            "name": "Donovan Mitchell",
+            "player_id": 322,
+            "production": 34.6,
+            "status": "not_listed",
+            "team": "CLE",
+            "weighted_production": 38.2335
+          },
+          {
+            "availability_factor": 1,
+            "marginal_rating_loss": 0.0,
+            "name": "James Harden",
+            "player_id": 192,
+            "production": 29.83,
+            "status": "not_listed",
+            "team": "CLE",
+            "weighted_production": 29.7116
+          },
+          {
+            "availability_factor": 1,
+            "marginal_rating_loss": 0.0,
+            "name": "Paul George",
+            "player_id": 172,
+            "production": 26.9038,
+            "status": "not_listed",
+            "team": "BOS",
+            "weighted_production": 24.9287
+          }
+        ]
+      },
+      "tipoff": "2026-12-29T01:00:00+00:00"
+    },
+    {
+      "away_availability_adjustment": -17.16,
+      "benchmark_score": 65.0231,
+      "challenger_competitiveness": 78.49,
+      "challenger_score": 57.5,
+      "components": {
+        "close_tendency": 47.1,
+        "competitive": 81.1,
+        "form": 43.6,
+        "market_competitiveness": 52.5,
+        "pace_proxy": 48.8,
+        "quality": 47.9,
+        "star_availability": 54.4
+      },
+      "coverage_weight": 100,
+      "elo_v2b": {
+        "away_elo": 1416.4166874658906,
+        "home_elo": 1514.7622638844853,
+        "home_probability": 0.707387230432761,
+        "matchup_balance": 58.52255391344781,
+        "model": "elo-v2b",
+        "score": 51.6,
+        "team_quality": 41.397368918796985
+      },
+      "game_id": 21718378,
+      "home_availability_adjustment": -7.83,
+      "injury_notes": [
+        {
+          "game_specific": false,
+          "name": "Stephen Curry",
+          "observed_at": "2026-12-28T05:10:32.799130-05:00",
+          "source": "BALLDONTLIE injury feed",
+          "status": "out",
+          "team": "GSW"
+        }
+      ],
+      "injury_observed_at": "2026-12-28T05:10:32.799130-05:00",
+      "market_vendors": 9,
+      "matchup": "GSW @ PHX",
+      "official_candidate": null,
+      "score": 58.2,
+      "star_attribution": {
+        "combined_rating_loss": 5.16,
+        "component_score": 54.4,
+        "players": [
+          {
+            "availability_factor": 1,
+            "marginal_rating_loss": 0.0,
+            "name": "Devin Booker",
+            "player_id": 57,
+            "production": 34.1065,
+            "status": "not_listed",
+            "team": "PHX",
+            "weighted_production": 37.311
+          },
+          {
+            "availability_factor": 1,
+            "marginal_rating_loss": 0.0,
+            "name": "Yaxel Lendeborg",
+            "player_id": 1091351802,
+            "production": 28.4719,
+            "status": "not_listed",
+            "team": "GSW",
+            "weighted_production": 27.4487
+          },
+          {
+            "availability_factor": 1,
+            "marginal_rating_loss": 0.0,
+            "name": "Miles Bridges",
+            "player_id": 62,
+            "production": 24.0226,
+            "status": "not_listed",
+            "team": "PHX",
+            "weighted_production": 20.5622
+          },
+          {
+            "availability_factor": 0,
+            "marginal_rating_loss": 5.16,
+            "name": "Stephen Curry",
+            "player_id": 115,
+            "production": 35.7421,
+            "status": "out",
+            "team": "GSW",
+            "weighted_production": 0.0
+          }
+        ]
+      },
+      "tipoff": "2026-12-29T02:00:00+00:00"
+    },
+    {
+      "away_availability_adjustment": 0.0,
+      "benchmark_score": 46.5298,
+      "challenger_competitiveness": 66.34,
+      "challenger_score": 56.5,
+      "components": {
+        "close_tendency": 52.9,
+        "competitive": 63.3,
+        "form": 27.2,
+        "market_competitiveness": 77.5,
+        "pace_proxy": 55.2,
+        "quality": 27.5,
+        "star_availability": 54.2
+      },
+      "coverage_weight": 100,
+      "elo_v2b": {
+        "away_elo": 1269.2361616915512,
+        "home_elo": 1400.9868925126534,
+        "home_probability": 0.7455510954006406,
+        "matchup_balance": 50.88978091987188,
+        "model": "elo-v2b",
+        "score": 49.8,
+        "team_quality": 8.777881775525543
+      },
+      "elo_v2d": {
+        "away_adjustment": 0,
+        "away_elo": 1269.2361616915512,
+        "away_evidence": [],
+        "home_adjustment": -23.606069334757386,
+        "home_elo": 1377.380823177896,
+        "home_evidence": [
+          {
+            "delta": -23.606069334757386,
+            "expected": 0,
+            "impact": 46.154999999999994,
+            "observed": 0.511452049285178,
+            "player_id": 17896055,
+            "status": "out"
+          }
+        ],
+        "home_probability": 0.7189251335188424,
+        "matchup_balance": 56.21497329623153,
+        "model": "elo-v2d-experimental",
+        "published_at": "2026-12-28T05:00:00-05:00",
+        "score": 51.1,
+        "team_quality": 8.777881775525543
+      },
+      "game_id": 21718376,
+      "home_availability_adjustment": -12.23,
+      "injury_notes": [
+        {
+          "game_specific": false,
+          "name": "Scottie Barnes",
+          "observed_at": "2026-12-28T05:10:32.799130-05:00",
+          "source": "BALLDONTLIE injury feed",
+          "status": "out",
+          "team": "TOR"
+        }
+      ],
+      "injury_observed_at": "2026-12-28T05:10:32.799130-05:00",
+      "market_vendors": 9,
+      "matchup": "NOP @ TOR",
+      "official_candidate": {
+        "components": {
+          "close_tendency": 52.86,
+          "competitive": 66.34,
+          "form": 27.2,
+          "market_competitiveness": 77.5,
+          "pace_proxy": 55.19,
+          "quality": 27.5,
+          "star_availability": 54.24
+        },
+        "matched_top_players": 1,
+        "notes": [
+          {
+            "category": "injury_or_illness",
+            "game_specific": true,
+            "name": "Scottie Barnes",
+            "published_at": "2026-12-28T05:00:00-05:00",
+            "source_url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-28_05_00AM.pdf",
+            "status": "out",
+            "team": "Toronto Raptors"
+          }
+        ],
+        "published_at": "2026-12-28T05:00:00-05:00",
+        "score": 56.5
+      },
+      "score": 55.7,
+      "star_attribution": {
+        "combined_rating_loss": 6.45,
+        "component_score": 54.2,
+        "players": [
+          {
+            "availability_factor": 1,
+            "marginal_rating_loss": 0.0,
+            "name": "Zion Williamson",
+            "player_id": 666969,
+            "production": 31.5586,
+            "status": "not_listed",
+            "team": "NOP",
+            "weighted_production": 32.6976
+          },
+          {
+            "availability_factor": 1,
+            "marginal_rating_loss": 0.0,
+            "name": "Immanuel Quickley",
+            "player_id": 3547269,
+            "production": 28.5857,
+            "status": "not_listed",
+            "team": "TOR",
+            "weighted_production": 27.6356
+          },
+          {
+            "availability_factor": 1,
+            "marginal_rating_loss": 0.0,
+            "name": "Michael Porter Jr.",
+            "player_id": 375,
+            "production": 26.7467,
+            "status": "not_listed",
+            "team": "NOP",
+            "weighted_production": 24.6816
+          },
+          {
+            "availability_factor": 0,
+            "marginal_rating_loss": 6.45,
+            "name": "Scottie Barnes",
+            "player_id": 17896055,
+            "production": 40.77,
+            "status": "out",
+            "team": "TOR",
+            "weighted_production": 0.0
+          }
+        ]
+      },
+      "tipoff": "2026-12-29T00:30:00+00:00"
+    }
+  ],
+  "run_attempt": "1",
+  "run_id": "52271350719",
+  "schema": 1
+}
