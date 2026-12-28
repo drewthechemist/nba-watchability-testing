@@ -1,5 +1,5 @@
 {
-  "captured_at": "2026-12-28T05:10:33.106106-05:00",
+  "captured_at": "2026-12-28T13:10:38.615950-05:00",
   "complete_remaining_slate": true,
   "date": "2026-12-28",
   "model": "v0.4-star-v2",
@@ -10,14 +10,14 @@
         "competitive": 79.1,
         "form": 65.4,
         "market_competitiveness": 72.5,
-        "pace_proxy": 55.0,
+        "pace_proxy": 54.9,
         "quality": 61.0,
         "star_availability": 93.7
       },
       "coverage_weight": 100,
       "game_id": 21718379,
       "injury_notes": [],
-      "injury_observed_at": "2026-12-28T05:10:32.799130-05:00",
+      "injury_observed_at": "2026-12-28T13:10:38.263525-05:00",
       "matchup": "MIN @ DEN",
       "score": 72.6,
       "star_attribution": {
@@ -81,7 +81,7 @@
       "coverage_weight": 100,
       "game_id": 21718377,
       "injury_notes": [],
-      "injury_observed_at": "2026-12-28T05:10:32.799130-05:00",
+      "injury_observed_at": "2026-12-28T13:10:38.263525-05:00",
       "matchup": "CLE @ BOS",
       "score": 61.3,
       "star_attribution": {
@@ -148,13 +148,13 @@
         {
           "game_specific": false,
           "name": "Stephen Curry",
-          "observed_at": "2026-12-28T05:10:32.799130-05:00",
+          "observed_at": "2026-12-28T13:10:38.263525-05:00",
           "source": "BALLDONTLIE injury feed",
           "status": "out",
           "team": "GSW"
         }
       ],
-      "injury_observed_at": "2026-12-28T05:10:32.799130-05:00",
+      "injury_observed_at": "2026-12-28T13:10:38.263525-05:00",
       "matchup": "GSW @ PHX",
       "score": 58.2,
       "star_attribution": {
@@ -210,7 +210,7 @@
         "close_tendency": 52.9,
         "competitive": 63.3,
         "form": 27.2,
-        "market_competitiveness": 77.5,
+        "market_competitiveness": 80.0,
         "pace_proxy": 55.2,
         "quality": 27.5,
         "star_availability": 54.2
@@ -221,15 +221,15 @@
         {
           "game_specific": false,
           "name": "Scottie Barnes",
-          "observed_at": "2026-12-28T05:10:32.799130-05:00",
+          "observed_at": "2026-12-28T13:10:38.263525-05:00",
           "source": "BALLDONTLIE injury feed",
           "status": "out",
           "team": "TOR"
         }
       ],
-      "injury_observed_at": "2026-12-28T05:10:32.799130-05:00",
+      "injury_observed_at": "2026-12-28T13:10:38.263525-05:00",
       "matchup": "NOP @ TOR",
-      "score": 55.7,
+      "score": 56.2,
       "star_attribution": {
         "combined_rating_loss": 6.45,
         "component_score": 54.2,
