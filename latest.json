@@ -1,5 +1,5 @@
 {
-  "captured_at": "2026-12-30T05:10:43.263854-05:00",
+  "captured_at": "2026-12-30T13:10:26.859413-05:00",
   "complete_remaining_slate": true,
   "date": "2026-12-30",
   "model": "v0.4-star-v2",
@@ -17,7 +17,7 @@
       "coverage_weight": 100,
       "game_id": 21718394,
       "injury_notes": [],
-      "injury_observed_at": "2026-12-30T05:10:42.962844-05:00",
+      "injury_observed_at": "2026-12-30T13:10:26.446651-05:00",
       "matchup": "PHI @ PHX",
       "score": 75.1,
       "star_attribution": {
@@ -73,7 +73,7 @@
         "close_tendency": 58.6,
         "competitive": 97.8,
         "form": 42.6,
-        "market_competitiveness": 72.5,
+        "market_competitiveness": 77.5,
         "pace_proxy": 49.3,
         "quality": 38.2,
         "star_availability": 82.3
@@ -81,9 +81,9 @@
       "coverage_weight": 100,
       "game_id": 21718395,
       "injury_notes": [],
-      "injury_observed_at": "2026-12-30T05:10:42.962844-05:00",
+      "injury_observed_at": "2026-12-30T13:10:26.446651-05:00",
       "matchup": "NYK @ UTA",
-      "score": 71.6,
+      "score": 72.6,
       "star_attribution": {
         "combined_rating_loss": 0.0,
         "component_score": 82.3,
@@ -137,10 +137,10 @@
         "close_tendency": 50.0,
         "competitive": 90.0,
         "form": 51.4,
-        "market_competitiveness": 65.0,
+        "market_competitiveness": 57.5,
         "pace_proxy": 48.3,
         "quality": 55.7,
-        "star_availability": 63.5
+        "star_availability": 63.4
       },
       "coverage_weight": 100,
       "game_id": 21718396,
@@ -148,28 +148,28 @@
         {
           "game_specific": false,
           "name": "Stephen Curry",
-          "observed_at": "2026-12-30T05:10:42.962844-05:00",
+          "observed_at": "2026-12-30T13:10:26.446651-05:00",
           "source": "BALLDONTLIE injury feed",
           "status": "out",
           "team": "GSW"
         }
       ],
-      "injury_observed_at": "2026-12-30T05:10:42.962844-05:00",
+      "injury_observed_at": "2026-12-30T13:10:26.446651-05:00",
       "matchup": "HOU @ GSW",
-      "score": 66.5,
+      "score": 65.0,
       "star_attribution": {
         "combined_rating_loss": 5.16,
-        "component_score": 63.5,
+        "component_score": 63.4,
         "players": [
           {
             "availability_factor": 1,
             "marginal_rating_loss": 0.0,
             "name": "Alperen Sengun",
             "player_id": 17896062,
-            "production": 37.931,
+            "production": 37.8621,
             "status": "not_listed",
             "team": "HOU",
-            "weighted_production": 44.6999
+            "weighted_production": 44.5618
           },
           {
             "availability_factor": 1,
@@ -210,7 +210,7 @@
         "close_tendency": 58.6,
         "competitive": 75.0,
         "form": 88.8,
-        "market_competitiveness": 42.5,
+        "market_competitiveness": 37.5,
         "pace_proxy": 55.0,
         "quality": 62.5,
         "star_availability": 75.2
@@ -218,9 +218,9 @@
       "coverage_weight": 100,
       "game_id": 21718393,
       "injury_notes": [],
-      "injury_observed_at": "2026-12-30T05:10:42.962844-05:00",
+      "injury_observed_at": "2026-12-30T13:10:26.446651-05:00",
       "matchup": "BOS @ CHI",
-      "score": 64.7,
+      "score": 63.7,
       "star_attribution": {
         "combined_rating_loss": 0.0,
         "component_score": 75.2,
@@ -274,7 +274,7 @@
         "close_tendency": 55.7,
         "competitive": 80.3,
         "form": 27.8,
-        "market_competitiveness": 62.5,
+        "market_competitiveness": 57.5,
         "pace_proxy": 49.0,
         "quality": 37.2,
         "star_availability": 55.1
@@ -285,7 +285,7 @@
         {
           "game_specific": false,
           "name": "Scottie Barnes",
-          "observed_at": "2026-12-30T05:10:42.962844-05:00",
+          "observed_at": "2026-12-30T13:10:26.446651-05:00",
           "source": "BALLDONTLIE injury feed",
           "status": "out",
           "team": "TOR"
@@ -293,15 +293,15 @@
         {
           "game_specific": false,
           "name": "Immanuel Quickley",
-          "observed_at": "2026-12-30T05:10:42.962844-05:00",
+          "observed_at": "2026-12-30T13:10:26.446651-05:00",
           "source": "BALLDONTLIE injury feed",
           "status": "questionable",
           "team": "TOR"
         }
       ],
-      "injury_observed_at": "2026-12-30T05:10:42.962844-05:00",
+      "injury_observed_at": "2026-12-30T13:10:26.446651-05:00",
       "matchup": "WAS @ TOR",
-      "score": 58.6,
+      "score": 57.6,
       "star_attribution": {
         "combined_rating_loss": 7.92,
         "component_score": 55.1,
@@ -358,26 +358,34 @@
         "market_competitiveness": 52.5,
         "pace_proxy": 52.8,
         "quality": 37.7,
-        "star_availability": 50.5
+        "star_availability": 42.9
       },
       "coverage_weight": 100,
       "game_id": 21718390,
       "injury_notes": [
         {
           "game_specific": false,
+          "name": "Michael Porter Jr.",
+          "observed_at": "2026-12-30T13:10:26.446651-05:00",
+          "source": "BALLDONTLIE injury feed",
+          "status": "questionable",
+          "team": "NOP"
+        },
+        {
+          "game_specific": false,
           "name": "Cade Cunningham",
-          "observed_at": "2026-12-30T05:10:42.962844-05:00",
+          "observed_at": "2026-12-30T13:10:26.446651-05:00",
           "source": "BALLDONTLIE injury feed",
           "status": "out",
           "team": "DET"
         }
       ],
-      "injury_observed_at": "2026-12-30T05:10:42.962844-05:00",
+      "injury_observed_at": "2026-12-30T13:10:26.446651-05:00",
       "matchup": "NOP @ DET",
-      "score": 45.7,
+      "score": 44.2,
       "star_attribution": {
-        "combined_rating_loss": 5.67,
-        "component_score": 50.5,
+        "combined_rating_loss": 7.19,
+        "component_score": 42.9,
         "players": [
           {
             "availability_factor": 1,
@@ -392,22 +400,22 @@
           {
             "availability_factor": 1,
             "marginal_rating_loss": 0.0,
-            "name": "Michael Porter Jr.",
-            "player_id": 375,
-            "production": 26.2516,
-            "status": "not_listed",
-            "team": "NOP",
-            "weighted_production": 23.91
-          },
-          {
-            "availability_factor": 1,
-            "marginal_rating_loss": 0.0,
             "name": "Ausar Thompson",
             "player_id": 56677826,
             "production": 26.0839,
             "status": "not_listed",
             "team": "DET",
             "weighted_production": 23.6509
+          },
+          {
+            "availability_factor": 0.5,
+            "marginal_rating_loss": 1.53,
+            "name": "Michael Porter Jr.",
+            "player_id": 375,
+            "production": 26.2516,
+            "status": "questionable",
+            "team": "NOP",
+            "weighted_production": 11.955
           },
           {
             "availability_factor": 0,
