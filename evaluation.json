@@ -167,16 +167,26 @@
           "model_margin": 12,
           "random_close": 0.25,
           "random_margin": 10.5
+        },
+        {
+          "benchmark_close": 0,
+          "benchmark_margin": 19,
+          "date": "2026-12-29",
+          "games": 9,
+          "model_close": 0,
+          "model_margin": 16,
+          "random_close": 0.2222222222222222,
+          "random_margin": 16.444444444444443
         }
       ],
-      "evaluated_slates": 14,
+      "evaluated_slates": 15,
       "metrics": {
-        "benchmark_close": 0.2143,
-        "benchmark_margin": 11.4286,
-        "model_close": 0.1429,
-        "model_margin": 10.7143,
-        "random_close": 0.2318,
-        "random_margin": 11.5311
+        "benchmark_close": 0.2,
+        "benchmark_margin": 11.9333,
+        "model_close": 0.1333,
+        "model_margin": 11.0667,
+        "random_close": 0.2312,
+        "random_margin": 11.8586
       },
       "model": "v0.4-star-v2"
     },
@@ -347,16 +357,26 @@
           "model_margin": 12,
           "random_close": 0.25,
           "random_margin": 10.5
+        },
+        {
+          "benchmark_close": 0,
+          "benchmark_margin": 16,
+          "date": "2026-12-29",
+          "games": 9,
+          "model_close": 0,
+          "model_margin": 16,
+          "random_close": 0.2222222222222222,
+          "random_margin": 16.444444444444443
         }
       ],
-      "evaluated_slates": 14,
+      "evaluated_slates": 15,
       "metrics": {
-        "benchmark_close": 0.1429,
-        "benchmark_margin": 10.7143,
-        "model_close": 0.1429,
-        "model_margin": 10,
-        "random_close": 0.2318,
-        "random_margin": 11.5311
+        "benchmark_close": 0.1333,
+        "benchmark_margin": 11.0667,
+        "model_close": 0.1333,
+        "model_margin": 10.4,
+        "random_close": 0.2312,
+        "random_margin": 11.8586
       },
       "model": "v0.5-availability"
     }
